@@ -123,6 +123,7 @@ export class CooperativeService {
 
       const transactions = await prisma.transaction.findMany({
         where: {
+          status: 'COMPLETED',
           merchantId: coop.merchantId, // Coop is the seller
           neighborId: memberMerchant.userId, // Member is the buyer
           createdAt: { gte: startDate, lte: endDate }

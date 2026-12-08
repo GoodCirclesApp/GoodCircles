@@ -28,7 +28,7 @@ export class CdfiPackagingService {
     }
 
     // Count total transactions for this merchant
-    const txCount = await prisma.transaction.count({ where: { merchantId } });
+    const txCount = await prisma.transaction.count({ where: { status: 'COMPLETED', merchantId } });
 
     // Find all active CDFIs whose milestone the merchant has reached
     // and whose target area includes this merchant's census tract

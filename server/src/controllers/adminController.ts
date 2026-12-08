@@ -22,12 +22,14 @@ export const getStats = async (req: AuthRequest, res: Response) => {
 
   try {
     const totalTransactions = await prisma.transaction.aggregate({
+      where: { status: 'COMPLETED' },
       _sum: { grossAmount: true },
       _count: { id: true }
     });
 
     const totalRevenue = Number(totalTransactions._sum.grossAmount || 0) * 0.01; // 1% platform fee
     const totalNonprofitFunding = await prisma.transaction.aggregate({
+      where: { status: 'COMPLETED' },
       _sum: { nonprofitShare: true }
     });
 
@@ -37,7 +39,7 @@ export const getStats = async (req: AuthRequest, res: Response) => {
     });
 
     const totalCount = totalTransactions._count.id;
-    const walletPaidCount = await prisma.transaction.count({ where: { paymentMethod: 'INTERNAL' } });
+    const walletPaidCount = await prisma.transaction.count({ where: { status: 'COMPLETED', paymentMethod: 'INTERNAL' } });
     const internalBankingAdoption = totalCount > 0 ? walletPaidCount / totalCount : 0;
 
     res.json({
@@ -129,9 +131,9 @@ export const getFinancialOverview = async (req: AuthRequest, res: Response) => {
 
   try {
     const [feeAgg, totalCount, walletCount, walletBalanceAgg] = await Promise.all([
-      prisma.transaction.aggregate({ _sum: { platformFee: true, grossAmount: true } }),
-      prisma.transaction.count(),
-      prisma.transaction.count({ where: { paymentMethod: 'INTERNAL' } }),
+      prisma.transaction.aggregate({ where: { status: 'COMPLETED' }, _sum: { platformFee: true, grossAmount: true } }),
+      prisma.transaction.count({ where: { status: 'COMPLETED' } }),
+      prisma.transaction.count({ where: { status: 'COMPLETED', paymentMethod: 'INTERNAL' } }),
       prisma.wallet.aggregate({ _sum: { balance: true } }),
     ]);
 

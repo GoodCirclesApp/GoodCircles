@@ -121,7 +121,7 @@ export class LocalDollarGraphService {
     if (missing.length === 0) return 0;
 
     const txs = await prisma.transaction.findMany({
-      where: { id: { in: missing.map((m) => m.id) } },
+      where: { status: 'COMPLETED', id: { in: missing.map((m) => m.id) } },
       include: { merchant: true, nonprofit: true, productService: true },
     });
 

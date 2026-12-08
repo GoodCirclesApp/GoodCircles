@@ -6,6 +6,7 @@ export const getOverview = async (req: AuthRequest, res: Response) => {
   try {
     const [txAgg, merchantsByState, nonprofitCount, cdfiAgg, userCount] = await Promise.all([
       prisma.transaction.aggregate({
+        where: { status: 'COMPLETED' },
         _sum: { grossAmount: true, nonprofitShare: true },
         _count: { id: true },
       }),
@@ -25,6 +26,7 @@ export const getOverview = async (req: AuthRequest, res: Response) => {
     // Transaction volume by state via merchant join
     const txByState = await prisma.transaction.groupBy({
       by: ['merchantId'],
+      where: { status: 'COMPLETED' },
       _sum: { grossAmount: true, nonprofitShare: true },
       _count: { id: true },
     });
@@ -88,7 +90,7 @@ export const getStateDetail = async (req: AuthRequest, res: Response) => {
       by: ['merchantId'],
       _sum: { grossAmount: true, nonprofitShare: true },
       _count: { id: true },
-      where: { merchantId: { in: merchantIds } },
+      where: { status: 'COMPLETED', merchantId: { in: merchantIds } },
     });
 
     const txMap: Record<string, { volume: number; nonprofitFunding: number; txCount: number }> = {};

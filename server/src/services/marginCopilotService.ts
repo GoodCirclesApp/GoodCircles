@@ -133,7 +133,7 @@ export class MarginCopilotService {
 
     const grouped = await prisma.transaction.groupBy({
       by: ['productServiceId'],
-      where: { merchantId },
+      where: { status: 'COMPLETED', merchantId },
       _count: { _all: true },
       _sum: { grossAmount: true, merchantNet: true, nonprofitShare: true },
     });

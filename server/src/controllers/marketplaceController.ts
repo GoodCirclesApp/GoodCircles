@@ -215,7 +215,7 @@ export const listOrders = async (req: AuthRequest, res: Response) => {
 
   try {
     const orders = await prisma.transaction.findMany({
-      where: { neighborId: req.user.id },
+      where: { status: 'COMPLETED', neighborId: req.user.id },
       orderBy: { createdAt: 'desc' },
       skip: (page - 1) * limit,
       take: limit,
@@ -255,7 +255,7 @@ export const listOrders = async (req: AuthRequest, res: Response) => {
         },
       }
     });
-    const total = await prisma.transaction.count({ where: { neighborId: req.user.id } });
+    const total = await prisma.transaction.count({ where: { status: 'COMPLETED', neighborId: req.user.id } });
     res.json({ orders, total });
   } catch (err: any) {
     res.status(500).json({ error: err.message });

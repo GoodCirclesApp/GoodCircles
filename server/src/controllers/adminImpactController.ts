@@ -96,28 +96,33 @@ export const getPlatformWideImpact = async (req: Request, res: Response) => {
       prisma.merchant.count(),
       prisma.nonprofit.count(),
       prisma.transaction.aggregate({
+        where: { status: 'COMPLETED' },
         _count: { id: true },
         _sum: { grossAmount: true, discountAmount: true, nonprofitShare: true, merchantNet: true },
       }),
       prisma.transaction.groupBy({
         by: ['nonprofitId'],
+        where: { status: 'COMPLETED' },
         _sum: { nonprofitShare: true },
         orderBy: { _sum: { nonprofitShare: 'desc' } },
         take: 6,
       }),
       prisma.transaction.groupBy({
         by: ['merchantId'],
+        where: { status: 'COMPLETED' },
         _count: { id: true },
         orderBy: { _count: { id: 'desc' } },
         take: 5,
       }),
       prisma.transaction.findMany({
+        where: { status: 'COMPLETED' },
         select: { createdAt: true, grossAmount: true, nonprofitShare: true, merchantNet: true, neighborId: true },
         orderBy: { createdAt: 'asc' },
       }),
       // Category breakdown by transaction count (actual spending, not just listing count)
       prisma.transaction.groupBy({
         by: ['productServiceId'],
+        where: { status: 'COMPLETED' },
         _count: { id: true },
         _sum: { grossAmount: true },
         orderBy: { _sum: { grossAmount: 'desc' } },

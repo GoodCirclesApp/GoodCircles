@@ -8,12 +8,13 @@ export class DmsExportService {
   static async getDonorStats(nonprofitId: string) {
     const [totalResult, monthResult, donorCount, recentDonors] = await Promise.all([
       prisma.transaction.aggregate({
-        where: { nonprofitId },
+        where: { status: 'COMPLETED', nonprofitId },
         _sum: { nonprofitShare: true },
         _count: true,
       }),
       prisma.transaction.aggregate({
         where: {
+          status: 'COMPLETED',
           nonprofitId,
           createdAt: { gte: new Date(new Date().setDate(1)) }, // start of current month
         },
@@ -22,11 +23,11 @@ export class DmsExportService {
       }),
       prisma.transaction.groupBy({
         by: ['neighborId'],
-        where: { nonprofitId },
+        where: { status: 'COMPLETED', nonprofitId },
         _count: true,
       }),
       prisma.transaction.findMany({
-        where: { nonprofitId },
+        where: { status: 'COMPLETED', nonprofitId },
         orderBy: { createdAt: 'desc' },
         take: 5,
         select: { neighborId: true, nonprofitShare: true, createdAt: true },
@@ -54,7 +55,7 @@ export class DmsExportService {
     // Aggregate per donor
     const rows = await prisma.transaction.groupBy({
       by: ['neighborId'],
-      where: { nonprofitId },
+      where: { status: 'COMPLETED', nonprofitId },
       _sum: { nonprofitShare: true },
       _count: true,
       _max: { createdAt: true },
@@ -65,7 +66,7 @@ export class DmsExportService {
 
     const totalDonors = await prisma.transaction.groupBy({
       by: ['neighborId'],
-      where: { nonprofitId },
+      where: { status: 'COMPLETED', nonprofitId },
     });
 
     // Resolve donor identities (privacy-filtered)
@@ -95,7 +96,7 @@ export class DmsExportService {
 
     try {
       const transactions = await prisma.transaction.findMany({
-        where: { nonprofitId, createdAt: { gte: dateFrom, lte: dateTo } },
+        where: { status: 'COMPLETED', nonprofitId, createdAt: { gte: dateFrom, lte: dateTo } },
         orderBy: { createdAt: 'desc' },
         select: {
           id: true,

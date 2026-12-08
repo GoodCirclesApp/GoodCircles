@@ -87,7 +87,7 @@ export class CDFIService {
   static async getMerchantHistory(merchantId: string | null) {
     if (!merchantId) return [];
     return prisma.transaction.findMany({
-      where: { merchantId },
+      where: { status: 'COMPLETED', merchantId },
       orderBy: { createdAt: 'desc' },
       take: 20
     });

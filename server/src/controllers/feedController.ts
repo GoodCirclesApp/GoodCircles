@@ -9,6 +9,7 @@ export const getFeed = async (req: AuthRequest, res: Response) => {
     const limit = Math.min(parseInt(req.query.limit as string) || 30, 100);
 
     const transactions = await prisma.transaction.findMany({
+      where: { status: 'COMPLETED' },
       take: limit,
       orderBy: { createdAt: 'desc' },
       include: {

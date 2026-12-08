@@ -17,7 +17,7 @@ export class DonorMilestoneService {
       prisma.user.findUnique({ where: { id: userId }, select: { email: true, firstName: true } }),
       prisma.nonprofit.findUnique({ where: { id: nonprofitId }, select: { orgName: true } }),
       prisma.transaction.aggregate({
-        where: { neighborId: userId, nonprofitId },
+        where: { status: 'COMPLETED', neighborId: userId, nonprofitId },
         _sum: { nonprofitShare: true },
         _count: true,
       }),

@@ -96,7 +96,12 @@ export const createCheckout = async (req: AuthRequest, res: Response) => {
         discountWaived,
         waivedToInitiativeId: initiativeId,
         discountMode,
-        appliedCredits: distribution.appliedCredits
+        appliedCredits: distribution.appliedCredits,
+        // Written BEFORE the customer is redirected to Stripe, so it is PENDING
+        // until checkout.session.completed arrives. An abandoned checkout stays
+        // PENDING forever and is excluded from every financial aggregate.
+        status: 'PENDING',
+        neighborPays: distribution.neighborPays,
       }
     });
 
@@ -191,6 +196,20 @@ export const handleWebhook = async (req: Request, res: Response) => {
     });
 
     if (transaction) {
+      // Promote PENDING -> COMPLETED. updateMany with status in the WHERE makes
+      // this idempotent at the row level: a replayed event, or one arriving after
+      // a refund, matches nothing and cannot resurrect the row. Only a PENDING
+      // transaction can become COMPLETED.
+      const promoted = await prisma.transaction.updateMany({
+        where: { id: transaction.id, status: 'PENDING' },
+        data: { status: 'COMPLETED', completedAt: new Date() },
+      });
+      if (promoted.count === 0 && transaction.status !== 'COMPLETED') {
+        console.warn(
+          `[Payment] Transaction ${transaction.id} not promoted — status is ${transaction.status}, expected PENDING.`
+        );
+      }
+
       // Persist Stripe identifiers for refunds + reconciliation (PI id is the refund target).
       if (session.payment_intent) {
         await prisma.transaction.update({

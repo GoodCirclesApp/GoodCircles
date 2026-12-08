@@ -83,7 +83,7 @@ export const getStats = async (req: AuthRequest, res: Response) => {
     if (!nonprofit) return res.status(404).json({ error: 'Nonprofit not found' });
 
     const transactions = await prisma.transaction.findMany({
-      where: { nonprofitId: nonprofit.id }
+      where: { status: 'COMPLETED', nonprofitId: nonprofit.id }
     });
 
     const totalFunding = transactions.reduce((sum, tx) => sum + Number(tx.nonprofitShare), 0);
@@ -105,7 +105,7 @@ export const getStats = async (req: AuthRequest, res: Response) => {
       const start = new Date(d.getFullYear(), d.getMonth(), 1);
       const end = new Date(d.getFullYear(), d.getMonth() + 1, 1);
       const agg = await prisma.transaction.aggregate({
-        where: { nonprofitId: nonprofit.id, createdAt: { gte: start, lt: end } },
+        where: { status: 'COMPLETED', nonprofitId: nonprofit.id, createdAt: { gte: start, lt: end } },
         _sum: { nonprofitShare: true },
       });
       trend.push({ month: monthNames[d.getMonth()], amount: Number(agg._sum.nonprofitShare ?? 0) });
@@ -137,7 +137,7 @@ export const getTransactions = async (req: AuthRequest, res: Response) => {
     if (!nonprofit) return res.status(404).json({ error: 'Nonprofit not found' });
 
     const transactions = await prisma.transaction.findMany({
-      where: { nonprofitId: nonprofit.id },
+      where: { status: 'COMPLETED', nonprofitId: nonprofit.id },
       include: {
         merchant: true,
         productService: true
@@ -172,7 +172,7 @@ export const getAnalytics = async (req: AuthRequest, res: Response) => {
     if (!nonprofit) return res.status(404).json({ error: 'Nonprofit not found' });
 
     const transactions = await prisma.transaction.findMany({
-      where: { nonprofitId: nonprofit.id },
+      where: { status: 'COMPLETED', nonprofitId: nonprofit.id },
       include: { productService: true }
     });
 
@@ -262,7 +262,7 @@ export const getInitiatives = async (req: AuthRequest, res: Response) => {
 
     const supporterCounts = await Promise.all(
       initiatives.map(i =>
-        prisma.transaction.count({ where: { waivedToInitiativeId: i.id } })
+        prisma.transaction.count({ where: { status: 'COMPLETED', waivedToInitiativeId: i.id } })
       )
     );
 

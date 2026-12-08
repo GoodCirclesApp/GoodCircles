@@ -390,6 +390,20 @@ model Transaction {
   stripeCheckoutSessionId String?
   stripePaymentIntentId   String?
   stripeChargeId          String?
+  // ── Lifecycle state ─────────────────────────────────────────────────────────
+  // A row is written BEFORE the customer pays (createCheckout redirects to Stripe
+  // afterwards), so without this every abandoned checkout counted as revenue
+  // forever. PENDING at creation, COMPLETED when the webhook confirms.
+  // Default is COMPLETED so pre-existing rows keep counting exactly as they do
+  // now; a PENDING default would retroactively zero every historical figure.
+  // Every financial / impact aggregate MUST filter on status = 'COMPLETED'.
+  status               String               @default("COMPLETED")
+  // "PENDING" | "COMPLETED" | "ABANDONED" | "FAILED" | "REFUNDED"
+  completedAt          DateTime?
+  // What the neighbor was actually charged. Differs from grossAmount -
+  // discountAmount in waived and PLATFORM_CREDITS modes, where the neighbor pays
+  // full MSRP and the discount is routed elsewhere.
+  neighborPays         Decimal?             @db.Decimal(12, 2)
   ledgerEntries        LedgerEntry[]
   creditLedgerEntries  CreditLedger[]
   merchantObligation   MerchantObligation?
@@ -405,6 +419,8 @@ model Transaction {
   @@index([createdAt])
   @@index([merchantId, createdAt])
   @@index([paymentMethod])
+  @@index([status])
+  @@index([status, createdAt])
 }
 
 model Wallet {

@@ -60,7 +60,7 @@ export const getImpactData = async (req: AuthRequest, res: Response) => {
 
   try {
     const transactions = await prisma.transaction.findMany({
-      where: { neighborId: req.user.id },
+      where: { status: 'COMPLETED', neighborId: req.user.id },
       include: { productService: true },
       orderBy: { createdAt: 'asc' },
     });

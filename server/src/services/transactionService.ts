@@ -255,6 +255,12 @@ export class TransactionService {
           discountMode,
           appliedCredits,
           consumerState,
+          // This path settles synchronously inside the DB transaction below, so
+          // the row is COMPLETED on creation. The deferred-settlement path
+          // (card checkout) writes PENDING instead and is promoted by the webhook.
+          status: 'COMPLETED',
+          completedAt: new Date(),
+          neighborPays,
         }
       });
 

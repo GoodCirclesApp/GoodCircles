@@ -155,6 +155,7 @@ export class TaxReportingService {
   static async getStateReport(state: string, startDate: Date, endDate: Date) {
     const transactions = await prisma.transaction.findMany({
       where: {
+        status: 'COMPLETED',
         consumerState: state.toUpperCase(),
         createdAt: { gte: startDate, lte: endDate },
       },

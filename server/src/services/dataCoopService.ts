@@ -89,6 +89,7 @@ export class DataCoopService {
     // Get all transactions from opted-in merchants
     const transactions = await prisma.transaction.findMany({
       where: {
+        status: 'COMPLETED',
         createdAt: { gte: start, lte: end },
         merchant: {
           dataCoopMember: {

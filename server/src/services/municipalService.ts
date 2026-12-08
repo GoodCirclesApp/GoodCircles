@@ -80,6 +80,7 @@ export class MunicipalService {
     const period = new Date().toISOString().slice(0, 7); // Current month
     const transactions = await prisma.transaction.count({
       where: {
+        status: 'COMPLETED',
         merchantId,
         createdAt: {
           gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1),

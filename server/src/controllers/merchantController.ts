@@ -219,7 +219,7 @@ export const getTransactionHistory = async (req: AuthRequest, res: Response) => 
     if (!merchant) return res.status(404).json({ error: 'Merchant profile not found' });
 
     const transactions = await prisma.transaction.findMany({
-      where: { merchantId: merchant.id },
+      where: { status: 'COMPLETED', merchantId: merchant.id },
       orderBy: { createdAt: 'desc' },
       include: {
         productService: { select: { name: true } },
@@ -240,7 +240,7 @@ export const getImpactSummary = async (req: AuthRequest, res: Response) => {
     if (!merchant) return res.status(404).json({ error: 'Merchant profile not found' });
 
     const aggregates = await prisma.transaction.aggregate({
-      where: { merchantId: merchant.id },
+      where: { status: 'COMPLETED', merchantId: merchant.id },
       _sum: {
         grossAmount: true,
         nonprofitShare: true,
@@ -424,7 +424,7 @@ export const getDashboardMetrics = async (req: AuthRequest, res: Response) => {
     if (!merchant) return res.status(404).json({ error: 'Merchant profile not found' });
 
     const transactions = await prisma.transaction.findMany({
-      where: { merchantId: merchant.id }
+      where: { status: 'COMPLETED', merchantId: merchant.id }
     });
 
     const totalSales = transactions.reduce((sum, t) => sum + Number(t.grossAmount), 0);
@@ -465,6 +465,7 @@ export const getRevenueChartData = async (req: AuthRequest, res: Response) => {
 
     const transactions = await prisma.transaction.findMany({
       where: {
+        status: 'COMPLETED',
         merchantId: merchant.id,
         createdAt: { gte: thirtyDaysAgo }
       },
@@ -505,7 +506,7 @@ export const getFinancialReport = async (req: AuthRequest, res: Response) => {
     }
 
     const transactions = await prisma.transaction.findMany({
-      where,
+      where: { ...where, status: 'COMPLETED' },
       orderBy: { createdAt: 'desc' },
       include: {
         productService: { select: { name: true } },

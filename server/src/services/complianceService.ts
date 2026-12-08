@@ -301,6 +301,7 @@ export class ComplianceService {
     const endDate = campaign.endDate ?? new Date();
     const transactions = await prisma.transaction.findMany({
       where: {
+        status: 'COMPLETED',
         nonprofitId: campaign.nonprofitId,
         createdAt: { gte: campaign.startDate, lte: endDate },
         ...(campaign.states.length > 0 && {
@@ -406,7 +407,7 @@ export class ComplianceService {
     const qEnd = new Date(qStart.getFullYear(), qStart.getMonth() + 3, 0);
 
     const agg = await prisma.transaction.aggregate({
-      where: { createdAt: { gte: qStart, lte: qEnd } },
+      where: { status: 'COMPLETED', createdAt: { gte: qStart, lte: qEnd } },
       _sum: { grossAmount: true, nonprofitShare: true, platformFee: true, merchantNet: true },
       _count: { id: true },
     });

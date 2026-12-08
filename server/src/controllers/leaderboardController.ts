@@ -9,6 +9,7 @@ export const getLeaderboard = async (req: AuthRequest, res: Response) => {
     // Cities: aggregate by merchant physicalCity + physicalState
     const cityAgg = await prisma.transaction.groupBy({
       by: ['merchantId'],
+      where: { status: 'COMPLETED' },
       _sum: { nonprofitShare: true, grossAmount: true },
       _count: { id: true },
     });
@@ -40,6 +41,7 @@ export const getLeaderboard = async (req: AuthRequest, res: Response) => {
     // Merchants: by total nonprofitShare generated
     const merchantAgg = await prisma.transaction.groupBy({
       by: ['merchantId'],
+      where: { status: 'COMPLETED' },
       _sum: { nonprofitShare: true, grossAmount: true },
       _count: { id: true },
       orderBy: { _sum: { nonprofitShare: 'desc' } },
@@ -64,6 +66,7 @@ export const getLeaderboard = async (req: AuthRequest, res: Response) => {
     // Neighbors: by nonprofitShare generated through their purchases
     const neighborAgg = await prisma.transaction.groupBy({
       by: ['neighborId'],
+      where: { status: 'COMPLETED' },
       _sum: { nonprofitShare: true, grossAmount: true },
       _count: { id: true },
       orderBy: { _sum: { nonprofitShare: 'desc' } },
@@ -87,6 +90,7 @@ export const getLeaderboard = async (req: AuthRequest, res: Response) => {
     // Nonprofits: by total nonprofitShare received
     const nonprofitAgg = await prisma.transaction.groupBy({
       by: ['nonprofitId'],
+      where: { status: 'COMPLETED' },
       _sum: { nonprofitShare: true },
       _count: { id: true },
       orderBy: { _sum: { nonprofitShare: 'desc' } },
