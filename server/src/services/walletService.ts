@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
 import { FeatureFlagService } from './featureFlagService';
+import { neighborPaysFromTransaction } from '../lib/splitRates';
 
 const CONVERSION_FEE_RATE = new Decimal('0.035');
 const PLATFORM_TREASURY_ID = 'gc-platform-treasury';
@@ -98,16 +99,10 @@ export class WalletService {
       if (!transaction) throw new Error('Transaction not found');
       if (transaction.paymentMethod !== 'INTERNAL') throw new Error('Not an internal transaction');
 
-      // Recompute neighborPays from stored transaction fields.
-      // Matches calculateDistribution in transactionService.ts.
-      const applyPriceReduction =
-        !transaction.discountWaived && transaction.discountMode === 'PRICE_REDUCTION';
-      const baseCharge = applyPriceReduction
-        ? transaction.grossAmount.sub(transaction.discountAmount)
-        : transaction.grossAmount;
-      const neighborPays = baseCharge.sub(transaction.appliedCredits).lessThan(0)
-        ? new Decimal(0)
-        : baseCharge.sub(transaction.appliedCredits);
+      // What the neighbor is actually charged. Shared with the receipt emails so
+      // the two cannot drift -- this logic used to live in two places and the
+      // other copy was wrong.
+      const neighborPays = neighborPaysFromTransaction(transaction);
 
       // 1. Debit Neighbor (neighborPays, not MSRP)
       const neighborWallet = await this.getOrCreateWallet(transaction.neighborId, client);

@@ -33,3 +33,36 @@ const ROUND_HALF_UP = 4; // Decimal.Rounding literal for HALF_UP
 export function roundCents(d: Decimal): Decimal {
   return d.toDecimalPlaces(CENTS_DP, ROUND_HALF_UP);
 }
+
+/**
+ * What the neighbor is actually charged, derived from a stored Transaction row.
+ *
+ * This mirrors the `neighborPays` branch of calculateDistribution and exists
+ * because that value is NOT persisted on the Transaction. Three call sites had
+ * to re-derive it, and one of them (the receipt emails) got it wrong: it used
+ * `grossAmount - discountAmount`, which is only correct in PRICE_REDUCTION mode.
+ * When the discount is waived, or in PLATFORM_CREDITS mode, the neighbor pays
+ * full MSRP and the 10% is routed elsewhere.
+ *
+ * Persisting neighborPays on Transaction would remove the need for this; until
+ * that migration is approved, every caller must use this one function.
+ */
+export function neighborPaysFromTransaction(t: {
+  grossAmount: Decimal | number | string;
+  discountAmount: Decimal | number | string;
+  discountWaived: boolean;
+  discountMode: string | null;
+  appliedCredits: Decimal | number | string;
+}): Decimal {
+  const gross = new Decimal(t.grossAmount as any);
+  const discount = new Decimal(t.discountAmount as any);
+  const credits = new Decimal(t.appliedCredits as any);
+
+  // The neighbor keeps the reduction only in PRICE_REDUCTION mode and only when
+  // it has not been waived; otherwise they pay full MSRP.
+  const keepsAsPriceReduction = !t.discountWaived && t.discountMode === 'PRICE_REDUCTION';
+  const base = keepsAsPriceReduction ? gross.sub(discount) : gross;
+
+  const due = base.sub(credits);
+  return due.lessThan(0) ? new Decimal(0) : due;
+}

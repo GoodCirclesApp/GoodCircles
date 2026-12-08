@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { getStripe, createCheckoutSession } from '../services/stripeService';
 import { calculateDistribution } from '../services/transactionService';
+import { neighborPaysFromTransaction } from '../lib/splitRates';
 import { CreditService } from '../services/creditService';
 import { ReferralService } from '../services/referralService';
 import { sendMerchantOrderEmail, sendCustomerReceiptEmail } from '../services/emailService';
@@ -50,7 +51,21 @@ export const createCheckout = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ error: 'Selected nonprofit is not yet onboarded for payments' });
     }
 
-    // We'll use the first merchant for simplicity in this demo checkout
+    // A Transaction belongs to exactly ONE merchant, and the split is written to
+    // that merchant's row. Summing a cart that spans several merchants and then
+    // attributing the whole sale to itemDetails[0] silently pays the first
+    // merchant for the second merchant's goods, so refuse it rather than
+    // mis-attribute. Supporting a mixed cart means one Transaction per merchant
+    // sharing a transfer_group, which belongs with the Connect transfer work.
+    const merchantIds = Array.from(new Set(itemDetails.map((d) => d.ps.merchantId)));
+    if (merchantIds.length > 1) {
+      return res.status(400).json({
+        error:
+          'A single checkout can only include items from one merchant. Please check out each merchant separately.',
+        merchantCount: merchantIds.length,
+      });
+    }
+
     const merchant = itemDetails[0].ps.merchant;
     if (!merchant.stripeAccountId) {
       return res.status(400).json({ error: 'Merchant is not yet onboarded for payments' });
@@ -218,8 +233,14 @@ export const handleWebhook = async (req: Request, res: Response) => {
         if (fullTx) {
           const fulfillment = fullTx.paymentMethod === 'QR' ? 'In-Store QR Pay' : 'Online Payment';
           const cogs = Number(fullTx.productService.cogs ?? 0);
-          const customerPaid = Number(fullTx.grossAmount) - Number(fullTx.discountAmount);
-          const netProfit = customerPaid - cogs;
+          // What the neighbor was actually charged. NOT gross - discount: that is
+          // only right in PRICE_REDUCTION mode. Waived and PLATFORM_CREDITS modes
+          // charge full MSRP, so the old arithmetic understated the receipt.
+          const customerPaid = neighborPaysFromTransaction(fullTx).toNumber();
+          // Net profit is struck on the discounted revenue in every mode, since the
+          // merchant/nonprofit/platform split never changes with the discount's
+          // destination. Keep that independent of what the neighbor paid.
+          const netProfit = (Number(fullTx.grossAmount) - Number(fullTx.discountAmount)) - cogs;
           // Merchant notification
           await sendMerchantOrderEmail({
             merchantEmail: fullTx.merchant.user.email,
@@ -252,7 +273,7 @@ export const handleWebhook = async (req: Request, res: Response) => {
             quantity: 1,
             grossAmount: Number(fullTx.grossAmount),
             discountAmount: Number(fullTx.discountAmount),
-            customerPaid: Number(fullTx.grossAmount) - Number(fullTx.discountAmount),
+            customerPaid,
             nonprofitShare: Number(fullTx.nonprofitShare),
             nonprofitName: fullTx.nonprofit.orgName,
             platformFee: Number(fullTx.platformFee),
