@@ -5,7 +5,7 @@
 //   merchants keep 89% of profit (1% platform fee on profit);
 //   bridge items carry no discount (~50% of commission → shared DAF pool);
 //   early access underway in Meridian & Lauderdale County (founding community);
-//   launch September 2026 in the Jackson MS metro, then expansion by request;
+//   launch date not announced publicly ("Coming Soon"), Jackson MS metro first, then expansion by request;
 //   founding caps: first 200 merchants, first 50 nonprofits.
 
 export const SITE_URL = 'https://goodcircles.org';
