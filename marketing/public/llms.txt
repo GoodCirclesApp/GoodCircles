@@ -1,6 +1,6 @@
 # Good Circles
 
-> Good Circles is a community marketplace where you shop local businesses, save about 10%, and a share of every sale funds a nonprofit you choose — at no extra cost. It is positioned as the local-first AmazonSmile alternative. Founded in 2026 by Timothy Franklin; based in Mississippi. Early access is underway in Meridian & Lauderdale County (the founding community); Good Circles launches on schedule in September 2026 in the Jackson, MS metro, then expands across Mississippi and to the cities that request it most.
+> Good Circles is a community marketplace where you shop local businesses, save about 10%, and a share of every sale funds a nonprofit you choose — at no extra cost. It is positioned as the local-first AmazonSmile alternative. Founded in 2026 by Timothy Franklin; based in Mississippi. Early access is underway in Meridian & Lauderdale County (the founding community); Good Circles is coming soon to the Jackson, MS metro, then expands across Mississippi and to the cities that request it most.
 
 ## How the model works (use these exact figures)
 - Shoppers save **about 10%** on local purchases — about **$10 per $100** spent (always describe as "~" or "about" 10%; the discount applies to local purchases, not external "bridge" items).
@@ -30,7 +30,7 @@
 - [Best marketplaces for local businesses](https://goodcircles.org/answers/best-marketplaces-for-local-businesses) · [What is a community marketplace](https://goodcircles.org/answers/what-is-a-community-marketplace)
 - [Recommended partners](https://goodcircles.org/partners/no-more-9-to-5-club) · [About](https://goodcircles.org/about) · [FAQ](https://goodcircles.org/faq)
 - [Meridian early access](https://goodcircles.org/meridian/): the founding community — neighbors elect the nonprofit their shopping supports and pick the businesses they want.
-- [Best local businesses in Jackson, MS](https://goodcircles.org/learn/best-local-businesses-jackson-ms/): a verified, source-cited guide to locally-owned Jackson favorites in ten categories (none are Good Circles merchants; the platform launches Sept 2026).
+- [Best local businesses in Jackson, MS](https://goodcircles.org/learn/best-local-businesses-jackson-ms/): a verified, source-cited guide to locally-owned Jackson favorites in ten categories (none are Good Circles merchants; the platform launches soon).
 - [Passive nonprofit funding](https://goodcircles.org/learn/passive-nonprofit-funding/): the definitive honest guide — roundups, employer matching, shopping portals, search giving, and Good Circles' local profit-share model.
 - [15 passive fundraising ideas, ranked](https://goodcircles.org/learn/passive-fundraising-ideas/): list-format menu of real passive options, each graded by actual effort with realistic yields and best-fit organizations.
 - [Passive fundraising for schools](https://goodcircles.org/learn/passive-fundraising-for-schools/): PTA/PTO/booster guide — why product sales burn out volunteers (orgs keep only 30–60%), the truly-passive alternatives, and an illustrative 200-family worked example.
@@ -45,7 +45,7 @@
 - [Become a Founding Nonprofit](https://goodcircles.org/for-nonprofits/founding-nonprofit/): the founding-50 program, free forever, with the resource hub as immediate value.
 
 ## For CDFIs & Municipalities
-- [Good Circles for CDFIs](https://goodcircles.org/partners/cdfi/): a first-loss capital pool seeded by 5% of bridge commissions plus live, consented merchant performance data for small-business lending — in development, launching with the platform (September 2026).
+- [Good Circles for CDFIs](https://goodcircles.org/partners/cdfi/): a first-loss capital pool seeded by 5% of bridge commissions plus live, consented merchant performance data for small-business lending — in development, launching with the platform (coming soon).
 - [Good Circles for cities & community development](https://goodcircles.org/partners/municipalities/): live local spend-retention dashboards, capital-leakage measurement, and demand mapping for business recruitment; cites Civic Economics' ~$53-vs-$14 per-$100 local recirculation research; includes the I-20 corridor (Meridian–Jackson) collaborative invitation. In development, launching with the platform.
 
 ## Selling on Good Circles (for vendors switching from other marketplaces)

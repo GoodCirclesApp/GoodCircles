@@ -6,7 +6,7 @@ import { BRAND, fadeUp } from '../lib/brand';
 const FAQS = [
   {
     q: 'When does GoodCircles launch?',
-    a: 'We\'re targeting September 2026. Waitlist members will receive an exclusive early-access email with their personalized invite link the week before the public launch.',
+    a: 'Coming soon. Waitlist members will receive an exclusive early-access email with their personalized invite link the week before the public launch.',
   },
   {
     q: 'Is my email shared with anyone?',

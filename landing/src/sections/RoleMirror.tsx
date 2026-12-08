@@ -24,7 +24,7 @@ export default function RoleMirror({ onSelect }: Props) {
             transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
           />
           <span style={{ fontSize: 10, fontWeight: 900, letterSpacing: '3px', textTransform: 'uppercase', color: BRAND.purple }}>
-            Founding circle is open — September 2026 launch
+            Founding circle is open — coming soon
           </span>
         </motion.div>
 

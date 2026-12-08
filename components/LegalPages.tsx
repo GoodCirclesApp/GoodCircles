@@ -88,7 +88,7 @@ export const LegalPages: React.FC<{ doc: LegalDoc; onClose: () => void; onSelect
 const TermsBody = () => (
   <>
     <p>
-      These terms govern your use of Good Circles. The marketplace launches in September 2026,
+      These terms govern your use of Good Circles. The marketplace is coming soon,
       starting in the Jackson, Mississippi metro; marketplace-specific terms (purchases, payouts,
       returns) will be published before launch and will supplement these.
     </p>
@@ -132,7 +132,7 @@ const TermsBody = () => (
 const PrivacyBody = () => (
   <>
     <p>
-      Good Circles ("we," "us") operates a community marketplace launching in September 2026. This
+      Good Circles ("we," "us") operates a community marketplace coming soon. This
       policy explains what information we collect, how we use it, and the choices you have. The
       short version: we collect only what we need to run the circle, and <strong>we never sell
       your data</strong>.

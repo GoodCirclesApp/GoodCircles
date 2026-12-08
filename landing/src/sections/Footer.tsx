@@ -11,7 +11,7 @@ export default function Footer() {
             A community marketplace where shopping local saves you money, funds nonprofits, and strengthens the place you live.
           </p>
           <p style={{ color: 'rgba(255,255,255,0.25)', fontSize: 11, marginTop: 16, fontFamily: "'Fira Sans', sans-serif" }}>
-            Launching September 2026
+            Coming Soon
           </p>
         </div>
 

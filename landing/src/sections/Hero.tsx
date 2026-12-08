@@ -84,7 +84,7 @@ export default function Hero() {
           style={{ fontFamily: "'Fira Sans', sans-serif", fontWeight: 500 }}
         >
           GoodCircles is the community marketplace launching{' '}
-          <strong className="text-white/90">this September.</strong>{' '}
+          <strong className="text-white/90">soon.</strong>{' '}
           Shop local. Save 10% on every purchase. Fund the nonprofit you love —
           automatically, forever. Founding spots are filling now.
         </motion.p>

@@ -51,7 +51,7 @@ export async function sendWaitlistConfirmEmail(params: WaitlistConfirmParams): P
 
   const body = `
     ${heading("You're in the founding circle.")}
-    ${paragraph(`${greeting} Your founding spot as a <strong style="color:${BRAND.ink};">${roleLabel}</strong> is confirmed. When Good Circles launches in September 2026, you'll be among the first through the door — with founding status that's yours permanently.`)}
+    ${paragraph(`${greeting} Your founding spot as a <strong style="color:${BRAND.ink};">${roleLabel}</strong> is confirmed. When Good Circles launches, you'll be among the first through the door — with founding status that's yours permanently.`)}
     ${highlightCard(
       'Your Founding Invite Code',
       inviteCode,

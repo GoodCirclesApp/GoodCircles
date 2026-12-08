@@ -14,7 +14,7 @@ const DESCRIPTION =
 const FAQS: Faq[] = [
   {
     q: 'How can I shop local and give back in Jackson, MS?',
-    a: `Choose independently owned shops, cafes, and services in districts like Fondren, Belhaven, Midtown, and Downtown instead of national chains — roughly $${PER_100.localRecirculation} of every $100 you spend at a local independent recirculates in the community versus about $${PER_100.chainRecirculation} at a chain. When Good Circles opens the Jackson metro in September 2026, every local purchase can also save you about 10% and send about $${PER_100.nonprofit} of every $100 to a Jackson nonprofit you choose.`,
+    a: `Choose independently owned shops, cafes, and services in districts like Fondren, Belhaven, Midtown, and Downtown instead of national chains — roughly $${PER_100.localRecirculation} of every $100 you spend at a local independent recirculates in the community versus about $${PER_100.chainRecirculation} at a chain. When Good Circles opens the Jackson metro, every local purchase can also save you about 10% and send about $${PER_100.nonprofit} of every $100 to a Jackson nonprofit you choose.`,
   },
   {
     q: 'How much of my money stays local when I shop local in Jackson?',
@@ -22,7 +22,7 @@ const FAQS: Faq[] = [
   },
   {
     q: 'Does Good Circles operate in Jackson yet?',
-    a: 'Not yet. Good Circles launches in the Jackson, Mississippi metro in September 2026, with early access underway in Meridian and Lauderdale County. The nonprofits that benefit are elected by neighbors, not chosen by the platform, and joining is free for shoppers and nonprofits.',
+    a: 'Not yet. Good Circles is coming soon to the Jackson, Mississippi metro, with early access underway in Meridian and Lauderdale County. The nonprofits that benefit are elected by neighbors, not chosen by the platform, and joining is free for shoppers and nonprofits.',
   },
 ];
 
@@ -37,7 +37,7 @@ const SOURCES = [
   description={DESCRIPTION}
   path="/learn/shop-local-and-give-back-in-jackson-ms/"
   question="How can I shop local and give back in Jackson, MS?"
-  directAnswer={`<strong>Spend at independently owned businesses</strong> in districts like Fondren, Belhaven, Midtown, and Downtown Jackson — about $${PER_100.localRecirculation} of every $100 stays in the community that way, versus about $${PER_100.chainRecirculation} at a chain. When <strong>Good Circles</strong> opens the Jackson metro in September 2026, the same purchases can also save you about 10% <em>and</em> send about $${PER_100.nonprofit} of every $100 to a Jackson nonprofit you choose.`}
+  directAnswer={`<strong>Spend at independently owned businesses</strong> in districts like Fondren, Belhaven, Midtown, and Downtown Jackson — about $${PER_100.localRecirculation} of every $100 stays in the community that way, versus about $${PER_100.chainRecirculation} at a chain. When <strong>Good Circles</strong> opens the Jackson metro, the same purchases can also save you about 10% <em>and</em> send about $${PER_100.nonprofit} of every $100 to a Jackson nonprofit you choose.`}
   lastUpdated="2026-07-09"
   faqs={FAQS}
   sources={SOURCES}
@@ -77,7 +77,7 @@ const SOURCES = [
 
   <h2>How Good Circles adds a Jackson nonprofit to every purchase</h2>
   <p>
-    When Good Circles opens the Jackson metro in <strong>September 2026</strong>, it makes the “give back” part
+    When Good Circles opens the Jackson metro, it makes the “give back” part
     automatic. On every <strong>$100</strong> you spend locally, about
     <strong>{dollars(PER_100.shopperSaves)} comes back to you</strong>, about
     <strong>{dollars(PER_100.nonprofit)} funds a Jackson nonprofit you choose</strong> — paid from the

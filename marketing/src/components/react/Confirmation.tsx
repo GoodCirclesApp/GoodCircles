@@ -10,11 +10,11 @@ interface Props {
 type InviteTab = 'NEIGHBOR' | 'MERCHANT' | 'NONPROFIT';
 
 const SHARE_COPY: Record<string, string> = {
-  NEIGHBOR:  "I just claimed my founding spot in Good Circles — the community marketplace launching September 2026. Every local purchase saves you about 10% and automatically funds the nonprofit you love. Forever. No extra steps. Founding spots are limited:",
+  NEIGHBOR:  "I just claimed my founding spot in Good Circles — the community marketplace coming soon. Every local purchase saves you about 10% and automatically funds the nonprofit you love. Forever. No extra steps. Founding spots are limited:",
   MERCHANT:  "I just claimed my Founding Merchant spot on Good Circles. Unlike every other platform: keep 89% of net profit, zero algorithm tax on your visibility, and your customers save about 10% on every local purchase. This is what local business has been waiting for:",
   NONPROFIT: "I just claimed our nonprofit's founding spot on Good Circles — a marketplace that routes 10% of merchant profit to nonprofits automatically, on every transaction, forever. No fundraising. No grants. Just recurring revenue that grows with the community:",
-  CDFI:      "Just requested a founding partnership briefing with Good Circles — a community marketplace launching September 2026 with live merchant performance data, QIA targeting, and TLR-ready packages built for CDFI underwriting:",
-  MUNICIPAL: "Just requested a founding partnership briefing with Good Circles — a community marketplace launching September 2026 that tracks local spend retention and surfaces small business growth in real time. No new programs. Just the data your community needs:",
+  CDFI:      "Just requested a founding partnership briefing with Good Circles — a community marketplace coming soon with live merchant performance data, QIA targeting, and TLR-ready packages built for CDFI underwriting:",
+  MUNICIPAL: "Just requested a founding partnership briefing with Good Circles — a community marketplace coming soon that tracks local spend retention and surfaces small business growth in real time. No new programs. Just the data your community needs:",
 };
 
 const EMAIL_SUBJECTS: Record<InviteTab, string> = {
@@ -32,7 +32,7 @@ function getTemplateBody(role: InviteTab, inviteCode: string): string {
 
 I just claimed my founding spot in Good Circles and you were one of the first people I thought to tell.
 
-It's a community marketplace launching September 2026. The short version: you shop local, automatically save about 10% on every local purchase, and 10% of the merchant's profit flows to the nonprofit of your choice — every transaction, forever, with zero extra effort.
+It's a community marketplace coming soon. The short version: you shop local, automatically save about 10% on every local purchase, and 10% of the merchant's profit flows to the nonprofit of your choice — every transaction, forever, with zero extra effort.
 
 No coupon codes. No extra apps. Just a smarter way to spend money you're already spending.
 
@@ -65,7 +65,7 @@ Use my invite code to reserve your spot: ${code}
 
 I just claimed a founding spot in Good Circles and your organization was the first thing I thought of.
 
-Good Circles is a community marketplace launching September 2026. The model: when neighbors shop local through Good Circles, 10% of every merchant's net profit flows directly to the nonprofit their customers have elected — automatically, on every transaction, forever.
+Good Circles is a community marketplace coming soon. The model: when neighbors shop local through Good Circles, 10% of every merchant's net profit flows directly to the nonprofit their customers have elected — automatically, on every transaction, forever.
 
 No fundraising events. No grant applications. No donor cultivation. Just recurring revenue that compounds as your community grows.
 

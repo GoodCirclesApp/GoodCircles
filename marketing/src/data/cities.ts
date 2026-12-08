@@ -45,7 +45,7 @@ export const CITIES: City[] = [
     "name": "Biloxi",
     "title": "Shop Local in Biloxi, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Biloxi, save ~10%, and fund a Biloxi-area nonprofit you choose — at no extra cost. South Mississippi (Coast). Join Good Circles free.",
-    "badge": "Mississippi Gulf Coast · Coming 2026",
+    "badge": "Mississippi Gulf Coast · Coming Soon",
     "h1": "Shop local in Biloxi — and fund a Biloxi nonprofit",
     "answerHtml": "Good Circles lets you shop local businesses in Biloxi, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Biloxi-area nonprofit you choose</b> — at no extra cost. Good Circles is coming to the Mississippi Gulf Coast — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Biloxi: the lighthouse, the seafood docks, and the small businesses that hold the Coast together. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
@@ -109,7 +109,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Biloxi, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Biloxi (South Mississippi (Coast)). Add your name now to be first in and to bring it to Biloxi sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Biloxi (South Mississippi (Coast)). Add your name now to be first in and to bring it to Biloxi sooner."
       },
       {
         "q": "How do I support local Biloxi businesses and give to charity at the same time?",
@@ -127,9 +127,9 @@ export const CITIES: City[] = [
     "name": "Brandon",
     "title": "Shop Local in Brandon, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Brandon, save ~10%, and fund a Brandon-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Jackson Metro · Launching September 2026",
+    "badge": "Jackson Metro · Coming Soon",
     "h1": "Shop local in Brandon — and fund a Brandon nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Brandon, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Brandon-area nonprofit you choose</b> — at no extra cost. Good Circles launches across the Jackson metro in September 2026. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Brandon, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Brandon-area nonprofit you choose</b> — at no extra cost. Good Circles is coming soon to the Jackson metro. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Brandon: downtown Brandon, the amphitheater, and the shops around the Reservoir. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -187,7 +187,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Brandon, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Brandon (Central Mississippi). Add your name now to be first in and to bring it to Brandon sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Brandon (Central Mississippi). Add your name now to be first in and to bring it to Brandon sooner."
       },
       {
         "q": "How do I support local Brandon businesses and give to charity at the same time?",
@@ -205,9 +205,9 @@ export const CITIES: City[] = [
     "name": "Clinton",
     "title": "Shop Local in Clinton, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Clinton, save ~10%, and fund a Clinton-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Jackson Metro · Launching September 2026",
+    "badge": "Jackson Metro · Coming Soon",
     "h1": "Shop local in Clinton — and fund a Clinton nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Clinton, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Clinton-area nonprofit you choose</b> — at no extra cost. Good Circles launches across the Jackson metro in September 2026. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Clinton, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Clinton-area nonprofit you choose</b> — at no extra cost. Good Circles is coming soon to the Jackson metro. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Clinton: Olde Towne Clinton, the brick streets near Mississippi College, and the family spots along the Natchez Trace. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -273,7 +273,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Clinton, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Clinton (Central Mississippi). Add your name now to be first in and to bring it to Clinton sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Clinton (Central Mississippi). Add your name now to be first in and to bring it to Clinton sooner."
       },
       {
         "q": "How do I support local Clinton businesses and give to charity at the same time?",
@@ -291,7 +291,7 @@ export const CITIES: City[] = [
     "name": "Columbus",
     "title": "Shop Local in Columbus, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Columbus, save ~10%, and fund a Columbus-area nonprofit you choose — at no extra cost. North Mississippi (Golden Triangle). Join Good Circles free.",
-    "badge": "North Mississippi · Coming 2026",
+    "badge": "North Mississippi · Coming Soon",
     "h1": "Shop local in Columbus — and fund a Columbus nonprofit",
     "answerHtml": "Good Circles lets you shop local businesses in Columbus, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Columbus-area nonprofit you choose</b> — at no extra cost. Good Circles is coming to the Golden Triangle — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Columbus: the antebellum homes, the riverfront, and a historic downtown full of family-owned shops. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
@@ -347,7 +347,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Columbus, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Columbus (North Mississippi (Golden Triangle)). Add your name now to be first in and to bring it to Columbus sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Columbus (North Mississippi (Golden Triangle)). Add your name now to be first in and to bring it to Columbus sooner."
       },
       {
         "q": "How do I support local Columbus businesses and give to charity at the same time?",
@@ -365,7 +365,7 @@ export const CITIES: City[] = [
     "name": "Greenville",
     "title": "Shop Local in Greenville, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Greenville, save ~10%, and fund a Greenville-area nonprofit you choose — at no extra cost. Mississippi Delta. Join Good Circles free.",
-    "badge": "Mississippi Delta · Coming 2026",
+    "badge": "Mississippi Delta · Coming Soon",
     "h1": "Shop local in Greenville — and fund a Greenville nonprofit",
     "answerHtml": "Good Circles lets you shop local businesses in Greenville, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Greenville-area nonprofit you choose</b> — at no extra cost. Good Circles is coming to the Delta — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Greenville: the heart of the Delta, its blues heritage, and the local businesses along the river. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
@@ -416,7 +416,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Greenville, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Greenville (Mississippi Delta). Add your name now to be first in and to bring it to Greenville sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Greenville (Mississippi Delta). Add your name now to be first in and to bring it to Greenville sooner."
       },
       {
         "q": "How do I support local Greenville businesses and give to charity at the same time?",
@@ -434,7 +434,7 @@ export const CITIES: City[] = [
     "name": "Gulfport",
     "title": "Shop Local in Gulfport, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Gulfport, save ~10%, and fund a Gulfport-area nonprofit you choose — at no extra cost. South Mississippi (Coast). Join Good Circles free.",
-    "badge": "Mississippi Gulf Coast · Coming 2026",
+    "badge": "Mississippi Gulf Coast · Coming Soon",
     "h1": "Shop local in Gulfport — and fund a Gulfport nonprofit",
     "answerHtml": "Good Circles lets you shop local businesses in Gulfport, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Gulfport-area nonprofit you choose</b> — at no extra cost. Good Circles is coming to the Mississippi Gulf Coast — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Gulfport: the beachfront, downtown Gulfport, and the local seafood spots that define the Coast. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
@@ -498,7 +498,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Gulfport, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Gulfport (South Mississippi (Coast)). Add your name now to be first in and to bring it to Gulfport sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Gulfport (South Mississippi (Coast)). Add your name now to be first in and to bring it to Gulfport sooner."
       },
       {
         "q": "How do I support local Gulfport businesses and give to charity at the same time?",
@@ -516,7 +516,7 @@ export const CITIES: City[] = [
     "name": "Hattiesburg",
     "title": "Shop Local in Hattiesburg, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Hattiesburg, save ~10%, and fund a Hattiesburg-area nonprofit you choose — at no extra cost. South Mississippi (Pine Belt). Join Good Circles free.",
-    "badge": "South Mississippi · Coming 2026",
+    "badge": "South Mississippi · Coming Soon",
     "h1": "Shop local in Hattiesburg — and fund a Hattiesburg nonprofit",
     "answerHtml": "Good Circles lets you shop local businesses in Hattiesburg, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Hattiesburg-area nonprofit you choose</b> — at no extra cost. Good Circles is coming to the Pine Belt — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Hattiesburg: the Hub City, the historic downtown district, and the energy around the University of Southern Mississippi. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
@@ -568,7 +568,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Hattiesburg, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Hattiesburg (South Mississippi (Pine Belt)). Add your name now to be first in and to bring it to Hattiesburg sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Hattiesburg (South Mississippi (Pine Belt)). Add your name now to be first in and to bring it to Hattiesburg sooner."
       },
       {
         "q": "How do I support local Hattiesburg businesses and give to charity at the same time?",
@@ -586,7 +586,7 @@ export const CITIES: City[] = [
     "name": "Horn Lake",
     "title": "Shop Local in Horn Lake, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Horn Lake, save ~10%, and fund a Horn Lake-area nonprofit you choose — at no extra cost. North Mississippi (DeSoto). Join Good Circles free.",
-    "badge": "North Mississippi · Coming 2026",
+    "badge": "North Mississippi · Coming Soon",
     "h1": "Shop local in Horn Lake — and fund a Horn Lake nonprofit",
     "answerHtml": "Good Circles lets you shop local businesses in Horn Lake, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Horn Lake-area nonprofit you choose</b> — at no extra cost. Good Circles is coming to DeSoto County — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Horn Lake: the DeSoto County crossroads and the family businesses that serve it. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
@@ -646,7 +646,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Horn Lake, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Horn Lake (North Mississippi (DeSoto)). Add your name now to be first in and to bring it to Horn Lake sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Horn Lake (North Mississippi (DeSoto)). Add your name now to be first in and to bring it to Horn Lake sooner."
       },
       {
         "q": "How do I support local Horn Lake businesses and give to charity at the same time?",
@@ -664,12 +664,12 @@ export const CITIES: City[] = [
     "name": "Jackson",
     "title": "Shop Local in Jackson, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Jackson, save ~10%, and fund a Jackson-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Launch Metro · September 2026",
+    "badge": "Launch Metro · Coming Soon",
     "h1": "Shop local in Jackson — and fund a Jackson nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Jackson, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Jackson-area nonprofit you choose</b> — at no extra cost. Jackson is the September 2026 launch metro — early access is already underway in Meridian &amp; Lauderdale County. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Jackson, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Jackson-area nonprofit you choose</b> — at no extra cost. Jackson is the launch metro — early access is already underway in Meridian &amp; Lauderdale County. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Jackson: the capital city, where Fondren's shops and galleries, Belhaven's cafés, and Midtown's makers give Jackson its character. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "districtsHtml": "<h2 class=\"text-3xl font-black text-slate-900 mb-4\" style=\"letter-spacing:-0.02em\">Shop local by Jackson neighborhood</h2><p class=\"text-slate-600 leading-relaxed mb-4\" style=\"font-family:&#39;Fira Sans&#39;,sans-serif\"><b>Fondren.</b> Jackson&#39;s densest cluster of independents — a walkable historic district of diners, coffee shops, boutiques, a bakery, a guitar shop, and galleries along North State Street and Duling Avenue.</p><p class=\"text-slate-600 leading-relaxed mb-4\" style=\"font-family:&#39;Fira Sans&#39;,sans-serif\"><b>Belhaven.</b> A leafy historic neighborhood whose town center anchors a local brewery, coffee, and restaurants, with more independents along Fortification Street.</p><p class=\"text-slate-600 leading-relaxed mb-4\" style=\"font-family:&#39;Fira Sans&#39;,sans-serif\"><b>LeFleur East.</b> The Interstate 55 North corridor — home to long-running locally-owned retail, restaurants, and one of the South&#39;s great independent bookstores in Banner Hall.</p><p class=\"text-slate-600 leading-relaxed mb-4\" style=\"font-family:&#39;Fira Sans&#39;,sans-serif\"><b>Downtown.</b> Capitol Street and North State Street&#39;s reviving blocks — art, records, lunch counters, and the Mississippi Farmers Market on High Street.</p>",
-    "communityImpactHtml": "<h2 id=\"community-impact\" class=\"text-3xl font-black text-slate-900 mb-4\" style=\"letter-spacing:-0.02em\">Community impact shopping in Jackson</h2><p class=\"text-slate-600 leading-relaxed mb-4\" style=\"font-family:'Fira Sans',sans-serif\"><b>Community impact shopping</b> means directing spending you already do so more of it benefits the place you live — and in Jackson the numbers are striking. Survey research popularized by <a href=\"https://ilsr.org/articles/key-studies-why-local-matters/\" target=\"_blank\" rel=\"noopener\" class=\"font-bold underline\" style=\"color:#7851A9\">Civic Economics and the Institute for Local Self-Reliance</a> finds that roughly <b>$53 of every $100</b> spent at an independent local business recirculates in the community — local payroll, local suppliers, local giving — versus about <b>$14 of every $100</b> spent at a national chain. Every redirected dollar nearly quadruples its local work.</p><p class=\"text-slate-600 leading-relaxed\" style=\"font-family:'Fira Sans',sans-serif\">Mississippi's shop-local movement is how that math becomes real: choosing Fondren's diners and bookstores over another big-box run — and, when Good Circles opens the Jackson metro in September 2026, letting every local purchase automatically fund a Jackson nonprofit you elect. Start with our verified <a href=\"/learn/best-local-businesses-jackson-ms/\" class=\"font-bold underline\" style=\"color:#7851A9\">guide to Jackson's best local businesses</a>, and see <a href=\"/learn/the-economic-impact-of-shopping-local/\" class=\"font-bold underline\" style=\"color:#7851A9\">the economic impact of shopping local</a> for the full evidence.</p>",
+    "communityImpactHtml": "<h2 id=\"community-impact\" class=\"text-3xl font-black text-slate-900 mb-4\" style=\"letter-spacing:-0.02em\">Community impact shopping in Jackson</h2><p class=\"text-slate-600 leading-relaxed mb-4\" style=\"font-family:'Fira Sans',sans-serif\"><b>Community impact shopping</b> means directing spending you already do so more of it benefits the place you live — and in Jackson the numbers are striking. Survey research popularized by <a href=\"https://ilsr.org/articles/key-studies-why-local-matters/\" target=\"_blank\" rel=\"noopener\" class=\"font-bold underline\" style=\"color:#7851A9\">Civic Economics and the Institute for Local Self-Reliance</a> finds that roughly <b>$53 of every $100</b> spent at an independent local business recirculates in the community — local payroll, local suppliers, local giving — versus about <b>$14 of every $100</b> spent at a national chain. Every redirected dollar nearly quadruples its local work.</p><p class=\"text-slate-600 leading-relaxed\" style=\"font-family:'Fira Sans',sans-serif\">Mississippi's shop-local movement is how that math becomes real: choosing Fondren's diners and bookstores over another big-box run — and, when Good Circles opens the Jackson metro, letting every local purchase automatically fund a Jackson nonprofit you elect. Start with our verified <a href=\"/learn/best-local-businesses-jackson-ms/\" class=\"font-bold underline\" style=\"color:#7851A9\">guide to Jackson's best local businesses</a>, and see <a href=\"/learn/the-economic-impact-of-shopping-local/\" class=\"font-bold underline\" style=\"color:#7851A9\">the economic impact of shopping local</a> for the full evidence.</p>",
     "nonprofits": [
       {
         "icon": "🍎",
@@ -742,7 +742,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Jackson, MS?",
-        "a": "Jackson is the September 2026 launch metro, and early access is already underway in Meridian and Lauderdale County. Join free now as a Founding Neighbor and pick the Jackson-area nonprofit your purchases will support."
+        "a": "Jackson is the launch metro, and early access is already underway in Meridian and Lauderdale County. Join free now as a Founding Neighbor and pick the Jackson-area nonprofit your purchases will support."
       },
       {
         "q": "How do I support local Jackson businesses and give to charity at the same time?",
@@ -760,9 +760,9 @@ export const CITIES: City[] = [
     "name": "Madison",
     "title": "Shop Local in Madison, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Madison, save ~10%, and fund a Madison-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Jackson Metro · Launching September 2026",
+    "badge": "Jackson Metro · Coming Soon",
     "h1": "Shop local in Madison — and fund a Madison nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Madison, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Madison-area nonprofit you choose</b> — at no extra cost. Good Circles launches across the Jackson metro in September 2026. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Madison, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Madison-area nonprofit you choose</b> — at no extra cost. Good Circles is coming soon to the Jackson metro. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Madison: the shops of the Township and the local restaurants that make Madison feel like home. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -824,7 +824,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Madison, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Madison (Central Mississippi). Add your name now to be first in and to bring it to Madison sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Madison (Central Mississippi). Add your name now to be first in and to bring it to Madison sooner."
       },
       {
         "q": "How do I support local Madison businesses and give to charity at the same time?",
@@ -844,7 +844,7 @@ export const CITIES: City[] = [
     "description": "Early access is underway in Meridian & Lauderdale County — the founding community. Shop local, save ~10%, and fund a Meridian-area nonprofit you choose. Join free.",
     "badge": "Early access — Founding City · Meridian & Lauderdale County",
     "h1": "Shop local in Meridian — early access is underway",
-    "answerHtml": "<b>Early access is underway in Meridian &amp; Lauderdale County</b> — the founding community for Good Circles. Shop local businesses in Meridian, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Meridian-area nonprofit you choose</b> — at no extra cost. Good Circles launches on schedule in September 2026 in the Jackson metro, but Meridian is first. Join free.",
+    "answerHtml": "<b>Early access is underway in Meridian &amp; Lauderdale County</b> — the founding community for Good Circles. Shop local businesses in Meridian, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Meridian-area nonprofit you choose</b> — at no extra cost. Good Circles is coming soon to the Jackson metro, but Meridian is first. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Meridian: the Queen City, the restored Threefoot building, the MAX museum, and a downtown on the rise. As the founding early-access community, Meridian &amp; Lauderdale County are where Good Circles begins. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "districtsHtml": "<h2 class=\"text-3xl font-black text-slate-900 mb-4\" style=\"letter-spacing:-0.02em\">Shop local in downtown Meridian</h2><p class=\"text-slate-600 leading-relaxed mb-4\" style=\"font-family:&#39;Fira Sans&#39;,sans-serif\"><b>Downtown &amp; Front Street.</b> Meridian&#39;s historic core: local restaurants and shops in and around the restored Threefoot building, the MAX museum&#39;s store of Mississippi-made goods, and the Meridian Area Farmers Market at Union Station on Front Street.</p><p class=\"text-slate-600 leading-relaxed mb-4\" style=\"font-family:&#39;Fira Sans&#39;,sans-serif\"><b>The wider Queen City.</b> Beyond downtown, locally-owned barbershops, salons, garden centers, and eateries line the 8th Street and Highway 39 corridors — the everyday backbone of Lauderdale County commerce.</p>",
     "nonprofits": [
@@ -894,7 +894,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Meridian now?",
-        "a": "Yes — early access is underway in Meridian and Lauderdale County, the founding community, ahead of the September 2026 launch in the Jackson metro. Join the waitlist now to take part in early access and be among the first neighbors, businesses, and nonprofits in."
+        "a": "Yes — early access is underway in Meridian and Lauderdale County, the founding community, ahead of the upcoming launch in the Jackson metro. Join the waitlist now to take part in early access and be among the first neighbors, businesses, and nonprofits in."
       },
       {
         "q": "How do I support local Meridian businesses and give to charity at the same time?",
@@ -912,7 +912,7 @@ export const CITIES: City[] = [
     "name": "Ocean Springs",
     "title": "Shop Local in Ocean Springs, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Ocean Springs, save ~10%, and fund an Ocean Springs-area nonprofit you choose — at no extra cost. South Mississippi (Coast). Join Good Circles free.",
-    "badge": "Mississippi Gulf Coast · Coming 2026",
+    "badge": "Mississippi Gulf Coast · Coming Soon",
     "h1": "Shop local in Ocean Springs — and fund an Ocean Springs nonprofit",
     "answerHtml": "Good Circles lets you shop local businesses in Ocean Springs, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Ocean Springs-area nonprofit you choose</b> — at no extra cost. Good Circles is coming to the Mississippi Gulf Coast — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Ocean Springs: the arts town on Government Street, Walter Anderson country, and a downtown full of independents. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
@@ -977,7 +977,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Ocean Springs, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Ocean Springs (South Mississippi (Coast)). Add your name now to be first in and to bring it to Ocean Springs sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Ocean Springs (South Mississippi (Coast)). Add your name now to be first in and to bring it to Ocean Springs sooner."
       },
       {
         "q": "How do I support local Ocean Springs businesses and give to charity at the same time?",
@@ -995,7 +995,7 @@ export const CITIES: City[] = [
     "name": "Olive Branch",
     "title": "Shop Local in Olive Branch, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Olive Branch, save ~10%, and fund an Olive Branch-area nonprofit you choose — at no extra cost. North Mississippi (DeSoto). Join Good Circles free.",
-    "badge": "North Mississippi · Coming 2026",
+    "badge": "North Mississippi · Coming Soon",
     "h1": "Shop local in Olive Branch — and fund an Olive Branch nonprofit",
     "answerHtml": "Good Circles lets you shop local businesses in Olive Branch, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Olive Branch-area nonprofit you choose</b> — at no extra cost. Good Circles is coming to DeSoto County — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Olive Branch: one of the fastest-growing towns in the state and its booming local main street. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
@@ -1055,7 +1055,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Olive Branch, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Olive Branch (North Mississippi (DeSoto)). Add your name now to be first in and to bring it to Olive Branch sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Olive Branch (North Mississippi (DeSoto)). Add your name now to be first in and to bring it to Olive Branch sooner."
       },
       {
         "q": "How do I support local Olive Branch businesses and give to charity at the same time?",
@@ -1073,7 +1073,7 @@ export const CITIES: City[] = [
     "name": "Oxford",
     "title": "Shop Local in Oxford, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Oxford, save ~10%, and fund an Oxford-area nonprofit you choose — at no extra cost. North Mississippi. Join Good Circles free.",
-    "badge": "North Mississippi · Coming 2026",
+    "badge": "North Mississippi · Coming Soon",
     "h1": "Shop local in Oxford — and fund an Oxford nonprofit",
     "answerHtml": "Good Circles lets you shop local businesses in Oxford, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Oxford-area nonprofit you choose</b> — at no extra cost. Good Circles is coming to north Mississippi — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Oxford: the Square, the literary heart of the state, and the local shops in the shadow of Ole Miss. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
@@ -1130,7 +1130,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Oxford, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Oxford (North Mississippi). Add your name now to be first in and to bring it to Oxford sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Oxford (North Mississippi). Add your name now to be first in and to bring it to Oxford sooner."
       },
       {
         "q": "How do I support local Oxford businesses and give to charity at the same time?",
@@ -1148,7 +1148,7 @@ export const CITIES: City[] = [
     "name": "Pascagoula",
     "title": "Shop Local in Pascagoula, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Pascagoula, save ~10%, and fund a Pascagoula-area nonprofit you choose — at no extra cost. South Mississippi (Coast). Join Good Circles free.",
-    "badge": "Mississippi Gulf Coast · Coming 2026",
+    "badge": "Mississippi Gulf Coast · Coming Soon",
     "h1": "Shop local in Pascagoula — and fund a Pascagoula nonprofit",
     "answerHtml": "Good Circles lets you shop local businesses in Pascagoula, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Pascagoula-area nonprofit you choose</b> — at no extra cost. Good Circles is coming to the Mississippi Gulf Coast — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Pascagoula: the shipbuilding city on the Gulf and the local shops along the waterfront. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
@@ -1208,7 +1208,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Pascagoula, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Pascagoula (South Mississippi (Coast)). Add your name now to be first in and to bring it to Pascagoula sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Pascagoula (South Mississippi (Coast)). Add your name now to be first in and to bring it to Pascagoula sooner."
       },
       {
         "q": "How do I support local Pascagoula businesses and give to charity at the same time?",
@@ -1226,9 +1226,9 @@ export const CITIES: City[] = [
     "name": "Pearl",
     "title": "Shop Local in Pearl, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Pearl, save ~10%, and fund a Pearl-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Jackson Metro · Launching September 2026",
+    "badge": "Jackson Metro · Coming Soon",
     "h1": "Shop local in Pearl — and fund a Pearl nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Pearl, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Pearl-area nonprofit you choose</b> — at no extra cost. Good Circles launches across the Jackson metro in September 2026. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Pearl, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Pearl-area nonprofit you choose</b> — at no extra cost. Good Circles is coming soon to the Jackson metro. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Pearl: the shops near Trustmark Park and the local spots along Highway 80. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -1286,7 +1286,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Pearl, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Pearl (Central Mississippi). Add your name now to be first in and to bring it to Pearl sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Pearl (Central Mississippi). Add your name now to be first in and to bring it to Pearl sooner."
       },
       {
         "q": "How do I support local Pearl businesses and give to charity at the same time?",
@@ -1304,9 +1304,9 @@ export const CITIES: City[] = [
     "name": "Ridgeland",
     "title": "Shop Local in Ridgeland, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Ridgeland, save ~10%, and fund a Ridgeland-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Jackson Metro · Launching September 2026",
+    "badge": "Jackson Metro · Coming Soon",
     "h1": "Shop local in Ridgeland — and fund a Ridgeland nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Ridgeland, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Ridgeland-area nonprofit you choose</b> — at no extra cost. Good Circles launches across the Jackson metro in September 2026. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Ridgeland, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Ridgeland-area nonprofit you choose</b> — at no extra cost. Good Circles is coming soon to the Jackson metro. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Ridgeland: Renaissance at Colony Park, the Ridgeland craft scene, and the trails along the Natchez Trace. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -1372,7 +1372,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Ridgeland, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Ridgeland (Central Mississippi). Add your name now to be first in and to bring it to Ridgeland sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Ridgeland (Central Mississippi). Add your name now to be first in and to bring it to Ridgeland sooner."
       },
       {
         "q": "How do I support local Ridgeland businesses and give to charity at the same time?",
@@ -1390,7 +1390,7 @@ export const CITIES: City[] = [
     "name": "Southaven",
     "title": "Shop Local in Southaven, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Southaven, save ~10%, and fund a Southaven-area nonprofit you choose — at no extra cost. North Mississippi (DeSoto). Join Good Circles free.",
-    "badge": "North Mississippi · Coming 2026",
+    "badge": "North Mississippi · Coming Soon",
     "h1": "Shop local in Southaven — and fund a Southaven nonprofit",
     "answerHtml": "Good Circles lets you shop local businesses in Southaven, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Southaven-area nonprofit you choose</b> — at no extra cost. Good Circles is coming to DeSoto County — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Southaven: Mississippi's gateway to Memphis, Snowden Grove, and a fast-growing local business scene. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
@@ -1450,7 +1450,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Southaven, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Southaven (North Mississippi (DeSoto)). Add your name now to be first in and to bring it to Southaven sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Southaven (North Mississippi (DeSoto)). Add your name now to be first in and to bring it to Southaven sooner."
       },
       {
         "q": "How do I support local Southaven businesses and give to charity at the same time?",
@@ -1468,7 +1468,7 @@ export const CITIES: City[] = [
     "name": "Starkville",
     "title": "Shop Local in Starkville, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Starkville, save ~10%, and fund a Starkville-area nonprofit you choose — at no extra cost. North Mississippi (Golden Triangle). Join Good Circles free.",
-    "badge": "North Mississippi · Coming 2026",
+    "badge": "North Mississippi · Coming Soon",
     "h1": "Shop local in Starkville — and fund a Starkville nonprofit",
     "answerHtml": "Good Circles lets you shop local businesses in Starkville, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Starkville-area nonprofit you choose</b> — at no extra cost. Good Circles is coming to the Golden Triangle — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Starkville: the Cotton District, game-day energy at Mississippi State, and a downtown of local makers. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
@@ -1529,7 +1529,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Starkville, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Starkville (North Mississippi (Golden Triangle)). Add your name now to be first in and to bring it to Starkville sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Starkville (North Mississippi (Golden Triangle)). Add your name now to be first in and to bring it to Starkville sooner."
       },
       {
         "q": "How do I support local Starkville businesses and give to charity at the same time?",
@@ -1547,7 +1547,7 @@ export const CITIES: City[] = [
     "name": "Tupelo",
     "title": "Shop Local in Tupelo, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Tupelo, save ~10%, and fund a Tupelo-area nonprofit you choose — at no extra cost. North Mississippi. Join Good Circles free.",
-    "badge": "North Mississippi · Coming 2026",
+    "badge": "North Mississippi · Coming Soon",
     "h1": "Shop local in Tupelo — and fund a Tupelo nonprofit",
     "answerHtml": "Good Circles lets you shop local businesses in Tupelo, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Tupelo-area nonprofit you choose</b> — at no extra cost. Good Circles is coming to north Mississippi — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Tupelo: the birthplace of Elvis, a proud furniture-making tradition, and a lively downtown of independents. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
@@ -1612,7 +1612,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Tupelo, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Tupelo (North Mississippi). Add your name now to be first in and to bring it to Tupelo sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Tupelo (North Mississippi). Add your name now to be first in and to bring it to Tupelo sooner."
       },
       {
         "q": "How do I support local Tupelo businesses and give to charity at the same time?",
@@ -1630,7 +1630,7 @@ export const CITIES: City[] = [
     "name": "Vicksburg",
     "title": "Shop Local in Vicksburg, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Vicksburg, save ~10%, and fund a Vicksburg-area nonprofit you choose — at no extra cost. West-Central Mississippi (River). Join Good Circles free.",
-    "badge": "River Region · Coming 2026",
+    "badge": "River Region · Coming Soon",
     "h1": "Shop local in Vicksburg — and fund a Vicksburg nonprofit",
     "answerHtml": "Good Circles lets you shop local businesses in Vicksburg, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Vicksburg-area nonprofit you choose</b> — at no extra cost. Good Circles is coming to the river region — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Vicksburg: the river city, the National Military Park, and a historic downtown of independent shops. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
@@ -1690,7 +1690,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Vicksburg, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Vicksburg (West-Central Mississippi (River)). Add your name now to be first in and to bring it to Vicksburg sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Vicksburg (West-Central Mississippi (River)). Add your name now to be first in and to bring it to Vicksburg sooner."
       },
       {
         "q": "How do I support local Vicksburg businesses and give to charity at the same time?",
@@ -1708,9 +1708,9 @@ export const CITIES: City[] = [
     "name": "Flowood",
     "title": "Shop Local in Flowood, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Flowood, save ~10%, and fund a Flowood-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Jackson Metro · Launching September 2026",
+    "badge": "Jackson Metro · Coming Soon",
     "h1": "Shop local in Flowood — and fund a Flowood nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Flowood, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Flowood-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Flowood, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Flowood-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Flowood: the Lakeland Drive shops and restaurants, Dogwood's retail, and one of the metro's busiest medical corridors. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -1772,7 +1772,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Flowood, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Flowood (Central Mississippi). Add your name now to be first in and to bring it to Flowood sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Flowood (Central Mississippi). Add your name now to be first in and to bring it to Flowood sooner."
       },
       {
         "q": "How do I support local Flowood businesses and give to charity at the same time?",
@@ -1790,9 +1790,9 @@ export const CITIES: City[] = [
     "name": "Byram",
     "title": "Shop Local in Byram, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Byram, save ~10%, and fund a Byram-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Jackson Metro · Launching September 2026",
+    "badge": "Jackson Metro · Coming Soon",
     "h1": "Shop local in Byram — and fund a Byram nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Byram, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Byram-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Byram, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Byram-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Byram: the old Swinging Bridge over the Pearl River and the businesses along Siwell Road and Terry Road. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -1854,7 +1854,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Byram, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Byram (Central Mississippi). Add your name now to be first in and to bring it to Byram sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Byram (Central Mississippi). Add your name now to be first in and to bring it to Byram sooner."
       },
       {
         "q": "How do I support local Byram businesses and give to charity at the same time?",
@@ -1872,9 +1872,9 @@ export const CITIES: City[] = [
     "name": "Canton",
     "title": "Shop Local in Canton, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Canton, save ~10%, and fund a Canton-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Madison County · Launching September 2026",
+    "badge": "Madison County · Coming Soon",
     "h1": "Shop local in Canton — and fund a Canton nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Canton, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Canton-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Canton, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Canton-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Canton: the historic Courthouse Square, the famous twice-a-year Canton Flea Market, and the Christmas 'City of Lights'. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -1936,7 +1936,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Canton, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Canton (Central Mississippi). Add your name now to be first in and to bring it to Canton sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Canton (Central Mississippi). Add your name now to be first in and to bring it to Canton sooner."
       },
       {
         "q": "How do I support local Canton businesses and give to charity at the same time?",
@@ -1954,9 +1954,9 @@ export const CITIES: City[] = [
     "name": "Richland",
     "title": "Shop Local in Richland, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Richland, save ~10%, and fund a Richland-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Jackson Metro · Launching September 2026",
+    "badge": "Jackson Metro · Coming Soon",
     "h1": "Shop local in Richland — and fund a Richland nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Richland, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Richland-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Richland, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Richland-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Richland: the businesses along the Highway 49 corridor and Old Brandon Road. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -2018,7 +2018,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Richland, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Richland (Central Mississippi). Add your name now to be first in and to bring it to Richland sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Richland (Central Mississippi). Add your name now to be first in and to bring it to Richland sooner."
       },
       {
         "q": "How do I support local Richland businesses and give to charity at the same time?",
@@ -2036,9 +2036,9 @@ export const CITIES: City[] = [
     "name": "Gluckstadt",
     "title": "Shop Local in Gluckstadt, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Gluckstadt, save ~10%, and fund a Gluckstadt-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Mississippi's Newest City · Launching September 2026",
+    "badge": "Mississippi's Newest City · Coming Soon",
     "h1": "Shop local in Gluckstadt — and fund a Gluckstadt nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Gluckstadt, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Gluckstadt-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Gluckstadt, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Gluckstadt-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Gluckstadt: Mississippi's newest city — incorporated in 2021 — with its German roots, the annual GermanFest, and the fast-growing Gluckstadt Road corridor. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -2100,7 +2100,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Gluckstadt, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Gluckstadt (Central Mississippi). Add your name now to be first in and to bring it to Gluckstadt sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Gluckstadt (Central Mississippi). Add your name now to be first in and to bring it to Gluckstadt sooner."
       },
       {
         "q": "How do I support local Gluckstadt businesses and give to charity at the same time?",
@@ -2118,9 +2118,9 @@ export const CITIES: City[] = [
     "name": "Florence",
     "title": "Shop Local in Florence, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Florence, save ~10%, and fund a Florence-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Rankin County · Launching September 2026",
+    "badge": "Rankin County · Coming Soon",
     "h1": "Shop local in Florence — and fund a Florence nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Florence, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Florence-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Florence, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Florence-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Florence: the shops along Highway 49 South and its small-town Main Street. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -2182,7 +2182,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Florence, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Florence (Central Mississippi). Add your name now to be first in and to bring it to Florence sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Florence (Central Mississippi). Add your name now to be first in and to bring it to Florence sooner."
       },
       {
         "q": "How do I support local Florence businesses and give to charity at the same time?",
@@ -2200,9 +2200,9 @@ export const CITIES: City[] = [
     "name": "Raymond",
     "title": "Shop Local in Raymond, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Raymond, save ~10%, and fund a Raymond-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Hinds County · Launching September 2026",
+    "badge": "Hinds County · Coming Soon",
     "h1": "Shop local in Raymond — and fund a Raymond nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Raymond, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Raymond-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Raymond, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Raymond-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Raymond: the historic 1859 courthouse, the Battle of Raymond heritage, and Hinds Community College's main campus. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -2264,7 +2264,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Raymond, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Raymond (Central Mississippi). Add your name now to be first in and to bring it to Raymond sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Raymond (Central Mississippi). Add your name now to be first in and to bring it to Raymond sooner."
       },
       {
         "q": "How do I support local Raymond businesses and give to charity at the same time?",
@@ -2282,9 +2282,9 @@ export const CITIES: City[] = [
     "name": "Terry",
     "title": "Shop Local in Terry, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Terry, save ~10%, and fund a Terry-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Hinds County · Launching September 2026",
+    "badge": "Hinds County · Coming Soon",
     "h1": "Shop local in Terry — and fund a Terry nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Terry, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Terry-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Terry, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Terry-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Terry: its historic railroad-town Main Street just south of Jackson. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -2346,7 +2346,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Terry, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Terry (Central Mississippi). Add your name now to be first in and to bring it to Terry sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Terry (Central Mississippi). Add your name now to be first in and to bring it to Terry sooner."
       },
       {
         "q": "How do I support local Terry businesses and give to charity at the same time?",
@@ -2364,9 +2364,9 @@ export const CITIES: City[] = [
     "name": "Flora",
     "title": "Shop Local in Flora, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Flora, save ~10%, and fund a Flora-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Madison County · Launching September 2026",
+    "badge": "Madison County · Coming Soon",
     "h1": "Shop local in Flora — and fund a Flora nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Flora, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Flora-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Flora, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Flora-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Flora: the Mississippi Petrified Forest and a compact, walkable Main Street. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -2428,7 +2428,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Flora, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Flora (Central Mississippi). Add your name now to be first in and to bring it to Flora sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Flora (Central Mississippi). Add your name now to be first in and to bring it to Flora sooner."
       },
       {
         "q": "How do I support local Flora businesses and give to charity at the same time?",
@@ -2446,9 +2446,9 @@ export const CITIES: City[] = [
     "name": "Pelahatchie",
     "title": "Shop Local in Pelahatchie, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Pelahatchie, save ~10%, and fund a Pelahatchie-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Rankin County · Launching September 2026",
+    "badge": "Rankin County · Coming Soon",
     "h1": "Shop local in Pelahatchie — and fund a Pelahatchie nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Pelahatchie, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Pelahatchie-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Pelahatchie, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Pelahatchie-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Pelahatchie: the annual Muscadine Jubilee and its small-town Main Street. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -2510,7 +2510,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Pelahatchie, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Pelahatchie (Central Mississippi). Add your name now to be first in and to bring it to Pelahatchie sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Pelahatchie (Central Mississippi). Add your name now to be first in and to bring it to Pelahatchie sooner."
       },
       {
         "q": "How do I support local Pelahatchie businesses and give to charity at the same time?",
@@ -2528,9 +2528,9 @@ export const CITIES: City[] = [
     "name": "Yazoo City",
     "title": "Shop Local in Yazoo City, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Yazoo City, save ~10%, and fund a Yazoo City-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Gateway to the Delta · Launching September 2026",
+    "badge": "Gateway to the Delta · Coming Soon",
     "h1": "Shop local in Yazoo City — and fund a Yazoo City nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Yazoo City, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Yazoo City-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Yazoo City, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Yazoo City-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Yazoo City: the famously colorful Main Street storefronts and the hometown Willie Morris wrote about. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -2592,7 +2592,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Yazoo City, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Yazoo City (Central Mississippi). Add your name now to be first in and to bring it to Yazoo City sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Yazoo City (Central Mississippi). Add your name now to be first in and to bring it to Yazoo City sooner."
       },
       {
         "q": "How do I support local Yazoo City businesses and give to charity at the same time?",
@@ -2610,9 +2610,9 @@ export const CITIES: City[] = [
     "name": "Crystal Springs",
     "title": "Shop Local in Crystal Springs, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Crystal Springs, save ~10%, and fund a Crystal Springs-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Copiah County · Launching September 2026",
+    "badge": "Copiah County · Coming Soon",
     "h1": "Shop local in Crystal Springs — and fund a Crystal Springs nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Crystal Springs, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Crystal Springs-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Crystal Springs, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Crystal Springs-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Crystal Springs: its 'Tomatopolis of the World' tomato-growing heritage and the annual Tomato Festival downtown. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -2674,7 +2674,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Crystal Springs, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Crystal Springs (Central Mississippi). Add your name now to be first in and to bring it to Crystal Springs sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Crystal Springs (Central Mississippi). Add your name now to be first in and to bring it to Crystal Springs sooner."
       },
       {
         "q": "How do I support local Crystal Springs businesses and give to charity at the same time?",
@@ -2692,9 +2692,9 @@ export const CITIES: City[] = [
     "name": "Hazlehurst",
     "title": "Shop Local in Hazlehurst, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Hazlehurst, save ~10%, and fund a Hazlehurst-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Copiah County · Launching September 2026",
+    "badge": "Copiah County · Coming Soon",
     "h1": "Shop local in Hazlehurst — and fund a Hazlehurst nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Hazlehurst, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Hazlehurst-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Hazlehurst, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Hazlehurst-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Hazlehurst: the county-seat square in the town where bluesman Robert Johnson was born. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -2756,7 +2756,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Hazlehurst, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Hazlehurst (Central Mississippi). Add your name now to be first in and to bring it to Hazlehurst sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Hazlehurst (Central Mississippi). Add your name now to be first in and to bring it to Hazlehurst sooner."
       },
       {
         "q": "How do I support local Hazlehurst businesses and give to charity at the same time?",
@@ -2774,9 +2774,9 @@ export const CITIES: City[] = [
     "name": "Magee",
     "title": "Shop Local in Magee, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Magee, save ~10%, and fund a Magee-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Simpson County · Launching September 2026",
+    "badge": "Simpson County · Coming Soon",
     "h1": "Shop local in Magee — and fund a Magee nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Magee, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Magee-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Magee, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Magee-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Magee: the Main Street shops along the Highway 49 corridor in Simpson County. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -2838,7 +2838,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Magee, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Magee (Central Mississippi). Add your name now to be first in and to bring it to Magee sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Magee (Central Mississippi). Add your name now to be first in and to bring it to Magee sooner."
       },
       {
         "q": "How do I support local Magee businesses and give to charity at the same time?",
@@ -2856,9 +2856,9 @@ export const CITIES: City[] = [
     "name": "Mendenhall",
     "title": "Shop Local in Mendenhall, MS — Support Local Businesses & Give Back · Good Circles",
     "description": "Shop local in Mendenhall, save ~10%, and fund a Mendenhall-area nonprofit you choose — at no extra cost. Central Mississippi. Join Good Circles free.",
-    "badge": "Simpson County · Launching September 2026",
+    "badge": "Simpson County · Coming Soon",
     "h1": "Shop local in Mendenhall — and fund a Mendenhall nonprofit",
-    "answerHtml": "Good Circles lets you shop local businesses in Mendenhall, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Mendenhall-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the September 2026 launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
+    "answerHtml": "Good Circles lets you shop local businesses in Mendenhall, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Mendenhall-area nonprofit you choose</b> — at no extra cost. Early access is underway in Meridian &amp; Lauderdale County, and the upcoming launch starts in the Jackson metro — add your name and you'll be first in. Join free.",
     "introHtml": "Good Circles keeps your spending — and your giving — in Mendenhall: the courthouse square in the heart of Simpson County. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "nonprofits": [
       {
@@ -2920,7 +2920,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Mendenhall, MS?",
-        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles launches on schedule in September 2026 in the Jackson metro — expanding to Mendenhall (Central Mississippi). Add your name now to be first in and to bring it to Mendenhall sooner."
+        "a": "Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson metro — expanding to Mendenhall (Central Mississippi). Add your name now to be first in and to bring it to Mendenhall sooner."
       },
       {
         "q": "How do I support local Mendenhall businesses and give to charity at the same time?",

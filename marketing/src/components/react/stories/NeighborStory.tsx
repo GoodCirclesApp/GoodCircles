@@ -99,7 +99,7 @@ export default function NeighborStory({ onConfirm, onBack }: Props) {
           <div className="p-8 rounded-3xl" style={{ background: '#fff', boxShadow: `0 4px 40px ${COLOR}12` }}>
             <h3 className="text-2xl font-black text-slate-900 mb-2">Claim your founding spot.</h3>
             <p className="text-slate-500 mb-8" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
-              Founding members get first access when Good Circles launches September 2026. Spots are limited.
+              Founding members get first access when Good Circles launches. Spots are limited.
             </p>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">

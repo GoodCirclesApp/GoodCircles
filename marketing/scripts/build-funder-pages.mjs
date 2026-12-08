@@ -92,7 +92,7 @@ ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script
 const FOOT = `<footer><div class="wrap">
   <div class="ftag">Save. Give. Stay local.</div>
   <div class="fnav"><a href="/resources/">Resources</a> · <a href="/resources/funders/">Funder database</a> · <a href="https://goodcircles.org/for-nonprofits/">For nonprofits</a> · <a href="https://goodcircles.org">goodcircles.org</a></div>
-  <p class="muted">goodcircles.org · The community marketplace · Launching September 2026</p>
+  <p class="muted">goodcircles.org · The community marketplace · Coming Soon</p>
 </div></footer>
 <script src="/resources/share.js"></script>
 </body></html>
@@ -168,7 +168,7 @@ function renderFunder(f, stateList, idx) {
   <table class="tbl"><thead><tr><th>Fiscal year</th><th style="text-align:right">Revenue</th><th style="text-align:right">Expenses</th><th style="text-align:right">Total assets</th></tr></thead><tbody>${hist}</tbody></table>
   <p class="muted">Figures from the organization's public IRS Form 990 filings (most recent first). For a grantmaking foundation, annual expenses largely reflect grants made plus operating costs.</p>
 
-  <div class="gcbox"><span class="tagpill">Funding that doesn't depend on a grant cycle</span><h3>Diversify beyond grants with recurring, unrestricted support</h3><p>Researching funders is smart — but grants are competitive and slow. <b>Good Circles</b> builds a base of <b>recurring, unrestricted</b> funding alongside your grant strategy: supporters pick your cause once, then a share of their everyday local spending funds you automatically — about <b>10% of each merchant's net profit</b>, conservatively <b>~$72 per active supporter per year</b> (an estimate), free for your nonprofit. Good Circles launches in ${esc(stname === 'Mississippi' ? 'Mississippi' : 'the South')} first (September 2026).</p><a class="btn btn-gold" href="https://goodcircles.org/for-nonprofits/">Claim a Founding Nonprofit spot →</a></div>
+  <div class="gcbox"><span class="tagpill">Funding that doesn't depend on a grant cycle</span><h3>Diversify beyond grants with recurring, unrestricted support</h3><p>Researching funders is smart — but grants are competitive and slow. <b>Good Circles</b> builds a base of <b>recurring, unrestricted</b> funding alongside your grant strategy: supporters pick your cause once, then a share of their everyday local spending funds you automatically — about <b>10% of each merchant's net profit</b>, conservatively <b>~$72 per active supporter per year</b> (an estimate), free for your nonprofit. Good Circles launches in ${esc(stname === 'Mississippi' ? 'Mississippi' : 'the South')} first (coming soon).</p><a class="btn btn-gold" href="https://goodcircles.org/for-nonprofits/">Claim a Founding Nonprofit spot →</a></div>
 
   ${ATTRIB.replace('REPLACE_PP', esc(f.ppUrl))}
 

@@ -93,7 +93,7 @@ export const SELL_PAGES: SellPage[] = [
     faqs: [
       { q: "How do Good Circles' fees compare to Amazon's?", a: "Amazon charges a referral fee of about 15% in most categories (5-45% by category), a $39.99/month Professional plan, optional FBA fees, and most sellers also pay for ads. Good Circles charges a 1% fee on profit, with no ad spend and no merchant card cost." },
       { q: "Will I actually keep more selling on Good Circles?", a: "On thin-to-typical margins, yes - on a $100 product with $60 cost you keep about $20 after tax on Good Circles versus about $11 after Amazon's fee and ~10% ad spend, plus your customer saves ~10% and a nonprofit is funded. On very high-margin, low-cost products Amazon can edge ahead on raw cash, so use the calculator with your real numbers." },
-      { q: "Do I lose reach by leaving Amazon?", a: "You trade Amazon's pay-to-be-seen catalog for a local community channel: your customers come through nonprofits and their supporters, and you own the relationship. Good Circles is local-first and launching in the Jackson, Mississippi metro in September 2026." },
+      { q: "Do I lose reach by leaving Amazon?", a: "You trade Amazon's pay-to-be-seen catalog for a local community channel: your customers come through nonprofits and their supporters, and you own the relationship. Good Circles is local-first and coming soon to the Jackson, Mississippi metro." },
     ],
   },
   {
@@ -185,7 +185,7 @@ export const SELL_PAGES: SellPage[] = [
     faqs: [
       { q: "Are Walmart Marketplace's fees lower than Good Circles'?", a: "Walmart's referral fee runs about 6-15% for most goods with no monthly or listing fee - low enough that on a per-sale cash basis it can leave you slightly more than Good Circles. The honest difference is where the money goes." },
       { q: "Then why use Good Circles?", a: "Because the equivalent margin becomes a ~10% saving for your local customer and deductible funding for a local nonprofit, instead of platform revenue - so you create far more total local value, and lower your taxable income, on every sale." },
-      { q: "Is Good Circles a national marketplace like Walmart?", a: "No - Good Circles is local-first. Early access is underway in Meridian and Lauderdale County, the September 2026 launch starts in the Jackson, Mississippi metro, and it expands by request. It's built to keep spending and impact in your own community." },
+      { q: "Is Good Circles a national marketplace like Walmart?", a: "No - Good Circles is local-first. Early access is underway in Meridian and Lauderdale County, the upcoming launch starts in the Jackson, Mississippi metro, and it expands by request. It's built to keep spending and impact in your own community." },
     ],
   },
   {
