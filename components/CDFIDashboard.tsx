@@ -46,53 +46,6 @@ interface CdfiSettings {
   tlrColumnMapping: Record<string, string> | null;
 }
 
-// ── Demo data ─────────────────────────────────────────────────────────────────
-
-const DEMO_APPLICATIONS: Application[] = [
-  {
-    id: 'demo-app-001',
-    amount: 25000,
-    description: 'Expansion of cold storage capacity to support a 40% increase in weekly CSA box production. Will allow onboarding of 3 additional farm partners and serve 200 new neighborhood households.',
-    status: 'PENDING',
-    recipientMerchant: { orgName: 'Jackson Fresh Market Co-op', category: 'GROCERIES' },
-    fund: { name: 'Mississippi Community Capital Fund' },
-  },
-  {
-    id: 'demo-app-002',
-    amount: 12500,
-    description: 'Purchase of 2 electric cargo bikes and charging infrastructure to launch zero-emission same-day delivery service within a 5-mile radius of downtown Jackson.',
-    status: 'PENDING',
-    recipientMerchant: { orgName: 'Eastside Transportation Co.', category: 'TRANSPORTATION' },
-    fund: { name: 'Green Infrastructure Initiative' },
-  },
-  {
-    id: 'demo-app-003',
-    amount: 8000,
-    description: 'Commercial kitchen equipment upgrade to enable catering services and double weekly meal production capacity for the community lunch program.',
-    status: 'PENDING',
-    recipientMerchant: { orgName: 'Sunset Bakery & Café', category: 'DINING' },
-    fund: { name: 'Small Business Resilience Fund' },
-  },
-];
-
-const DEMO_EVALUATION: Evaluation = {
-  riskScore: 3,
-  impactScore: 9,
-  recommendation: 'APPROVE',
-  suggestedInterestRate: 4.5,
-  suggestedTermMonths: 36,
-  analysis: 'This application presents a compelling community impact case with manageable risk. The merchant has demonstrated 18 months of consistent platform participation with a 94% positive transaction record. The requested capital is directly tied to capacity expansion with a clear revenue model. Debt service coverage ratio is estimated at 1.8x based on projected volume.',
-  communityBenefits: [
-    'Creates 2 new full-time equivalent jobs in the community',
-    'Increases food access for 200 additional households',
-    'Generates an estimated $8,400/year in additional nonprofit donations',
-    'Supports 3 additional local farm partners joining the network',
-  ],
-  riskFactors: [
-    'Seasonal revenue variation (peak summer, slower winter)',
-    'Cold storage equipment has 10-year useful life — monitor maintenance reserves',
-  ],
-};
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -145,8 +98,8 @@ export const CDFIDashboard: React.FC = () => {
   // ── Data fetching ─────────────────────────────────────────────────────────
 
   const fetchApplications = useCallback(async () => {
-    // No CDFI account = unauthenticated preview, where the demo set is clearly labeled.
-    if (!cdfiId) { setApplications(DEMO_APPLICATIONS); return; }
+    // No CDFI account = unauthenticated preview: empty, never fabricated loan apps.
+    if (!cdfiId) { setApplications([]); return; }
     // A REAL CDFI partner must see only real applications — never fabricated loan apps
     // (and never a fabricated AI underwriting memo they could approve capital against).
     try {
@@ -208,10 +161,6 @@ export const CDFIDashboard: React.FC = () => {
     setSelectedApp(app);
     setEvaluation(null);
     setIsEvaluating(true);
-    if (isDemo || app.id.startsWith('demo-')) {
-      setTimeout(() => { setEvaluation(DEMO_EVALUATION); setIsEvaluating(false); }, 1800);
-      return;
-    }
     try {
       const res = await fetch(`/api/cdfi/applications/${app.id}/evaluate`, {
         method: 'POST',
@@ -323,7 +272,7 @@ export const CDFIDashboard: React.FC = () => {
       {isDemo && (
         <div className="flex items-center gap-3 px-5 py-3 bg-amber-50 border border-amber-200 rounded-2xl w-fit">
           <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-          <p className="text-[10px] font-black uppercase tracking-widest text-amber-700">Demo Mode — Sample data loaded. Register as CDFI to connect live data.</p>
+          <p className="text-[10px] font-black uppercase tracking-widest text-amber-700">Preview — Register a CDFI account to connect live data.</p>
         </div>
       )}
 
@@ -648,7 +597,7 @@ export const CDFIDashboard: React.FC = () => {
           </div>
 
           {isDemo && (
-            <p className="text-xs text-slate-400 font-medium italic">Settings are read-only in demo mode. Register a CDFI account to configure.</p>
+            <p className="text-xs text-slate-400 font-medium italic">Settings are read-only in preview. Register a CDFI account to configure.</p>
           )}
         </div>
       )}

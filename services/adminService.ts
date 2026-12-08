@@ -27,7 +27,6 @@ export const adminService = {
   getSentinelFlags: () => apiClient.get<any[]>('/admin/sentinel-flags'),
   resolveSentinelFlag: (flagId: string, approve: boolean) =>
     apiClient.post<any>(`/admin/sentinel-flags/${flagId}/resolve`, { approve }),
-  seedNonprofits: () => apiClient.post<any>('/admin/seed-nonprofits', {}),
   getDiskUsage: () => apiClient.get<any>('/admin/disk-usage'),
   clearIrsData: () => apiClient.post<any>('/admin/irs/clear', {}),
   getCdfiApplicants: () => apiClient.get<any[]>('/admin/cdfi'),
@@ -40,8 +39,6 @@ export const adminService = {
     // Backend expects { flag, value } (adminController.updateFeatureFlag); sending
     // `key` made `flag` undefined → 400 "flag (string) and value (boolean) required".
     apiClient.post<any>('/admin/flags', { flag: key, value }),
-  getDemoMode: () => apiClient.get<any>('/admin/demo-mode'),
-  setDemoMode: (enabled: boolean) => apiClient.post<any>('/admin/demo-mode', { enabled }),
   getAuditLog: () => apiClient.get<any[]>('/admin/audit-log'),
   getErrorLogs: (params?: { page?: number; resolved?: boolean; level?: string }) => {
     const q = new URLSearchParams();

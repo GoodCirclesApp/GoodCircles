@@ -11,7 +11,6 @@ import { useProjectStore } from './useProjectStore';
 import { useBookingStore } from './useBookingStore';
 import { Order, TreasuryStats } from '../types';
 import { useMemo } from 'react';
-import { MOCK_NONPROFITS } from '../constants';
 
 export interface GlobalStats extends TreasuryStats {
   merchantCount: number;

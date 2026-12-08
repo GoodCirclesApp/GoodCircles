@@ -14,7 +14,7 @@ export const WalletDashboard: React.FC<Props> = ({ wallet, user }) => {
   const { topUp, allRegions, selectedRegionId, setRegion } = useGoodCirclesStore();
   const [showTopUp, setShowTopUp] = useState(false);
   const [showBridge, setShowBridge] = useState(false);
-  const [amount, setAmount] = useState('500');
+  const [amount, setAmount] = useState('');
   const [targetMSA, setTargetMSA] = useState('');
 
   if (!wallet) return null;
@@ -31,13 +31,9 @@ export const WalletDashboard: React.FC<Props> = ({ wallet, user }) => {
     const target = allRegions.find(r => r.id === targetMSA);
     if (!target) return;
 
-    const migrationFee = wallet.balance * 0.005; // 0.5% migration fee
-    const currentMSA = allRegions.find(r => r.id === selectedRegionId)?.name || 'Local Node';
-
-    if (confirm(`Bridge your balance to ${target.name}? A 0.5% ($${migrationFee.toFixed(2)}) Node Migration Fee will be contributed to ${currentMSA}.`)) {
-      // For now, we'll just simulate the bridge with a topUp of negative amount if we had a withdraw, 
-      // but let's just use topUp for now or skip the fee logic if it's too complex for the current API
-      // Actually, I'll just skip the fee for the demo bridge to keep it simple
+    // NOTE: no migration fee is charged today, so the prompt must not promise one.
+    // When the settlement API supports it, assess the fee here before switching regions.
+    if (confirm(`Switch your active node to ${target.name}? Your balance stays with your account; the node's fiscal policy will apply to future activity.`)) {
       setRegion(target.id);
       setShowBridge(false);
       showToast(`Capital successfully bridged to ${target.name}. Region policy active.`, 'success');

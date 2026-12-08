@@ -27,15 +27,6 @@ const SVG_W = 13 * STEP;
 const SVG_H = 8 * STEP + 10;
 
 // ── FNV-1a deterministic hash for simulation ───────────────────────────
-function simHash(seed: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < seed.length; i++) {
-    h ^= seed.charCodeAt(i);
-    h = (h * 16777619) >>> 0;
-  }
-  return h / 4294967295;
-}
-
 // ── State population (thousands) for scaling sim data ─────────────────
 const STATE_POP: Record<string, number> = {
   CA:39538,TX:29145,FL:21538,NY:20201,PA:13002,IL:12812,OH:11799,GA:10711,
@@ -52,49 +43,6 @@ interface SimData {
   volume: number;
   nonprofitFunding: number;
   txCount: number;
-}
-
-function simStateData(abbr: string): SimData {
-  const pop = STATE_POP[abbr] ?? 1000;
-  const base = simHash(abbr + 'gc2025');
-  const merchants = Math.round(2 + base * (pop / 1000) * 3);
-  const volume = Math.round(merchants * (800 + simHash(abbr + 'vol') * 3200));
-  const nonprofitFunding = Math.round(volume * (0.08 + simHash(abbr + 'np') * 0.04));
-  const txCount = Math.round(merchants * (15 + simHash(abbr + 'tx') * 60));
-  return { merchants, volume, nonprofitFunding, txCount };
-}
-
-const SIM_CITIES: Record<string, string[]> = {
-  CA: ['Los Angeles','San Francisco','San Diego','Sacramento','Oakland'],
-  TX: ['Houston','Austin','Dallas','San Antonio','Fort Worth'],
-  FL: ['Miami','Orlando','Tampa','Jacksonville','Tallahassee'],
-  NY: ['New York City','Buffalo','Rochester','Albany','Syracuse'],
-  IL: ['Chicago','Naperville','Rockford','Springfield','Peoria'],
-  PA: ['Philadelphia','Pittsburgh','Allentown','Erie','Reading'],
-  OH: ['Columbus','Cleveland','Cincinnati','Toledo','Akron'],
-  GA: ['Atlanta','Savannah','Augusta','Columbus','Macon'],
-  NC: ['Charlotte','Raleigh','Greensboro','Durham','Winston-Salem'],
-  WA: ['Seattle','Spokane','Tacoma','Bellevue','Olympia'],
-  CO: ['Denver','Colorado Springs','Aurora','Fort Collins','Boulder'],
-  AZ: ['Phoenix','Tucson','Mesa','Chandler','Scottsdale'],
-  MA: ['Boston','Worcester','Springfield','Cambridge','Lowell'],
-  MN: ['Minneapolis','Saint Paul','Rochester','Duluth','Bloomington'],
-  MI: ['Detroit','Grand Rapids','Warren','Sterling Heights','Lansing'],
-  OR: ['Portland','Salem','Eugene','Gresham','Hillsboro'],
-  TN: ['Nashville','Memphis','Knoxville','Chattanooga','Clarksville'],
-  VA: ['Virginia Beach','Norfolk','Chesapeake','Richmond','Arlington'],
-  NJ: ['Newark','Jersey City','Paterson','Elizabeth','Edison'],
-  MD: ['Baltimore','Silver Spring','Rockville','Gaithersburg','Bowie'],
-};
-
-function simCityData(city: string, state: string): SimData {
-  const seed = city + state;
-  const base = simHash(seed + 'gc');
-  const merchants = Math.round(1 + base * 8);
-  const volume = Math.round(merchants * (600 + simHash(seed + 'vol') * 2800));
-  const nonprofitFunding = Math.round(volume * (0.08 + simHash(seed + 'np') * 0.05));
-  const txCount = Math.round(merchants * (10 + simHash(seed + 'tx') * 50));
-  return { merchants, volume, nonprofitFunding, txCount };
 }
 
 function calcHealthScore(d: SimData, maxVolume: number): number {
@@ -260,7 +208,6 @@ const PrintReport: React.FC<PrintReportProps> = ({ level, label, data, cities, r
 
 // ── Main Component ─────────────────────────────────────────────────────
 export const ImpactMapView: React.FC<Props> = ({ currentUser }) => {
-  const [demoMode, setDemoMode] = useState(false);
   const [geoLevel, setGeoLevel] = useState<GeoLevel>('national');
   const [selectedState, setSelectedState] = useState<string | null>(null);
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
@@ -285,17 +232,11 @@ export const ImpactMapView: React.FC<Props> = ({ currentUser }) => {
     const map: Record<string, StateData> = {};
     STATE_TILES.forEach(([abbr, name]) => {
       const liveRow = liveOverview?.byState.find(r => r.state === abbr);
-      if (demoMode) {
-        // Demo mode is explicitly labeled in the header; simulated figures stay confined to it.
-        const sim = simStateData(abbr);
-        map[abbr] = { abbr, name, merchants: sim.merchants, volume: sim.volume, nonprofitFunding: sim.nonprofitFunding, txCount: sim.txCount, isLive: false };
-      } else {
-        // Live mode shows ONLY real figures — zeros where a state has no data yet, never simulated fill.
-        map[abbr] = { abbr, name, merchants: liveRow?.merchants ?? 0, volume: liveRow?.volume ?? 0, nonprofitFunding: liveRow?.nonprofitFunding ?? 0, txCount: liveRow?.txCount ?? 0, isLive: !!liveRow };
-      }
+      // Real figures only — zeros where a state has no data yet, never simulated fill.
+      map[abbr] = { abbr, name, merchants: liveRow?.merchants ?? 0, volume: liveRow?.volume ?? 0, nonprofitFunding: liveRow?.nonprofitFunding ?? 0, txCount: liveRow?.txCount ?? 0, isLive: !!liveRow };
     });
     return map;
-  }, [demoMode, liveOverview]);
+  }, [liveOverview]);
 
   const maxVolume = useMemo(
     () => Math.max(...Object.values(stateDataMap).map(d => d.volume), 1),
@@ -304,7 +245,7 @@ export const ImpactMapView: React.FC<Props> = ({ currentUser }) => {
 
   // National totals
   const nationalTotals = useMemo<SimData>(() => {
-    if (!demoMode && liveOverview) {
+    if (liveOverview) {
       return {
         merchants: liveOverview.national.totalMerchants,
         volume: liveOverview.national.totalVolume,
@@ -321,32 +262,25 @@ export const ImpactMapView: React.FC<Props> = ({ currentUser }) => {
       }),
       { merchants: 0, volume: 0, nonprofitFunding: 0, txCount: 0 }
     );
-  }, [demoMode, liveOverview, stateDataMap]);
+  }, [liveOverview, stateDataMap]);
 
   // City list for selected state
   const cityList = useMemo(() => {
     if (!selectedState) return [];
-    if (!demoMode) {
-      // Live: real cities only (empty until the state reports data) — no simulated city rows.
-      return liveStateDetail ? liveStateDetail.cities.map(c => ({ ...c })) : [];
-    }
-    const cities = SIM_CITIES[selectedState] ?? ['Main City', 'Riverside', 'Northside'];
-    return cities.map(city => ({ city, ...simCityData(city, selectedState) }));
-  }, [selectedState, demoMode, liveStateDetail]);
+    // Real cities only (empty until the state reports data) — no simulated city rows.
+    return liveStateDetail ? liveStateDetail.cities.map(c => ({ ...c })) : [];
+  }, [selectedState, liveStateDetail]);
 
   // Current drill data
   const currentStateData = selectedState ? stateDataMap[selectedState] : null;
   const currentCityData = useMemo(() => {
     if (!selectedCity || !selectedState) return null;
     const live = liveStateDetail?.cities.find(c => c.city === selectedCity);
-    if (!demoMode) {
-      // Live: real city figures or honest zeros — never simulated.
-      return live
-        ? { merchants: live.merchants, volume: live.volume, nonprofitFunding: live.nonprofitFunding, txCount: live.txCount }
-        : { merchants: 0, volume: 0, nonprofitFunding: 0, txCount: 0 };
-    }
-    return simCityData(selectedCity, selectedState);
-  }, [selectedCity, selectedState, demoMode, liveStateDetail]);
+    // Real city figures or honest zeros — never simulated.
+    return live
+      ? { merchants: live.merchants, volume: live.volume, nonprofitFunding: live.nonprofitFunding, txCount: live.txCount }
+      : { merchants: 0, volume: 0, nonprofitFunding: 0, txCount: 0 };
+  }, [selectedCity, selectedState, liveStateDetail]);
 
   const drillData: SimData = geoLevel === 'city' && currentCityData
     ? currentCityData
@@ -373,8 +307,6 @@ export const ImpactMapView: React.FC<Props> = ({ currentUser }) => {
   };
 
   const handlePrint = () => {
-    // A community-impact / CDBG report must never be generated from simulated demo data.
-    if (demoMode) return;
     setShowPrint(true);
     setTimeout(() => { window.print(); setShowPrint(false); }, 300);
   };
@@ -394,32 +326,17 @@ export const ImpactMapView: React.FC<Props> = ({ currentUser }) => {
         <div>
           <h1 className="text-2xl font-black tracking-tight text-black italic uppercase">Impact Map</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            {demoMode ? 'Demo data — ' : 'Live data — '}
+            {'Live data — '}
             {breadcrumb}
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Demo / Live toggle */}
-          <button
-            onClick={() => setDemoMode(d => !d)}
-            className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider border transition-all ${
-              demoMode
-                ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
-                : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-            }`}
-          >
-            {demoMode ? 'Demo Mode' : 'Live Mode'}
-          </button>
-
-          {/* Export PDF — disabled in demo mode so reports can only be generated from real data */}
           <button
             onClick={handlePrint}
-            disabled={demoMode}
-            title={demoMode ? 'Switch to Live Mode to export — reports cannot be generated from demo data' : undefined}
-            className="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider bg-[#7851A9] text-white hover:bg-[#6040a0] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#7851A9]"
+            className="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider bg-[#7851A9] text-white hover:bg-[#6040a0] transition-all"
           >
-            {demoMode ? 'Export (Live Only)' : 'Export Report'}
+            Export Report
           </button>
         </div>
       </div>
@@ -602,12 +519,8 @@ export const ImpactMapView: React.FC<Props> = ({ currentUser }) => {
           </div>
 
           {/* Data source note */}
-          <div className={`rounded-2xl p-4 text-xs ${
-            demoMode ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'
-          }`}>
-            {demoMode
-              ? 'Demo data uses deterministic simulation scaled to real population distributions. Toggle to Live Mode to see real Good Circles transaction data.'
-              : 'Showing live Good Circles transaction data. Demo overlay available for presentation purposes.'}
+          <div className="rounded-2xl p-4 text-xs bg-emerald-50 text-emerald-700">
+            Showing live Good Circles transaction data. Regions with no activity yet report zero.
           </div>
         </div>
       </div>

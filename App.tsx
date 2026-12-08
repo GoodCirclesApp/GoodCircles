@@ -8,7 +8,6 @@ import { ProductDetailModal } from './components/ProductDetailModal';
 import { BrandLogo } from './components/BrandAssets';
 import { ActivityTicker } from './components/CommunityActivityFeed';
 import { useGoodCirclesStore } from './hooks/useGoodCirclesStore';
-import { MOCK_NONPROFITS } from './constants';
 import { Nonprofit, Order, Review } from './types';
 import { WishlistDrawer } from './components/WishlistDrawer';
 import { PersonalShopper } from './components/PersonalShopper';
@@ -66,7 +65,7 @@ const CatalogUploadView = React.lazy(() => import('./views/CatalogUploadView').t
 
 const App: React.FC = () => {
   const store = useGoodCirclesStore();
-  const [nonprofits, setNonprofits] = useState<Nonprofit[]>(MOCK_NONPROFITS);
+  const [nonprofits, setNonprofits] = useState<Nonprofit[]>([]);
   const [realNonprofits, setRealNonprofits] = useState<any[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
@@ -101,7 +100,7 @@ const App: React.FC = () => {
   // Prefer the user's elected real nonprofit; fall back to first real, then mock
   const electedReal = realNonprofits.find(n => n.id === store.currentUser?.electedNonprofitId);
   const selectedRealNonprofit = electedReal ?? realNonprofits[0] ?? null;
-  const selectedNonprofit = nonprofits[0];
+  const selectedNonprofit = nonprofits[0] ?? null;
 
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -179,8 +178,8 @@ const App: React.FC = () => {
           merchantNet:       Number(completedOrder.accounting.merchantNet),
           discountAmount:    Number(completedOrder.totalDiscount ?? completedOrder.accounting.grossProfit ?? 0),
           nonprofitDonation: Number(completedOrder.accounting.donationAmount),
-          nonprofitName:     selectedRealNonprofit?.orgName ?? selectedNonprofit.name,
-          nonprofitMission:  selectedRealNonprofit?.missionStatement ?? selectedNonprofit.description,
+          nonprofitName:     selectedRealNonprofit?.orgName ?? (selectedNonprofit?.name ?? ''),
+          nonprofitMission:  selectedRealNonprofit?.missionStatement ?? (selectedNonprofit?.description ?? ''),
         });
       }
     } catch (error) {
@@ -455,7 +454,7 @@ const App: React.FC = () => {
             {store.activeView === 'ORDER_HISTORY' && <OrderHistoryView />}
             {store.activeView === 'IMPACT' && <ImpactDashboardView />}
             {store.activeView === 'COMMUNITY_INITIATIVES' && <CommunityInitiativesView />}
-            {store.activeView === 'COMMUNITY_NEEDS' && <CommunityNeedsView nonprofits={MOCK_NONPROFITS} allProducts={store.products} cart={store.cart} onFulfill={(product) => store.addToCart(product)} />}
+            {store.activeView === 'COMMUNITY_NEEDS' && <CommunityNeedsView nonprofits={nonprofits} allProducts={store.products} cart={store.cart} onFulfill={(product) => store.addToCart(product)} />}
             {store.activeView === 'NONPROFIT_PORTAL' && <NonprofitPortalView />}
             {store.activeView === 'MERCHANT_PORTAL' && <MerchantPortalView />}
             {store.activeView === 'ADMIN_PORTAL' && <AdminPortalView />}
@@ -515,7 +514,7 @@ const App: React.FC = () => {
                   products={filteredProducts}
                   cart={store.cart}
                   effectiveRole={store.effectiveRole!}
-                  selectedNonprofitName={selectedRealNonprofit?.orgName ?? selectedNonprofit.name}
+                  selectedNonprofitName={selectedRealNonprofit?.orgName ?? (selectedNonprofit?.name ?? '')}
                   onProductClick={store.setSelectedProductDetail}
                   onShopperClick={() => store.setIsShopperOpen(true)}
                   regionName={store.selectedRegion.name}
@@ -629,7 +628,7 @@ const App: React.FC = () => {
           onAddReview={handleAddReview}
           orders={store.orders}
           onToast={showToast}
-          selectedNonprofitName={selectedRealNonprofit?.orgName ?? selectedNonprofit.name}
+          selectedNonprofitName={selectedRealNonprofit?.orgName ?? (selectedNonprofit?.name ?? '')}
         />
         <WishlistDrawer
           isOpen={isWishlistOpen}

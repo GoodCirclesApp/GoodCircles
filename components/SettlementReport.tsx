@@ -3,8 +3,6 @@ import React, { useState, useEffect } from 'react';
 import { PayoutBatch, Nonprofit } from '../types';
 import { BrandLogo, BrandSubmark } from './BrandAssets';
 import { generateBatchSettlementSummary } from '../services/geminiService';
-import { AccountingService } from '../services/accountingService';
-import { MOCK_NONPROFITS } from '../constants';
 
 interface Props {
   batch: PayoutBatch;
@@ -22,11 +20,11 @@ export const SettlementReport: React.FC<Props> = ({ batch, onClose }) => {
       setNarrative(text);
       setLoading(false);
       
-      // Simulate Safeguard #2 check against a specific nonprofit in the batch
-      // (In production, this would iterate through all orders in the batch)
-      const mockNonprofit = MOCK_NONPROFITS[0];
-      const conflict = AccountingService.detectConflict(batch.entityId, mockNonprofit);
-      setIsConflictDetected(conflict);
+      // Safeguard #2 (self-dealing) is enforced server-side at settlement time,
+      // where the payee nonprofit for each order is resolved. PayoutBatch carries
+      // no payee, so this view cannot re-run the check client-side and must not
+      // imply it has. See TODO in the settlement service.
+      setIsConflictDetected(false);
     }
     fetchSummary();
   }, [batch]);

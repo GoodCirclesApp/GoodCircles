@@ -52,7 +52,6 @@ import { adminService } from '../services/adminService';
 import { apiClient } from '../services/apiClient';
 import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
 import { MunicipalDemoSimulator } from '../components/MunicipalDemoSimulator';
-import { MockDataManager } from '../components/MockDataManager';
 import { AdminAffiliateDashboard } from '../components/AdminAffiliateDashboard';
 import { ComplianceDashboard } from '../components/ComplianceDashboard';
 import AdminIntegrityTest from '../components/AdminIntegrityTest';
@@ -65,67 +64,21 @@ import { LocalDollarGraphView } from '../components/LocalDollarGraphView';
 
 // Sub-components
 
-const DEMO_STATS = {
-  totalRevenue: 48720,
-  totalTransactionVolume: 487200,
-  totalNonprofitFunding: 24360,
-  activeUsersByRole: { CONSUMER: 312, MERCHANT: 47, NONPROFIT: 8, CDFI: 3, ADMIN: 2 },
-  internalBankingAdoption: 0.68,
-};
 
 const SystemDashboard = ({ isViewer }: { isViewer?: boolean }) => {
   const [stats, setStats] = useState<any>(null);
-  const [seedResult, setSeedResult] = useState<any>(null);
-  const [seeding, setSeeding] = useState(false);
   useEffect(() => { adminService.getStats().then(setStats); }, []);
 
-  const handleSeedNonprofits = async () => {
-    setSeeding(true);
-    try {
-      const result = await adminService.seedNonprofits();
-      setSeedResult(result);
-    } catch (e: any) {
-      setSeedResult({ message: 'Error: ' + e.message });
-    } finally {
-      setSeeding(false);
-    }
-  };
-
   if (!stats) return <div className="p-8">Loading...</div>;
-  const isDemo = stats.totalRevenue === 0;
-  const activeStats = isDemo ? DEMO_STATS : stats;
+  const activeStats = stats;
   return (
     <div className="space-y-8">
-      {isDemo && (
-        <div className="flex items-center gap-3 px-5 py-3 bg-amber-50 border border-amber-200 rounded-2xl">
-          <div className="w-2 h-2 bg-amber-400 rounded-full" />
-          <span className="text-xs font-black uppercase tracking-widest text-amber-700">Demo Data — No live transactions yet</span>
-        </div>
-      )}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard title="Platform Revenue" value={`$${activeStats.totalRevenue.toLocaleString()}`} icon={<DollarSign className="w-5 h-5" />} trend="+12%" />
-        <StatCard title="Transaction Volume" value={`$${activeStats.totalTransactionVolume.toLocaleString()}`} icon={<History className="w-5 h-5" />} trend="+8%" />
-        <StatCard title="Nonprofit Funding" value={`$${activeStats.totalNonprofitFunding.toLocaleString()}`} icon={<Heart className="w-5 h-5" />} trend="+15%" />
-        <StatCard title="Active Users" value={Object.values((activeStats.activeUsersByRole ?? {}) as Record<string, number>).reduce((a, b) => a + b, 0).toString()} icon={<Users className="w-5 h-5" />} trend="+5%" />
+        <StatCard title="Platform Revenue" value={`$${activeStats.totalRevenue.toLocaleString()}`} icon={<DollarSign className="w-5 h-5" />} />
+        <StatCard title="Transaction Volume" value={`$${activeStats.totalTransactionVolume.toLocaleString()}`} icon={<History className="w-5 h-5" />} />
+        <StatCard title="Nonprofit Funding" value={`$${activeStats.totalNonprofitFunding.toLocaleString()}`} icon={<Heart className="w-5 h-5" />} />
+        <StatCard title="Active Users" value={Object.values((activeStats.activeUsersByRole ?? {}) as Record<string, number>).reduce((a, b) => a + b, 0).toString()} icon={<Users className="w-5 h-5" />} />
       </div>
-      {!isViewer && (
-        <div className="bg-white p-6 rounded-2xl border border-amber-100 flex items-center justify-between gap-6">
-          <div>
-            <p className="text-sm font-black uppercase tracking-tight">Seed Nonprofits</p>
-            <p className="text-xs text-slate-400 font-medium mt-0.5">Populate the database with 5 verified nonprofits for testing.</p>
-            {seedResult && (
-              <div className="mt-2 text-xs text-emerald-700 font-bold">{seedResult.message} — {seedResult.results?.map((r: any) => `${r.orgName}: ${r.status}`).join(' · ')}</div>
-            )}
-          </div>
-          <button
-            onClick={handleSeedNonprofits}
-            disabled={seeding}
-            className="shrink-0 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-black uppercase tracking-widest rounded-xl transition-colors disabled:opacity-50"
-          >
-            {seeding ? 'Seeding...' : 'Run Seed'}
-          </button>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div className="bg-white p-6 rounded-2xl border border-slate-100">
@@ -201,59 +154,31 @@ const UserManagement = () => {
   );
 };
 
-const DEMO_TRANSACTIONS = [
-  { id: 'demo-tx-001', merchant: { businessName: 'Jackson Fresh Market' }, grossAmount: 84.50, createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() },
-  { id: 'demo-tx-002', merchant: { businessName: 'Eastside Bakery' }, grossAmount: 32.00, createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString() },
-  { id: 'demo-tx-003', merchant: { businessName: 'Sunset Community Goods' }, grossAmount: 127.75, createdAt: new Date(Date.now() - 9 * 60 * 60 * 1000).toISOString() },
-  { id: 'demo-tx-004', merchant: { businessName: 'Greenway Farmers Co-op' }, grossAmount: 56.20, createdAt: new Date(Date.now() - 14 * 60 * 60 * 1000).toISOString() },
-  { id: 'demo-tx-005', merchant: { businessName: 'Northside Hardware' }, grossAmount: 209.00, createdAt: new Date(Date.now() - 22 * 60 * 60 * 1000).toISOString() },
-];
 
 const TransactionMonitoring = ({ isViewer }: { isViewer?: boolean }) => {
   const [transactions, setTransactions] = useState<any[]>([]);
   useEffect(() => { adminService.getTransactions().then(setTransactions); }, []);
-  const isDemo = transactions.length === 0;
-  const activeTxs = isDemo ? DEMO_TRANSACTIONS : transactions;
+  const activeTxs = transactions;
   return (
     <div className="space-y-6">
-      {isDemo && (
-        <div className="flex items-center gap-3 px-5 py-3 bg-amber-50 border border-amber-200 rounded-2xl">
-          <div className="w-2 h-2 bg-amber-400 rounded-full" />
-          <span className="text-xs font-black uppercase tracking-widest text-amber-700">Demo Data — No live transactions yet</span>
-        </div>
-      )}
       <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
         <table className="w-full text-left">
           <thead className="bg-slate-50"><tr><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">Transaction</th><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">Amount</th><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">Status</th><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">Date</th><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 text-right">Actions</th></tr></thead>
-          <tbody className="divide-y divide-slate-100">{activeTxs.map(tx => (<tr key={tx.id} className="hover:bg-slate-50"><td className="px-6 py-4"><div className="text-sm font-bold">{tx.merchant?.businessName || 'Merchant'}</div><div className="text-xs text-slate-400">ID: {tx.id.slice(0, 8)}...</div></td><td className="px-6 py-4 font-bold text-sm">${Number(tx.grossAmount).toFixed(2)}</td><td className="px-6 py-4"><span className="px-2 py-1 rounded-full text-[10px] font-bold uppercase bg-emerald-100 text-emerald-700">COMPLETED</span></td><td className="px-6 py-4 text-sm text-slate-500">{new Date(tx.createdAt).toLocaleString()}</td><td className="px-6 py-4 text-right">{!isDemo && !isViewer && <button className="text-xs font-bold text-rose-600">REFUND</button>}</td></tr>))}</tbody>
+          <tbody className="divide-y divide-slate-100">{activeTxs.map(tx => (<tr key={tx.id} className="hover:bg-slate-50"><td className="px-6 py-4"><div className="text-sm font-bold">{tx.merchant?.businessName || 'Merchant'}</div><div className="text-xs text-slate-400">ID: {tx.id.slice(0, 8)}...</div></td><td className="px-6 py-4 font-bold text-sm">${Number(tx.grossAmount).toFixed(2)}</td><td className="px-6 py-4"><span className="px-2 py-1 rounded-full text-[10px] font-bold uppercase bg-emerald-100 text-emerald-700">COMPLETED</span></td><td className="px-6 py-4 text-sm text-slate-500">{new Date(tx.createdAt).toLocaleString()}</td><td className="px-6 py-4 text-right">{!isViewer && <button className="text-xs font-bold text-rose-600">REFUND</button>}</td></tr>))}</tbody>
         </table>
       </div>
     </div>
   );
 };
 
-const DEMO_FINANCIALS = {
-  platformFeeRevenue: 4872,
-  processingFeePassThrough: 1461,
-  nettingSavings: 8340,
-  paymentSplit: { internal: 68, card: 32 },
-  aggregateWalletBalance: 128500,
-};
 
 const FinancialOverview = () => {
   const [financials, setFinancials] = useState<any>(null);
   useEffect(() => { adminService.getFinancials().then(setFinancials); }, []);
   if (!financials) return <div className="p-8">Loading...</div>;
-  const isDemo = financials.platformFeeRevenue === 0;
-  const activeFinancials = isDemo ? DEMO_FINANCIALS : financials;
+  const activeFinancials = financials;
   return (
     <div className="space-y-8">
-      {isDemo && (
-        <div className="flex items-center gap-3 px-5 py-3 bg-amber-50 border border-amber-200 rounded-2xl">
-          <div className="w-2 h-2 bg-amber-400 rounded-full" />
-          <span className="text-xs font-black uppercase tracking-widest text-amber-700">Demo Data — No live transactions yet</span>
-        </div>
-      )}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <StatCard title="Platform Fees" value={`$${activeFinancials.platformFeeRevenue.toLocaleString()}`} icon={<DollarSign className="w-5 h-5" />} />
         <StatCard title="Processing Fees" value={`$${activeFinancials.processingFeePassThrough.toLocaleString()}`} icon={<RefreshCw className="w-5 h-5" />} />
@@ -267,106 +192,56 @@ const FinancialOverview = () => {
   );
 };
 
-const DEMO_COOPS = [
-  { id: 'demo-coop-1', name: 'Eastside Worker Collective', members: 34, dividendStatus: 'DISTRIBUTED' },
-  { id: 'demo-coop-2', name: 'Northside Food Co-op', members: 127, dividendStatus: 'PENDING' },
-  { id: 'demo-coop-3', name: 'Greenway Merchant Guild', members: 19, dividendStatus: 'DISTRIBUTED' },
-];
 
 const CooperativeManagement = () => {
   const [coops, setCoops] = useState<any[]>([]);
   useEffect(() => { adminService.getCooperatives().then(setCoops); }, []);
-  const isDemo = coops.length === 0;
-  const activeCoops = isDemo ? DEMO_COOPS : coops;
+  const activeCoops = coops;
   return (
     <div className="space-y-6">
-      {isDemo && (
-        <div className="flex items-center gap-3 px-5 py-3 bg-amber-50 border border-amber-200 rounded-2xl">
-          <div className="w-2 h-2 bg-amber-400 rounded-full" />
-          <span className="text-xs font-black uppercase tracking-widest text-amber-700">Demo Data — No cooperatives registered yet</span>
-        </div>
-      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">{activeCoops.map(coop => (<div key={coop.id} className="bg-white p-6 rounded-2xl border border-slate-100"><div className="flex justify-between items-start mb-4"><div className="w-12 h-12 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600"><Building2 className="w-6 h-6" /></div><span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${coop.dividendStatus === 'DISTRIBUTED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{coop.dividendStatus}</span></div><h4 className="font-bold text-lg">{coop.name}</h4><div className="mt-4 flex items-center gap-4 text-sm text-slate-500"><div className="flex items-center gap-1"><Users className="w-4 h-4" /> {coop.members} Members</div></div></div>))}</div>
     </div>
   );
 };
 
-const DEMO_FUND = { fundBalance: 320000, deployedCapital: 187500, loanPerformance: 0.97, returnDistributions: 14200 };
 
 const CommunityFundOversight = () => {
   const [fund, setFund] = useState<any>(null);
   useEffect(() => { adminService.getCommunityFund().then(setFund); }, []);
   if (!fund) return <div className="p-8">Loading...</div>;
-  const isDemo = fund.fundBalance === 0;
-  const activeFund = isDemo ? DEMO_FUND : fund;
+  const activeFund = fund;
   return (
     <div className="space-y-8">
-      {isDemo && (
-        <div className="flex items-center gap-3 px-5 py-3 bg-amber-50 border border-amber-200 rounded-2xl">
-          <div className="w-2 h-2 bg-amber-400 rounded-full" />
-          <span className="text-xs font-black uppercase tracking-widest text-amber-700">Demo Data — No fund activity yet</span>
-        </div>
-      )}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"><StatCard title="Fund Balance" value={`$${activeFund.fundBalance.toLocaleString()}`} icon={<DollarSign className="w-5 h-5" />} /><StatCard title="Deployed Capital" value={`$${activeFund.deployedCapital.toLocaleString()}`} icon={<ArrowUpRight className="w-5 h-5" />} /><StatCard title="Loan Performance" value={`${(activeFund.loanPerformance * 100).toFixed(1)}%`} icon={<CheckCircle2 className="w-5 h-5" />} /><StatCard title="Return Distributions" value={`$${activeFund.returnDistributions.toLocaleString()}`} icon={<RefreshCw className="w-5 h-5" />} /></div>
     </div>
   );
 };
 
-const DEMO_MUNICIPAL = [
-  { id: 'demo-muni-1', name: 'City of Newark, NJ', impactScore: 74, activeUsers: 1840 },
-  { id: 'demo-muni-2', name: 'Camden County, NJ', impactScore: 61, activeUsers: 920 },
-  { id: 'demo-muni-3', name: 'Trenton Economic Dev.', impactScore: 48, activeUsers: 530 },
-];
 
 const MunicipalPartnerships = () => {
   const [partners, setPartners] = useState<any[]>([]);
   useEffect(() => { adminService.getMunicipalPartners().then(setPartners); }, []);
-  const isDemo = partners.length === 0;
-  const activePartners = isDemo ? DEMO_MUNICIPAL : partners;
+  const activePartners = partners;
   return (
     <div className="space-y-6">
-      {isDemo && (
-        <div className="flex items-center gap-3 px-5 py-3 bg-amber-50 border border-amber-200 rounded-2xl">
-          <div className="w-2 h-2 bg-amber-400 rounded-full" />
-          <span className="text-xs font-black uppercase tracking-widest text-amber-700">Demo Data — No municipal partners onboarded yet</span>
-        </div>
-      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">{activePartners.map(p => (<div key={p.id} className="bg-white p-6 rounded-2xl border border-slate-100"><div className="flex justify-between items-center mb-4"><h4 className="font-bold text-lg">{p.name}</h4><div className="text-emerald-600 font-black">{p.impactScore} Impact</div></div><div className="text-sm text-slate-500">{p.activeUsers.toLocaleString()} Active Users</div><div className="mt-4 h-2 bg-slate-100 rounded-full overflow-hidden"><div style={{ width: `${p.impactScore}%` }} className="bg-emerald-500 h-full" /></div></div>))}</div>
     </div>
   );
 };
 
-const DEMO_DATA_COOP = { aggregationStatus: 'ACTIVE', lastInsightLog: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(), premiumRevenue: 8400 };
 
 const DataCooperative = () => {
   const [dataCoop, setDataCoop] = useState<any>(null);
   useEffect(() => { adminService.getDataCoop().then(setDataCoop); }, []);
   if (!dataCoop) return <div className="p-8">Loading...</div>;
-  const isDemo = dataCoop.premiumRevenue === 0;
-  const activeData = isDemo ? DEMO_DATA_COOP : dataCoop;
+  const activeData = dataCoop;
   return (
     <div className="space-y-8">
-      {isDemo && (
-        <div className="flex items-center gap-3 px-5 py-3 bg-amber-50 border border-amber-200 rounded-2xl">
-          <div className="w-2 h-2 bg-amber-400 rounded-full" />
-          <span className="text-xs font-black uppercase tracking-widest text-amber-700">Demo Data — No cooperative data yet</span>
-        </div>
-      )}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6"><div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">Aggregation Status</h4><div className="flex items-center gap-2"><div className="w-3 h-3 bg-emerald-500 rounded-full animate-pulse" /><span className="text-2xl font-black">{activeData.aggregationStatus}</span></div></div><div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">Last Insight Log</h4><div className="text-2xl font-black">{new Date(activeData.lastInsightLog).toLocaleDateString()}</div></div><div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">Premium Revenue</h4><div className="text-2xl font-black">${activeData.premiumRevenue.toLocaleString()}</div></div></div>
     </div>
   );
 };
 
-const DEMO_HEALTH = {
-  apiResponseTime: 142,
-  errorRate: 0.0012,
-  jobs: [
-    { name: 'Settlement Processor', status: 'SUCCESS', lastRun: new Date(Date.now() - 15 * 60 * 1000).toISOString() },
-    { name: 'Nonprofit Distribution', status: 'SUCCESS', lastRun: new Date(Date.now() - 60 * 60 * 1000).toISOString() },
-    { name: 'Wallet Reconciliation', status: 'SUCCESS', lastRun: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString() },
-    { name: 'Price Sentinel Scan', status: 'SUCCESS', lastRun: new Date(Date.now() - 30 * 60 * 1000).toISOString() },
-  ],
-};
 
 const DatabaseMaintenance = () => {
   const [diskData, setDiskData] = useState<any>(null);
@@ -462,16 +337,9 @@ const SystemHealth = () => {
   const [health, setHealth] = useState<any>(null);
   useEffect(() => { adminService.getSystemHealth().then(setHealth); }, []);
   if (!health) return <div className="p-8">Loading...</div>;
-  const isDemo = health.apiResponseTime === 0;
-  const activeHealth = isDemo ? DEMO_HEALTH : health;
+  const activeHealth = health;
   return (
     <div className="space-y-8">
-      {isDemo && (
-        <div className="flex items-center gap-3 px-5 py-3 bg-amber-50 border border-amber-200 rounded-2xl">
-          <div className="w-2 h-2 bg-amber-400 rounded-full" />
-          <span className="text-xs font-black uppercase tracking-widest text-amber-700">Demo Data — Live metrics will appear after deployment</span>
-        </div>
-      )}
       <DatabaseMaintenance />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6"><div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-lg font-bold mb-6">API Performance</h4><div className="flex items-end gap-2"><span className="text-4xl font-black">{activeHealth.apiResponseTime}ms</span><span className="text-emerald-500 text-sm font-bold mb-1">Healthy</span></div><p className="text-slate-400 text-sm mt-2">Average response time across all endpoints</p></div><div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-lg font-bold mb-6">Error Rate</h4><div className="flex items-end gap-2"><span className="text-4xl font-black">{(activeHealth.errorRate * 100).toFixed(2)}%</span><span className="text-emerald-500 text-sm font-bold mb-1">Normal</span></div><p className="text-slate-400 text-sm mt-2">Percentage of failed requests in last 24h</p></div></div><div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-lg font-bold mb-6">Scheduled Jobs</h4><div className="space-y-4">{activeHealth.jobs.map((job: any) => (<div key={job.name} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl"><div className="flex items-center gap-3"><div className={`w-2 h-2 rounded-full ${job.status === 'SUCCESS' ? 'bg-emerald-500' : 'bg-rose-500'}`} /><span className="font-bold">{job.name}</span></div><div className="text-xs text-slate-400">Last run: {new Date(job.lastRun).toLocaleString()}</div></div>))}</div></div>
     </div>
@@ -986,9 +854,6 @@ const AdminSettings = ({ isViewer }: { isViewer?: boolean }) => {
   const [pwdMsg, setPwdMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [savingPwd, setSavingPwd] = useState(false);
 
-  const [demoMode, setDemoMode] = useState<boolean | null>(null);
-  const [togglingDemo, setTogglingDemo] = useState(false);
-
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [togglingFlag, setTogglingFlag] = useState<string | null>(null);
 
@@ -998,7 +863,6 @@ const AdminSettings = ({ isViewer }: { isViewer?: boolean }) => {
   const inputCls = 'w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20';
 
   useEffect(() => {
-    adminService.getDemoMode().then(d => setDemoMode(d.enabled));
     adminService.getFeatureFlags().then(setFlags);
   }, []);
 
@@ -1017,14 +881,6 @@ const AdminSettings = ({ isViewer }: { isViewer?: boolean }) => {
     }
   };
 
-  const toggleDemo = async () => {
-    if (demoMode === null) return;
-    setTogglingDemo(true);
-    try { await adminService.setDemoMode(!demoMode); setDemoMode(!demoMode); }
-    catch (e: any) { alert(e.message); }
-    finally { setTogglingDemo(false); }
-  };
-
   const toggleFlag = async (key: string) => {
     setTogglingFlag(key);
     try {
@@ -1035,7 +891,7 @@ const AdminSettings = ({ isViewer }: { isViewer?: boolean }) => {
   };
 
   const resetDemo = async () => {
-    if (!window.confirm('This will wipe all beta/demo transactions and reset all balances to $0. This cannot be undone. Continue?')) return;
+    if (!window.confirm('This will wipe ALL transactions and reset every account balance to $0. This cannot be undone. Continue?')) return;
     setResetting(true);
     try {
       const result = await adminService.resetDemo();
@@ -1060,23 +916,6 @@ const AdminSettings = ({ isViewer }: { isViewer?: boolean }) => {
         <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">New Password</label><input type="password" className={inputCls + ' mt-1'} value={newPwd} onChange={e => setNewPwd(e.target.value)} /></div>
         <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Confirm New Password</label><input type="password" className={inputCls + ' mt-1'} value={confirmPwd} onChange={e => setConfirmPwd(e.target.value)} /></div>
         <button onClick={changePwd} disabled={savingPwd || !currentPwd || !newPwd || !confirmPwd} className="px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-emerald-700 transition-colors disabled:opacity-50">{savingPwd ? 'Saving…' : 'Update Password'}</button>
-      </div>
-
-      {/* Demo Mode Toggle */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-100">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-amber-50 rounded-xl"><Presentation className="w-4 h-4 text-amber-600" /></div>
-            <div>
-              <h4 className="font-black text-base">Demo Mode</h4>
-              <p className="text-xs text-slate-400">When enabled, the admin portal shows simulated demo data. Live users always see real data.</p>
-            </div>
-          </div>
-          <button onClick={toggleDemo} disabled={togglingDemo || demoMode === null} className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-colors disabled:opacity-50 border border-slate-200 hover:bg-slate-50">
-            {demoMode ? <ToggleRight className="w-5 h-5 text-emerald-600" /> : <ToggleLeft className="w-5 h-5 text-slate-400" />}
-            {demoMode === null ? 'Loading…' : demoMode ? 'ON' : 'OFF'}
-          </button>
-        </div>
       </div>
 
       {/* Feature Flags */}
@@ -1106,12 +945,12 @@ const AdminSettings = ({ isViewer }: { isViewer?: boolean }) => {
       <div className="bg-white p-6 rounded-2xl border border-rose-100 space-y-4">
         <div className="flex items-center gap-3 mb-2">
           <div className="p-2 bg-rose-50 rounded-xl"><Trash2 className="w-4 h-4 text-rose-600" /></div>
-          <div><h4 className="font-black text-base">Reset Demo Data</h4><p className="text-xs text-slate-400">Wipe all beta/demo transactions and reset all account balances to $0. Use before a live demonstration.</p></div>
+          <div><h4 className="font-black text-base">Reset Platform Data</h4><p className="text-xs text-slate-400">Wipe all transactions and reset every account balance to $0. Use to return the platform to a clean pre-launch state.</p></div>
         </div>
         {resetMsg && <div className="px-4 py-2 bg-amber-50 border border-amber-100 rounded-xl text-xs font-bold text-amber-700">{resetMsg}</div>}
         <button onClick={resetDemo} disabled={resetting} className="flex items-center gap-2 px-5 py-2.5 bg-rose-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-rose-700 transition-colors disabled:opacity-50">
           {resetting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-          {resetting ? 'Resetting…' : 'Reset All Demo Data'}
+          {resetting ? 'Resetting…' : 'Reset All Platform Data'}
         </button>
       </div>
     </div>
@@ -1883,7 +1722,7 @@ const WaitlistManagement = () => {
 type AdminSubView =
   | 'DASHBOARD' | 'USERS' | 'TRANSACTIONS' | 'FINANCIALS'
   | 'COOPS' | 'FUND' | 'MUNICIPAL' | 'DATA' | 'HEALTH'
-  | 'DEMO' | 'MOCK_DATA' | 'AFFILIATE' | 'SENTINEL' | 'COMPLIANCE' | 'CDFI_MGMT'
+  | 'DEMO' | 'AFFILIATE' | 'SENTINEL' | 'COMPLIANCE' | 'CDFI_MGMT'
   | 'AUDIT_LOG' | 'SETTINGS' | 'INTEGRITY' | 'WAITLIST' | 'BRIEFINGS' | 'INBOX' | 'EMAIL' | 'ERRORS' | 'LDG'
   | 'MERIDIAN';
 
@@ -1905,7 +1744,6 @@ export const AdminPortalView: React.FC = () => {
     { id: 'LDG', label: 'Local Dollar Graph', icon: Network },
     { id: 'HEALTH', label: 'System Health', icon: Activity },
     { id: 'DEMO', label: 'Municipal Demo', icon: Presentation },
-    { id: 'MOCK_DATA', label: 'Demo Data Manager', icon: FlaskConical },
     { id: 'AFFILIATE', label: 'Affiliate Marketplace', icon: Link },
     { id: 'SENTINEL', label: 'Price Sentinel', icon: ShieldAlert },
     { id: 'COMPLIANCE', label: 'L3C Compliance', icon: Scale },
@@ -1933,7 +1771,6 @@ export const AdminPortalView: React.FC = () => {
       case 'DATA': return <DataCooperative />;
       case 'HEALTH': return <SystemHealth />;
       case 'DEMO': return <MunicipalDemoSimulator />;
-      case 'MOCK_DATA': return <MockDataManager />;
       case 'AFFILIATE': return <AdminAffiliateDashboard />;
       case 'SENTINEL': return <PriceSentinelReview isViewer={isViewer} />;
       case 'COMPLIANCE': return <ComplianceDashboard />;

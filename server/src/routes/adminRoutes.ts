@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import * as adminController from '../controllers/adminController';
-import * as mockDataController from '../controllers/mockDataController';
 import { authenticateToken, authorizeRole, blockViewOnly, AuthRequest } from '../middleware/authMiddleware';
 import { Response, NextFunction } from 'express';
 
@@ -37,11 +36,9 @@ router.post('/users/:userId/balance', adminController.adjustWalletBalance);
 // Admin self-service
 router.post('/change-password', adminController.changeAdminPassword);
 
-// Feature flags & demo mode
+// Feature flags
 router.get('/flags', adminController.getFeatureFlags);
 router.post('/flags', adminController.updateFeatureFlag);
-router.get('/demo-mode', adminController.getDemoMode);
-router.post('/demo-mode', adminController.setDemoMode);
 
 // Audit log
 router.get('/audit-log', adminController.getAuditLog);
@@ -73,7 +70,6 @@ router.get('/sentinel-flags', adminController.getSentinelFlags);
 router.post('/sentinel-flags/:flagId/resolve', adminController.resolveSentinelFlag);
 
 // Nonprofits
-router.post('/seed-nonprofits', adminController.seedNonprofits);
 router.get('/nonprofits/pending', adminController.getPendingNonprofits);
 router.post('/nonprofits/:nonprofitId/verify', adminController.verifyNonprofitOverride);
 router.post('/nonprofits/:nonprofitId/revoke-verification', adminController.revokeNonprofitVerification);
@@ -87,9 +83,5 @@ router.post('/cdfi/:cdfiId/activate', adminController.activateCdfiPartner);
 router.post('/cdfi/:cdfiId/deactivate', adminController.deactivateCdfiPartner);
 
 // Mock data management
-router.get('/mock-data/status', mockDataController.getMockDataStatus);
-router.post('/mock-data/load', mockDataController.loadMockData);
-router.post('/mock-data/unload', mockDataController.unloadMockData);
-router.post('/mock-data/wipe-legacy', mockDataController.wipeLegacyData);
 
 export default router;

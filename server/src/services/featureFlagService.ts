@@ -53,11 +53,9 @@ const DEFAULT_FLAGS: FeatureFlags = {
 };
 
 const SETTINGS_KEY = 'feature_flags';
-const DEMO_MODE_KEY = 'demo_mode';
 
 // In-memory cache — loaded from DB on first use, written through on updates
 let cache: FeatureFlags | null = null;
-let demoModeCache: boolean | null = null;
 
 export class FeatureFlagService {
   static async loadFromDb(): Promise<void> {
@@ -69,16 +67,9 @@ export class FeatureFlagService {
         cache = { ...DEFAULT_FLAGS };
         await prisma.systemSetting.create({ data: { key: SETTINGS_KEY, value: JSON.stringify(DEFAULT_FLAGS) } });
       }
-
-      const demoRow = await prisma.systemSetting.findUnique({ where: { key: DEMO_MODE_KEY } });
-      demoModeCache = demoRow ? demoRow.value === 'true' : false;
-      if (!demoRow) {
-        await prisma.systemSetting.create({ data: { key: DEMO_MODE_KEY, value: 'false' } });
-      }
     } catch (err) {
       console.error('[FeatureFlags] Failed to load from DB, using defaults:', err);
       cache = { ...DEFAULT_FLAGS };
-      demoModeCache = false;
     }
   }
 
@@ -130,17 +121,4 @@ export class FeatureFlagService {
     });
   }
 
-  // Demo mode: when ON, admin views show simulated data; live users always see real data
-  static isDemoMode(): boolean {
-    return demoModeCache ?? false;
-  }
-
-  static async setDemoMode(enabled: boolean): Promise<void> {
-    demoModeCache = enabled;
-    await prisma.systemSetting.upsert({
-      where: { key: DEMO_MODE_KEY },
-      update: { value: enabled ? 'true' : 'false' },
-      create: { key: DEMO_MODE_KEY, value: enabled ? 'true' : 'false' },
-    });
-  }
 }

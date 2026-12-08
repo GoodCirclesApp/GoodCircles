@@ -94,23 +94,7 @@ export function CatalogPlatformConnect({ onConnected }: CatalogPlatformConnectPr
 
         const data = await response.json();
 
-        // Mock mode: skip OAuth redirect and go straight to connected
-        if (data.mockMode) {
-          setConnectionState('connected');
-          const mockScanResult: ConnectorScanResult = {
-            platform: platformId,
-            productCount: data.productCount || 0,
-            recommendedTier: { tier: 'STARTER' as any, minProducts: 1, maxProducts: 50, fee: 75, estimatedPlatformCogs: 8, targetMargin: 0.89 },
-            shopName: `Mock ${platformId} Store`,
-            connectedAt: new Date(),
-          };
-          setTimeout(() => {
-            onConnected(platformId, mockScanResult);
-          }, 800);
-          return;
-        }
-
-        // Real mode: Redirect to platform OAuth page
+        // Redirect to platform OAuth page
         // The callback will return to our app with auth tokens
         window.location.href = data.authUrl;
       } catch (err: any) {

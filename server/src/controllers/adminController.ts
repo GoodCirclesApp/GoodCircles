@@ -329,45 +329,6 @@ export const revokeNonprofitVerification = async (req: AuthRequest, res: Respons
   res.json({ success: true, nonprofit: updated });
 };
 
-export const seedNonprofits = async (req: AuthRequest, res: Response) => {
-  if (!req.user || req.user.role !== 'PLATFORM') {
-    return res.status(403).json({ error: 'Unauthorized' });
-  }
-  // Env-sourced (compliance audit D13) so the seed credential isn't hardcoded;
-  // matches the fallback used by scripts/seed-nonprofits.ts.
-  const passwordHash = await bcrypt.hash(process.env.NONPROFIT_SEED_PASSWORD || 'GoodCircles2026!', 12);
-  const results: { orgName: string; status: string }[] = [];
-
-  for (const np of SEED_NONPROFITS) {
-    try {
-      const existing = await prisma.user.findUnique({ where: { email: np.email } });
-      if (existing) {
-        const record = await prisma.nonprofit.findUnique({ where: { userId: existing.id } });
-        if (record && !record.isVerified) {
-          await prisma.nonprofit.update({ where: { id: record.id }, data: { isVerified: true, verifiedAt: new Date() } });
-          results.push({ orgName: np.orgName, status: 'verified' });
-        } else {
-          results.push({ orgName: np.orgName, status: 'already exists' });
-        }
-        continue;
-      }
-      await prisma.$transaction(async (tx) => {
-        const user = await tx.user.create({
-          data: { email: np.email, passwordHash, role: 'NONPROFIT', firstName: np.firstName, lastName: np.lastName, isActive: true },
-        });
-        await tx.nonprofit.create({
-          data: { userId: user.id, orgName: np.orgName, ein: np.ein, missionStatement: np.missionStatement, isVerified: true, verifiedAt: new Date() },
-        });
-      });
-      results.push({ orgName: np.orgName, status: 'created' });
-    } catch (err: any) {
-      results.push({ orgName: np.orgName, status: `error: ${err.message}` });
-    }
-  }
-
-  res.json({ message: 'Nonprofit seed complete', results });
-};
-
 export const getDiskUsage = async (req: AuthRequest, res: Response) => {
   if (!req.user || req.user.role !== 'PLATFORM') {
     return res.status(403).json({ error: 'Unauthorized' });
@@ -635,20 +596,6 @@ export const updateFeatureFlag = async (req: AuthRequest, res: Response) => {
   await FeatureFlagService.setFlag(flag as keyof FeatureFlags, value);
   await writeAuditLog(req.user.id, 'SET_FEATURE_FLAG', undefined, JSON.stringify({ flag, value }));
   res.json({ message: `Flag "${flag}" set to ${value}`, flags: FeatureFlagService.getAll() });
-};
-
-export const getDemoMode = async (req: AuthRequest, res: Response) => {
-  if (!req.user || req.user.role !== 'PLATFORM') return res.status(403).json({ error: 'Unauthorized' });
-  res.json({ demoMode: FeatureFlagService.isDemoMode() });
-};
-
-export const setDemoMode = async (req: AuthRequest, res: Response) => {
-  if (!req.user || req.user.role !== 'PLATFORM') return res.status(403).json({ error: 'Unauthorized' });
-  const { enabled } = req.body;
-  if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'enabled (boolean) required' });
-  await FeatureFlagService.setDemoMode(enabled);
-  await writeAuditLog(req.user.id, 'SET_DEMO_MODE', undefined, JSON.stringify({ enabled }));
-  res.json({ demoMode: enabled });
 };
 
 // ── Audit log ────────────────────────────────────────────────────────────────

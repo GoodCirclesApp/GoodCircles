@@ -1,13 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { authenticateToken, AuthRequest } from '../middleware/authMiddleware';
-import {
-  isMockModeEnabled,
-  getMockProductsByPlatform,
-  getMockImportRecordsByMerchant,
-  getMockBillingData,
-  createMockImportRecord,
-} from '../mocks/catalogMockData';
 import { getStripe } from '../services/stripeService';
 import { GC_DISCOUNT_RATE, NONPROFIT_RATE, PLATFORM_RATE, MERCHANT_PROFIT_RATE } from '../lib/splitRates';
 
@@ -59,75 +52,17 @@ function r1(n: number) { return Math.round(n * 10) / 10; }
 
 const MEMBER_DISCOUNT = 0.10;
 
-// ── Mock review products (used in mock mode) ──────────────────────────────────
-const MOCK_REVIEW_PRODUCTS = [
-  {
-    id: 'review_001', sourceId: 'gid://shopify/Product/1',
-    originalTitle: 'Sustainable Bamboo Cutting Board',
-    originalDescription: 'Eco-friendly bamboo cutting board made from sustainable sources.',
-    originalPrice: 24.99, originalImages: ['https://placehold.co/400x400/e2e8f0/475569?text=Bamboo+Board'],
-    originalCategory: 'Kitchen Tools',
-    aiTitle: 'Sustainable Bamboo Cutting Board — Eco-Friendly Kitchen Essential',
-    aiDescription: 'Premium eco-friendly cutting board crafted from sustainably harvested bamboo. Durable, naturally antibacterial, and perfect for everyday meal prep.',
-    suggestedCogs: 8.50, suggestedPrice: 26.99, gcCategory: 'Home & Garden', flags: [],
-    pricingBreakdown: buildGCPricingBreakdown(26.99, 8.50),
-    status: 'AI_PROCESSED' as const, cogsVerified: false,
-  },
-  {
-    id: 'review_002', sourceId: 'gid://shopify/Product/2',
-    originalTitle: 'Organic Cotton T-Shirt',
-    originalDescription: '100% organic cotton comfort fit t-shirt.',
-    originalPrice: 34.99, originalImages: ['https://placehold.co/400x400/e2e8f0/475569?text=Cotton+Tee'],
-    originalCategory: 'Clothing',
-    aiTitle: 'Organic Cotton Premium T-Shirt — Fair Trade Certified',
-    aiDescription: 'Ultra-soft 100% organic cotton t-shirt with a relaxed comfort fit. Ethically produced and fair-trade certified.',
-    suggestedCogs: 12.00, suggestedPrice: 36.99, gcCategory: 'Fashion & Apparel', flags: [],
-    pricingBreakdown: buildGCPricingBreakdown(36.99, 12.00),
-    status: 'AI_PROCESSED' as const, cogsVerified: false,
-  },
-  {
-    id: 'review_003', sourceId: 'gid://shopify/Product/3',
-    originalTitle: 'Reusable Beeswax Food Wraps (3-Pack)',
-    originalDescription: 'Set of 3 beeswax wraps in small, medium, and large sizes.',
-    originalPrice: 18.99, originalImages: ['https://placehold.co/400x400/e2e8f0/475569?text=Beeswax+Wraps'],
-    originalCategory: 'Kitchen',
-    aiTitle: 'Reusable Beeswax Food Wraps — 3-Pack Eco Bundle',
-    aiDescription: 'Eliminate single-use plastic with these natural beeswax food wraps. Set of 3 sizes perfect for covering bowls, wrapping sandwiches, and keeping produce fresh.',
-    suggestedCogs: 6.25, suggestedPrice: 19.99, gcCategory: 'Home & Garden', flags: [],
-    pricingBreakdown: buildGCPricingBreakdown(19.99, 6.25),
-    status: 'AI_PROCESSED' as const, cogsVerified: false,
-  },
-  {
-    id: 'review_004', sourceId: 'gid://shopify/Product/4',
-    originalTitle: 'Stainless Steel Water Bottle',
-    originalDescription: 'Double-wall insulated water bottle, 32oz.',
-    originalPrice: 29.99, originalImages: ['https://placehold.co/400x400/e2e8f0/475569?text=Water+Bottle'],
-    originalCategory: 'Drinkware',
-    aiTitle: 'Insulated Stainless Steel Water Bottle — 32oz',
-    aiDescription: 'Keep drinks cold for 24 hours or hot for 12 with this double-wall vacuum insulated stainless steel bottle. BPA-free, leak-proof, and built to last.',
-    suggestedCogs: 9.75, suggestedPrice: 31.99, gcCategory: 'Health & Wellness',
-    flags: [{ type: 'CATEGORY_MISMATCH', severity: 'warning' as const, message: 'Original category "Drinkware" mapped to "Health & Wellness" — verify this is correct.' }],
-    pricingBreakdown: buildGCPricingBreakdown(31.99, 9.75),
-    status: 'AI_PROCESSED' as const, cogsVerified: false,
-  },
-];
 
-// In-memory tracker for mock import progression
-const mockImportTracker: Record<string, { createdAt: number; totalProducts: number }> = {};
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 
 /**
  * GET /api/catalog/connect/:platform
- * Mock mode: returns product list. Live mode: returns OAuth redirect URL.
+ * Returns the OAuth redirect URL for the platform.
  */
 router.get('/connect/:platform', ...requireMerchant, async (req: AuthRequest, res: Response) => {
   try {
     const platform = (req.params.platform as string).toUpperCase();
-    if (isMockModeEnabled()) {
-      const mockProducts = getMockProductsByPlatform(platform as any);
-      return res.json({ mockMode: true, platform, productCount: mockProducts.length, products: mockProducts });
-    }
     res.json({ authUrl: `https://oauth.${platform.toLowerCase()}.com/authorize` });
   } catch (err: any) {
     res.status(500).json({ error: 'Failed to connect' });
@@ -140,10 +75,6 @@ router.get('/connect/:platform', ...requireMerchant, async (req: AuthRequest, re
 router.post('/scan', ...requireMerchant, async (req: AuthRequest, res: Response) => {
   try {
     const { platform } = req.body;
-    if (isMockModeEnabled()) {
-      const mockProducts = getMockProductsByPlatform(platform as any);
-      return res.json({ mockMode: true, productCount: mockProducts.length, tierRecommendation: 'STARTER' });
-    }
     res.json({ productCount: 0 });
   } catch (err: any) {
     res.status(500).json({ error: 'Scan failed' });
@@ -164,10 +95,6 @@ router.post('/checkout', ...requireMerchant, async (req: AuthRequest, res: Respo
     };
     const fee = tierFees[tier] ?? 7500;
 
-    if (isMockModeEnabled()) {
-      const mockImport = createMockImportRecord(merchant.id, platform, productCount || 0, tier);
-      return res.json({ mockMode: true, importId: mockImport.id, jobId: mockImport.id, fee: fee / 100 });
-    }
 
     // Live mode: persist to DB
     const catalogImport = await prisma.catalogImport.create({
@@ -206,36 +133,6 @@ router.get('/import/:importId/status', ...requireMerchant, async (req: AuthReque
   try {
     const importId = String(req.params.importId);
 
-    if (isMockModeEnabled()) {
-      if (!mockImportTracker[importId]) {
-        mockImportTracker[importId] = { createdAt: Date.now(), totalProducts: 50 };
-      }
-      const tracker = mockImportTracker[importId];
-      const elapsed = Date.now() - tracker.createdAt;
-      const total = tracker.totalProducts;
-
-      let status: string, progress: number, fetchedProducts: number,
-        transformedProducts: number, estimatedTimeRemaining: number | null;
-
-      if (elapsed < 3000) {
-        status = 'QUEUED'; progress = 5; fetchedProducts = 0; transformedProducts = 0; estimatedTimeRemaining = 15;
-      } else if (elapsed < 8000) {
-        const p = (elapsed - 3000) / 5000;
-        status = 'FETCHING'; progress = 10 + Math.round(p * 40);
-        fetchedProducts = Math.round(p * total); transformedProducts = 0;
-        estimatedTimeRemaining = Math.max(1, Math.round((14000 - elapsed) / 1000));
-      } else if (elapsed < 14000) {
-        const p = (elapsed - 8000) / 6000;
-        status = 'TRANSFORMING'; progress = 50 + Math.round(p * 40);
-        fetchedProducts = total; transformedProducts = Math.round(p * total);
-        estimatedTimeRemaining = Math.max(1, Math.round((14000 - elapsed) / 1000));
-      } else {
-        status = 'REVIEW_READY'; progress = 100; fetchedProducts = total;
-        transformedProducts = total; estimatedTimeRemaining = null;
-      }
-
-      return res.json({ status, progress, fetchedProducts, transformedProducts, totalProducts: total, currentPhase: status, estimatedTimeRemaining, error: null });
-    }
 
     const record = await prisma.catalogImport.findUnique({ where: { id: importId } });
     if (!record) return res.status(404).json({ error: 'Import not found' });
@@ -259,9 +156,6 @@ router.get('/import/:importId/products', ...requireMerchant, async (req: AuthReq
   try {
     const importId = String(req.params.importId);
 
-    if (isMockModeEnabled()) {
-      return res.json({ products: MOCK_REVIEW_PRODUCTS });
-    }
 
     const dbProducts = await prisma.catalogProduct.findMany({
       where: { importId },
@@ -306,9 +200,6 @@ router.put('/import/:importId/products/:productId', ...requireMerchant, async (r
     const productId = String(req.params.productId);
     const updates = req.body;
 
-    if (isMockModeEnabled()) {
-      return res.json({ success: true, productId, ...updates });
-    }
 
     const updateData: any = {};
     if (updates.status) updateData.status = updates.status;
@@ -334,9 +225,6 @@ router.post('/import/:importId/bulk-action', ...requireMerchant, async (req: Aut
     const importId = String(req.params.importId);
     const { action, productIds } = req.body;
 
-    if (isMockModeEnabled()) {
-      return res.json({ success: true, action, updated: productIds?.length || 0 });
-    }
 
     const newStatus = action === 'accept' ? 'ACCEPTED' : 'REJECTED';
     await prisma.catalogProduct.updateMany({
@@ -359,12 +247,6 @@ router.post('/import/:importId/publish', ...requireMerchant, async (req: AuthReq
     const importId = String(req.params.importId);
     const merchant = (req as any).merchant;
 
-    if (isMockModeEnabled()) {
-      return res.json({
-        success: true, publishedCount: MOCK_REVIEW_PRODUCTS.length, importId,
-        message: `Successfully published ${MOCK_REVIEW_PRODUCTS.length} products to your storefront.`,
-      });
-    }
 
     // Fetch all accepted products
     const accepted = await prisma.catalogProduct.findMany({
@@ -446,9 +328,6 @@ router.post('/import/:importId/publish', ...requireMerchant, async (req: AuthReq
 router.get('/imports', ...requireMerchant, async (req: AuthRequest, res: Response) => {
   try {
     const merchant = (req as any).merchant;
-    if (isMockModeEnabled()) {
-      return res.json(getMockImportRecordsByMerchant(merchant.id));
-    }
     const imports = await prisma.catalogImport.findMany({
       where: { merchantId: merchant.id },
       orderBy: { createdAt: 'desc' },
@@ -465,9 +344,6 @@ router.get('/imports', ...requireMerchant, async (req: AuthRequest, res: Respons
 router.get('/billing/history', ...requireMerchant, async (req: AuthRequest, res: Response) => {
   try {
     const merchant = (req as any).merchant;
-    if (isMockModeEnabled()) {
-      return res.json(getMockBillingData(merchant.id));
-    }
     const billing = await prisma.catalogBilling.findMany({
       where: { merchantId: merchant.id },
       orderBy: { createdAt: 'desc' },

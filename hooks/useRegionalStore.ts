@@ -1,11 +1,11 @@
 
 import { useState, useEffect, useMemo } from 'react';
-import { MOCK_COMMUNITIES } from '../constants';
+import { COMMUNITIES } from '../constants';
 import { Community, FiscalPolicy } from '../types';
 
 export function useRegionalStore() {
-  const [communities, setCommunities] = useState<Community[]>(MOCK_COMMUNITIES);
-  const [selectedRegionId, setSelectedRegionId] = useState<string>('msa-la');
+  const [communities, setCommunities] = useState<Community[]>(COMMUNITIES);
+  const [selectedRegionId, setSelectedRegionId] = useState<string>('msa-cjx');
 
   const selectedRegion = useMemo(() => {
     return communities.find(c => c.id === selectedRegionId) || communities[0];

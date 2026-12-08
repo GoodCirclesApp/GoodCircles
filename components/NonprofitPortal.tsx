@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Nonprofit, Order, Product } from '../types';
 import { AccountingDashboard } from './AccountingDashboard';
 import { GlobalStats } from '../hooks/useGoodCirclesStore';
-import { MOCK_PRODUCTS } from '../constants';
 import { StatementLedger } from './StatementLedger';
 import { BrandSubmark } from './BrandAssets';
 import { generatePressRelease } from '../services/aiReportingService';
@@ -12,11 +11,12 @@ import { showToast } from '../hooks/toast';
 interface Props {
   nonprofit: Nonprofit;
   orders: Order[];
+  availableProducts?: Product[];
   onUpdateProfile: (updated: Nonprofit) => void;
   globalStats: GlobalStats;
 }
 
-export const NonprofitPortal: React.FC<Props> = ({ nonprofit, orders, onUpdateProfile, globalStats }) => {
+export const NonprofitPortal: React.FC<Props> = ({ nonprofit, orders, onUpdateProfile, globalStats, availableProducts = [] }) => {
   const [activeTab, setActiveTab] = useState<'DASHBOARD' | 'HISTORY' | 'PROFILE' | 'WISHLIST' | 'STORIES' | 'MEDIA'>('DASHBOARD');
   const [prText, setPrText] = useState<string | null>(null);
   const [isGeneratingPR, setIsGeneratingPR] = useState(false);
@@ -158,7 +158,7 @@ export const NonprofitPortal: React.FC<Props> = ({ nonprofit, orders, onUpdatePr
             <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Selected: {nonprofit.wishlistProductIds?.length || 0} Assets</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {MOCK_PRODUCTS.map(p => {
+            {availableProducts.map(p => {
               const isOnWishlist = nonprofit.wishlistProductIds?.includes(p.id);
               return (
                 <div key={p.id} className={`p-8 rounded-[3rem] border transition-all group ${isOnWishlist ? 'bg-[#7851A9]/5 border-[#7851A9]' : 'bg-slate-50 border-slate-100 hover:border-slate-300'}`}>

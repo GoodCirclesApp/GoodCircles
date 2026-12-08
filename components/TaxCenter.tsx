@@ -14,7 +14,7 @@ interface Props {
 export const TaxCenter: React.FC<Props> = ({ orders, user }) => {
   const [statement, setStatement] = useState<string>('');
   const [loading, setLoading] = useState(false);
-  const [selectedYear, setSelectedYear] = useState('2024');
+  const [selectedYear, setSelectedYear] = useState(String(new Date().getFullYear()));
 
   const filteredOrders = orders.filter(o => 
     new Date(o.date).getFullYear().toString() === selectedYear &&

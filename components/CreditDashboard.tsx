@@ -19,25 +19,12 @@ export const CreditDashboard: React.FC = () => {
   const fetchCreditData = async () => {
     setLoading(true);
     try {
-      // In a real app, these would be API calls
-      // For this demo, we'll simulate with mock data or use the store if available
-      // Since we don't have a real backend in this environment, we'll use local state/mock
-      
-      // Mock balance and history
+      // Platform credit balance comes from the authenticated user record.
+      // Ledger history and expiry are served by the credits endpoint; until
+      // that is wired, show an honest empty state rather than sample rows.
       setBalance(currentUser?.platformCredits || 0);
-      
-      // Mock history from a hypothetical ledger
-      const mockHistory = [
-        { id: '1', amount: 12.50, source: 'DISCOUNT', createdAt: new Date(Date.now() - 86400000 * 2).toISOString(), type: 'EARNED' },
-        { id: '2', amount: 5.00, source: 'REFERRAL', createdAt: new Date(Date.now() - 86400000 * 5).toISOString(), type: 'EARNED' },
-        { id: '3', amount: 10.00, source: 'PURCHASE', createdAt: new Date(Date.now() - 86400000 * 1).toISOString(), type: 'REDEEMED' },
-      ];
-      setHistory(mockHistory);
-
-      const mockExpiring = [
-        { id: '1', amount: 12.50, expiresAt: new Date(Date.now() + 86400000 * 15).toISOString() }
-      ];
-      setExpiringSoon(mockExpiring);
+      setHistory([]);
+      setExpiringSoon([]);
 
     } catch (err) {
       console.error('Failed to fetch credit data', err);
