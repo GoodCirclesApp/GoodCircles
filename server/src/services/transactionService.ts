@@ -146,6 +146,18 @@ export class TransactionService {
         throw new Error('Nonprofit not found');
       }
 
+      // Eligibility gate. A nonprofit that has lost good standing (IRS revocation
+      // picked up by irsVerificationService, or manual de-verification) may not
+      // earn NEW funds until it is reinstated. Shares it earned before the loss
+      // are unaffected and are still paid in full — this blocks accrual only.
+      // The consumer must elect another nonprofit to keep transacting.
+      if (!nonprofit.isVerified) {
+        throw new Error(
+          'ELECTED_NONPROFIT_INELIGIBLE: This nonprofit is not currently eligible to ' +
+          'receive funds. Please choose another nonprofit to continue.'
+        );
+      }
+
       // 2. Financial Breakdown (COGS + 89% Profit Model)
       const distribution = calculateDistribution(
         amountOverride !== undefined ? amountOverride : Number(product.price),

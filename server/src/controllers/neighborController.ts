@@ -28,6 +28,22 @@ export const setElectedNonprofit = async (req: AuthRequest, res: Response) => {
   const { nonprofitId } = req.body;
 
   try {
+    // Only an onboarded nonprofit in good standing may be elected. Without this
+    // check a caller could elect a revoked or never-verified organisation
+    // directly through the API, bypassing the filtered list the UI shows.
+    const target = await prisma.nonprofit.findUnique({
+      where: { id: nonprofitId },
+      select: { id: true, isVerified: true },
+    });
+    if (!target) {
+      return res.status(404).json({ error: 'Nonprofit not found' });
+    }
+    if (!target.isVerified) {
+      return res.status(400).json({
+        error: 'That nonprofit is not currently eligible to receive funds. Please choose another.',
+      });
+    }
+
     const user = await prisma.user.update({
       where: { id: req.user.id },
       data: { electedNonprofitId: nonprofitId },
