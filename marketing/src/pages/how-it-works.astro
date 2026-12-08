@@ -69,7 +69,7 @@ const HOWTO_JSONLD = {
 // Worked example — canonical unit economics (single source: data/economics.ts).
 // $100 item at a ~40% margin, $50 cost → $40 profit → $4 to a nonprofit.
 const MATH = [
-  { label: 'You pay', amount: dollars(WE.paid), who: 'a 10% discount, automatic at checkout' },
+  { label: 'You pay', amount: dollars(WE.paid), who: 'up to 10% off, automatic at checkout' },
   { label: 'Funds a nonprofit', amount: dollars(WE.nonprofit), who: `10% of the merchant's profit ($${WE.profit} profit after $${WE.cost} cost)` },
   { label: 'Platform fee', amount: dollars(WE.platform), who: '1% of profit — how Good Circles runs' },
   { label: 'Merchant keeps', amount: dollars(WE.merchantKeeps), who: '89% of profit + their costs' },

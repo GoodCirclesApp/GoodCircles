@@ -39,7 +39,7 @@ export const PersonalShopper: React.FC<Props> = ({
   const nonprofitName = currentNonprofit?.name ?? 'your chosen nonprofit';
   const greeting = walletBalance > 0
     ? `Welcome back. I'm your Good Circles Personal Shopper — powered by Claude.\n\nYou have $${walletBalance.toFixed(2)} in your Circle Account. Using it saves you 2.5% compared to card fees on every purchase.\n\nTo date, your Good Circles shopping has saved you $${totalSaved.toFixed(2)} and generated $${totalImpact.toFixed(2)} for ${nonprofitName} — automatically, through your normal spending.\n\nLet me help you find more of what you need right here in the ecosystem. What are you looking to buy?`
-    : `Welcome. I'm your Good Circles Personal Shopper — powered by Claude.\n\nMy job is simple: help you get everything you need from local Good Circles merchants so you save 10% on every purchase AND automatically fund ${nonprofitName} with every transaction — with no extra effort from you.\n\nWhat would you like to find today?`;
+    : `Welcome. I'm your Good Circles Personal Shopper — powered by Claude.\n\nMy job is simple: help you get everything you need from local Good Circles merchants so you save up to 10% on every purchase AND automatically fund ${nonprofitName} with every transaction — with no extra effort from you.\n\nWhat would you like to find today?`;
 
   const [messages, setMessages] = useState<Message[]>([
     { role: 'assistant', content: greeting }

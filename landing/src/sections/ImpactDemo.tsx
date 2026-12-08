@@ -219,7 +219,7 @@ export default function ImpactDemo() {
                     <span className="text-lg font-black italic text-white/80">✦</span>
                     <p className="text-[9px] font-black uppercase tracking-widest text-white/60 text-center">You save</p>
                     <p className="text-xl font-black italic tracking-tighter text-white">{fmt(discountVal)}</p>
-                    <p className="text-[8px] font-medium text-white/50 text-center leading-tight">10% off, every time</p>
+                    <p className="text-[8px] font-medium text-white/50 text-center leading-tight">up to 10% off</p>
                   </motion.div>
                 )}
               </AnimatePresence>

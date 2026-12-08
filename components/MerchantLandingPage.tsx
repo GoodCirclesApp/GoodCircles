@@ -80,7 +80,7 @@ export const MerchantLandingPage: React.FC<MerchantLandingProps> = ({ onSignUp, 
               </h1>
 
               <p className="text-xl text-slate-500 mt-8 leading-relaxed max-w-lg">
-                Join the marketplace where you pay just <strong className="text-[#7851A9]">1% in fees</strong>, your customers save 10%, and local nonprofits get funded automatically. Everyone wins.
+                Join the marketplace where you pay just <strong className="text-[#7851A9]">1% in fees</strong>, your customers save up to 10%, and local nonprofits get funded automatically. Everyone wins.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 mt-10">
@@ -188,7 +188,7 @@ export const MerchantLandingPage: React.FC<MerchantLandingProps> = ({ onSignUp, 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
               { icon: Percent, title: 'Lowest Fees Anywhere', desc: 'Just 1% platform fee. No monthly subscriptions. No per-listing charges. No hidden costs. Keep 89%+ of every sale.', color: BRAND.purple },
-              { icon: Users, title: 'Built-In Customers', desc: 'Consumers join Good Circles for the 10% savings. You get access to a growing base of local shoppers who prefer to buy from you.', color: BRAND.gold },
+              { icon: Users, title: 'Built-In Customers', desc: 'Consumers join Good Circles for savings of up to 10%. You get access to a growing base of local shoppers who prefer to buy from you.', color: BRAND.gold },
               { icon: Heart, title: 'Community Champion', desc: 'Every sale automatically donates to local nonprofits. Your customers choose which cause to support. You become a community hero.', color: BRAND.crimson },
               { icon: BarChart3, title: 'Business Dashboard', desc: 'Track sales, revenue, the 10/10/1 breakdown, and your community impact — all in one beautiful dashboard.', color: BRAND.purple },
               { icon: CreditCard, title: 'Multiple Payment Options', desc: 'Accept credit cards, platform credits, and QR code payments for in-person sales at markets and pop-ups.', color: BRAND.gold },
@@ -323,7 +323,7 @@ export const MerchantLandingPage: React.FC<MerchantLandingProps> = ({ onSignUp, 
             {[
               { q: "How can you charge only 1%?", a: "Good Circles is built for efficiency. We don't have massive warehouse infrastructure, delivery fleets, or expensive ad networks. Our lean technology platform means we can sustain operations on 1% while traditional marketplaces need 8-30%. As transaction volume grows, the 1% scales with us." },
               { q: "Do I need to give 10% of my profit away?", a: "The 10% nonprofit donation comes from your net profit on each sale, not your revenue. And here's the key: your customers specifically choose to shop with you because of this model. The donation drives customer loyalty and repeat business that far exceeds its cost. It's an investment in community goodwill that pays for itself." },
-              { q: "How do customers get 10% off?", a: "The 10% discount is applied automatically at checkout. Customers see the discounted price and the nonprofit their purchase supports. This built-in savings is the #1 reason consumers choose Good Circles over other platforms — it brings you more customers." },
+              { q: "How do customers get up to 10% off?", a: "The discount is applied automatically at checkout — the full 10% when they pay by cash or bank, slightly less by card, which carries the card processing cost. Customers see the discounted price and the nonprofit their purchase supports. This built-in saving is the #1 reason consumers choose Good Circles over other platforms — it brings you more customers." },
               { q: "How do I get paid?", a: "Payments are processed through Stripe Connect. When a customer makes a purchase, the funds are automatically split: your share goes directly to your bank account, the nonprofit share is routed to the selected organization, and the 1% platform fee is collected. Typical payout time is 2-3 business days." },
               { q: "Can I sell at farmers markets and in person?", a: "Yes! Good Circles includes a QR code payment system. Generate a QR code from your Merchant Portal, print it or display it on your phone, and customers scan to pay. The same 10/10/1 model applies to in-person transactions." },
               { q: "What types of businesses can join?", a: "Any legal local business — retail stores, restaurants, service providers (plumbers, tutors, lawyers, etc.), farmers, artisans, and more. Both product-based and service-based businesses are welcome. We verify all merchants to maintain platform quality." },

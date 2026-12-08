@@ -63,7 +63,7 @@ export default function NeighborStory({ onConfirm, onBack }: Props) {
 
           <div className="grid sm:grid-cols-3 gap-4">
             {[
-              { icon: <ShoppingBag size={22} />, title: 'You save 10%', body: 'On every local purchase. No coupon codes, no loyalty points — just a lower price, automatically.' },
+              { icon: <ShoppingBag size={22} />, title: 'You save up to 10%', body: 'On every local purchase. No coupon codes, no loyalty points — just a lower price, automatically.' },
               { icon: <Heart size={22} />,        title: 'Your cause gets funded', body: '10% of the merchant\'s net profit goes to the nonprofit you choose — on every transaction, forever.' },
               { icon: <Leaf size={22} />,         title: 'Zero extra effort', body: 'Pick your nonprofit once at signup. GoodCircles handles everything else. You just shop.' },
             ].map((card, i) => (

@@ -111,7 +111,7 @@ export const CreditDashboard: React.FC = () => {
         <div className="bg-[#7851A9] text-white p-12 rounded-[4rem] shadow-xl flex flex-col justify-center space-y-6">
           <h3 className="text-3xl font-black italic uppercase tracking-tighter">Earn Credits.</h3>
           <p className="text-white/80 text-sm font-medium leading-relaxed">
-            Credits are community rewards — earned by growing the network and participating in programs. They supplement your automatic 10% discount and keep value circulating locally.
+            Credits are community rewards — earned by growing the network and participating in programs. They supplement your automatic discount of up to 10% and keep value circulating locally.
           </p>
           <div className="pt-4">
             <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-widest">

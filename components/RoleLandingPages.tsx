@@ -100,7 +100,7 @@ export const NeighborLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp }
               <span style={{ color: BRAND.emerald }}>Give Back.</span>
             </h1>
             <p className="text-xl text-slate-500 mt-8 leading-relaxed max-w-lg">
-              Every purchase earns you a <strong className="text-slate-700">10% discount</strong> and automatically funds the nonprofit you love — with zero extra steps.
+              Every purchase earns you <strong className="text-slate-700">up to 10% off</strong> and automatically funds the nonprofit you love — with zero extra steps.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 mt-10">
               <button onClick={onSignUp} className="px-8 py-4 rounded-2xl font-black text-sm uppercase tracking-wider text-white hover:shadow-2xl transition-all flex items-center justify-center gap-2" style={{ background: BRAND.emerald }}>
@@ -123,7 +123,7 @@ export const NeighborLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp }
               <h3 className="text-lg font-black text-emerald-700 mb-6">Your $100 Purchase on Good Circles</h3>
               <div className="space-y-4">
                 {[
-                  { label: 'You Pay',          amount: '$90.00', note: '10% off — always',        bar: '90%',  color: BRAND.emerald },
+                  { label: 'You Pay',          amount: '$90.00', note: 'up to 10% off',        bar: '90%',  color: BRAND.emerald },
                   { label: 'You Save',         amount: '$10.00', note: 'instant price reduction',  bar: '10%',  color: BRAND.purple },
                   { label: 'Nonprofit Funded', amount: '$3.12',  note: 'from merchant profit',     bar: '31%',  color: BRAND.crimson },
                   { label: 'Your Platform Fee', amount: '$0.00', note: 'free forever',             bar: '0%',   color: '#94a3b8' },

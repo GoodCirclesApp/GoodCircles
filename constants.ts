@@ -34,13 +34,13 @@ const FAQ_CORE: FAQItem[] = [
     id: 'core-1',
     category: 'CORE',
     question: 'What is Good Circles?',
-    answer: 'Good Circles is a community marketplace where you shop with local businesses and automatically fund a nonprofit you care about — all at the same time. Every purchase you make gives you a 10% discount, supports a local cause, and keeps money inside your community instead of sending it to a distant corporation.'
+    answer: 'Good Circles is a community marketplace where you shop with local businesses and automatically fund a nonprofit you care about — all at the same time. Every purchase you make gives you up to 10% off, supports a local cause, and keeps money inside your community instead of sending it to a distant corporation.'
   },
   {
     id: 'core-2',
     category: 'CORE',
     question: 'What is the 10/10/1 model?',
-    answer: 'It\'s our simple three-part rule. (1) You get a 10% discount on every purchase. (2) The merchant donates 10% of their profit to your chosen nonprofit. (3) A 1% fee keeps the platform running. For example: buy a $100 service, pay $90, and roughly $7.50 flows to your chosen nonprofit. No extra steps. It happens automatically.'
+    answer: 'It\'s our simple three-part rule. (1) You get up to 10% off every purchase — the full 10% paying by cash or bank, a little less by card, which carries the card processing cost. (2) The merchant donates 10% of their profit to your chosen nonprofit. (3) A 1% fee keeps the platform running. For example: buy a $100 service, pay $90, and roughly $7.50 flows to your chosen nonprofit. No extra steps. It happens automatically.'
   },
   {
     id: 'core-3',
@@ -136,7 +136,7 @@ const FAQ_SHOPPING: FAQItem[] = [
     id: 'shop-4',
     category: 'SHOPPING',
     question: 'Why should I buy local instead of external?',
-    answer: 'When you buy from a local Good Circles merchant, you get a guaranteed 10% discount, your elected nonprofit gets a donation, the merchant keeps their profit in the community, and your money stays in Central Mississippi. External affiliate products don\'t give you the discount and only generate a small commission. Local is always the better deal — for you and your community.'
+    answer: 'When you buy from a local Good Circles merchant, you get up to 10% off, your elected nonprofit gets a donation, the merchant keeps their profit in the community, and your money stays in Central Mississippi. External affiliate products don\'t give you the discount and only generate a small commission. Local is always the better deal — for you and your community.'
   },
   {
     id: 'shop-5',
@@ -327,7 +327,7 @@ const FAQ_FEATURES_CORE: FAQItem[] = [
     id: 'feat-core-5',
     category: 'CORE',
     question: 'How do I switch roles when I sign up?',
-    answer: 'During signup, you\'ll see an illustrated role card selector. Tap or click one of the three cards — Neighbor, Merchant, or Nonprofit — to choose your role. Each card shows your key benefits at a glance (e.g., "10% off every purchase," "List products & services," "Auto-directed donations"). A brief value proposition panel beneath the cards updates instantly as you switch. Once you pick your role and fill in your details, you\'ll continue to the next step specific to that role.',
+    answer: 'During signup, you\'ll see an illustrated role card selector. Tap or click one of the three cards — Neighbor, Merchant, or Nonprofit — to choose your role. Each card shows your key benefits at a glance (e.g., "Up to 10% off every purchase," "List products & services," "Auto-directed donations"). A brief value proposition panel beneath the cards updates instantly as you switch. Once you pick your role and fill in your details, you\'ll continue to the next step specific to that role.',
   },
 ];
 
@@ -342,7 +342,7 @@ const FAQ_FEATURES_SHOPPING: FAQItem[] = [
     id: 'feat-shop-2',
     category: 'SHOPPING',
     question: 'What is the "Where Every Dollar Goes" breakdown in the product detail view?',
-    answer: 'When you open a product\'s detail page, you\'ll see a glass-box pricing breakdown that shows exactly where each dollar of your purchase goes. A four-segment bar splits the sale price into: Merchant Net (what the seller keeps), your elected nonprofit\'s donation (labeled with your nonprofit\'s name), your 10% savings, and the 1% platform fee. The dollar amounts are shown for each segment. This is Good Circles\' commitment to full financial transparency on every transaction.',
+    answer: 'When you open a product\'s detail page, you\'ll see a glass-box pricing breakdown that shows exactly where each dollar of your purchase goes. A four-segment bar splits the sale price into: Merchant Net (what the seller keeps), your elected nonprofit\'s donation (labeled with your nonprofit\'s name), your savings, and the 1% platform fee. The dollar amounts are shown for each segment. This is Good Circles\' commitment to full financial transparency on every transaction.',
   },
   {
     id: 'feat-shop-3',

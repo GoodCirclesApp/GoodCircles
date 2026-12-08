@@ -26,7 +26,7 @@ const ROLE_CONFIG: Record<SignupRole, {
   NEIGHBOR: {
     label: 'Neighbor',
     tagline: 'Shop local, build community.',
-    perks: ['10% off every purchase', 'Fund your chosen nonprofit', 'Earn impact credits'],
+    perks: ['Up to 10% off every purchase', 'Fund your chosen nonprofit', 'Earn impact credits'],
     accent: 'text-[#7851A9]',
     bg: 'bg-[#7851A9]/5 border-[#7851A9]/30',
     icon: (

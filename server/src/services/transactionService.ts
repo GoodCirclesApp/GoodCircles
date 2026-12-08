@@ -9,6 +9,7 @@ import { DonationReceiptService } from './donationReceiptService';
 import { DonorMilestoneService } from './donorMilestoneService';
 import { CrmWebhookService } from './crmWebhookService';
 import { TaxReportingService } from './taxReportingService';
+import { logger } from '../utils/logger';
 import { CdfiPackagingService } from './cdfiPackagingService';
 import { LocalDollarGraphService, EdgeInput } from './localDollarGraphService';
 
@@ -74,6 +75,47 @@ export const calculateDistribution = (
   const appliedCredits = roundCents(new Decimal(creditsToApply));
   neighborPays = neighborPays.sub(appliedCredits);
   if (neighborPays.lessThan(0)) neighborPays = new Decimal(0);
+
+  // ── Runtime conservation tripwire ──────────────────────────────────────────
+  // The invariant above is proven in transaction.test.ts, but tests only cover the
+  // inputs they enumerate. This asserts it on EVERY real transaction, because the
+  // failure mode it guards against is silent: a split that does not sum leaves the
+  // platform short, the merchant over- or under-paid, or a charitable obligation
+  // mis-stated — and nothing in the system would otherwise notice.
+  //
+  // Pre-credit obligation is what the neighbor owes before any platform credits are
+  // applied; credits change what is collected, never how the sale is divided.
+  const preCreditObligation = keepsAsPriceReduction ? effectiveRevenue : msrp;
+  const distributed = merchantNet
+    .add(nonprofitShare)
+    .add(platformProfitShare)
+    .add(waivedContribution)
+    .add(creditIssued);
+
+  if (!distributed.equals(preCreditObligation)) {
+    const detail = {
+      msrp: msrp.toString(),
+      cogs: cogs.toString(),
+      netProfit: netProfit.toString(),
+      merchantNet: merchantNet.toString(),
+      nonprofitShare: nonprofitShare.toString(),
+      platformFee: platformProfitShare.toString(),
+      waivedContribution: waivedContribution.toString(),
+      creditIssued: creditIssued.toString(),
+      distributed: distributed.toString(),
+      preCreditObligation: preCreditObligation.toString(),
+      difference: distributed.sub(preCreditObligation).toString(),
+      discountWaived,
+      discountMode,
+    };
+    // Loud, structured, and traceable. The throw reaches the central error handler,
+    // which records it to ErrorLog (Admin Portal -> Error Monitor) with the request id.
+    logger.error('[splitRates] CONSERVATION VIOLATION - transaction refused', detail);
+    throw new Error(
+      'Transaction refused: the computed split does not sum to the amount owed. ' +
+      'This has been logged for investigation. No funds were moved.'
+    );
+  }
 
   return {
     msrp,

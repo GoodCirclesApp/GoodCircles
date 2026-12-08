@@ -378,7 +378,7 @@ export const PublicImpactDashboard: React.FC<PublicImpactProps> = ({ onClose, on
           <div className="space-y-8">
             <div className="text-center max-w-2xl mx-auto mb-8">
               <h2 className="text-3xl font-black text-[#7851A9] tracking-tight">Local Businesses</h2>
-              <p className="text-slate-500 mt-3">These merchants are building a better local economy. They pay the lowest platform fee in the industry (1%) while their customers save 10% on every purchase.</p>
+              <p className="text-slate-500 mt-3">These merchants are building a better local economy. They pay the lowest platform fee in the industry (1%) while their customers save up to 10% on every purchase.</p>
             </div>
 
             <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">

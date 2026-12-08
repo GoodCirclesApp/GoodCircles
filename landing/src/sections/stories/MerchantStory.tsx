@@ -110,7 +110,7 @@ export default function MerchantStory({ onConfirm, onBack }: Props) {
         {/* Screen B — The customer */}
         <motion.div {...fadeUp(0.3)} className="mb-14 grid sm:grid-cols-3 gap-4">
           {[
-            { icon: <Users size={22} />,      title: 'Community-loyal buyers',    body: 'Neighbors save 10% by shopping GoodCircles — so they\'re actively looking for businesses like yours.' },
+            { icon: <Users size={22} />,      title: 'Community-loyal buyers',    body: 'Neighbors save up to 10% by shopping GoodCircles — so they\'re actively looking for businesses like yours.' },
             { icon: <TrendingUp size={22} />, title: 'Your discovery is built-in', body: 'When neighbors elect their nonprofit and shop in your category, you show up. No paid ads required.' },
             { icon: <Award size={22} />,      title: 'Founding Merchant status',   body: 'Early merchants earn a permanent Founding Merchant badge visible to every customer who visits your profile.' },
           ].map((card, i) => (

@@ -11,7 +11,7 @@ type InviteTab = 'NEIGHBOR' | 'MERCHANT' | 'NONPROFIT';
 
 const SHARE_COPY: Record<string, string> = {
   NEIGHBOR:  "I just claimed my founding spot in GoodCircles — the community marketplace coming soon. Every local purchase saves you 10% and automatically funds the nonprofit you love. Forever. No extra steps. Founding spots are limited:",
-  MERCHANT:  "I just claimed my Founding Merchant spot on GoodCircles. Unlike every other platform: keep 89% of net profit, zero algorithm tax on your visibility, and your customers save 10% on every purchase. This is what local business has been waiting for:",
+  MERCHANT:  "I just claimed my Founding Merchant spot on GoodCircles. Unlike every other platform: keep 89% of net profit, zero algorithm tax on your visibility, and your customers save up to 10% on every purchase. This is what local business has been waiting for:",
   NONPROFIT: "I just claimed our nonprofit's founding spot on GoodCircles — a marketplace that routes 10% of merchant profit to nonprofits automatically, on every transaction, forever. No fundraising. No grants. Just recurring revenue that grows with the community:",
   CDFI:      "Just requested a founding partnership briefing with GoodCircles — a community marketplace coming soon with live merchant performance data, QIA targeting, and TLR-ready packages built for CDFI underwriting:",
   MUNICIPAL: "Just requested a founding partnership briefing with GoodCircles — a community marketplace coming soon that tracks local spend retention and surfaces small business growth in real time. No new programs. Just the data your community needs:",
@@ -32,7 +32,7 @@ function getTemplateBody(role: InviteTab, inviteCode: string): string {
 
 I just claimed my founding spot in GoodCircles and you were one of the first people I thought to tell.
 
-It's a community marketplace coming soon. The short version: you shop local, automatically save 10% on every purchase, and 10% of the merchant's profit flows to the nonprofit of your choice — every transaction, forever, with zero extra effort.
+It's a community marketplace coming soon. The short version: you shop local, automatically save up to 10% on every purchase, and 10% of the merchant's profit flows to the nonprofit of your choice — every transaction, forever, with zero extra effort.
 
 No coupon codes. No extra apps. Just a smarter way to spend money you're already spending.
 
@@ -48,7 +48,7 @@ Use my invite code to claim your founding spot: ${code}
 
 I just claimed my Founding Merchant spot on GoodCircles and thought of your business immediately.
 
-Here's what makes it different from every other platform: you keep 89% of your net profit (compare that to Amazon's ~70% or Etsy's ~80%), your customers save 10% automatically which drives real loyalty, and 10% of your profit goes to local nonprofits as a tax-deductible contribution.
+Here's what makes it different from every other platform: you keep 89% of your net profit (compare that to Amazon's ~70% or Etsy's ~80%), your customers save up to 10% automatically, which drives real loyalty, and 10% of your profit goes to local nonprofits as a tax-deductible contribution.
 
 No algorithm charging you to be seen. No race to the bottom on price. A community that actively wants to shop local — and a platform built to make it happen.
 

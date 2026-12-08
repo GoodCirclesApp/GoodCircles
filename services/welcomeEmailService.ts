@@ -57,7 +57,7 @@ export interface EmailContent {
 
 function getWelcomeEmail(name: string, role: string, appUrl: string): EmailContent {
   const roleMessages: Record<string, string> = {
-    NEIGHBOR: "As a member, you'll save 10% on every purchase while supporting local nonprofits — automatically.",
+    NEIGHBOR: "As a member, you'll save up to 10% on every purchase while supporting local nonprofits — automatically.",
     MERCHANT: "As a merchant, you'll reach conscious consumers who value local businesses, with the lowest platform fee in the industry (just 1%).",
     NONPROFIT: "As a nonprofit partner, you'll receive automated funding from every purchase where a consumer selects your organization — no fundraising required.",
     PLATFORM: "You have full administrative access to the Good Circles platform.",

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BRAND, fadeUp } from '../../lib/brand';
 
-// Illustrative amounts: $100 MSRP, $60 COGS, consumer saves 10%
+// Illustrative amounts: $100 MSRP, $60 COGS, consumer saves up to 10%
 // Merchant receives $86.70 ($60 COGS recovery + $26.70 = 89% of $30 gross profit)
 // Nonprofit receives $3.00 (10% of $30 gross profit), platform $0.30 (1%)
 const DEMO = { gross: 100, discount: 10, merchant: 86.70, nonprofit: 3.00 };
@@ -219,7 +219,7 @@ export default function ImpactDemo() {
                     <span className="text-lg font-black italic text-white/80">✦</span>
                     <p className="text-[9px] font-black uppercase tracking-widest text-white/60 text-center">You save</p>
                     <p className="text-xl font-black italic tracking-tighter text-white">{fmt(discountVal)}</p>
-                    <p className="text-[8px] font-medium text-white/50 text-center leading-tight">10% off, every time</p>
+                    <p className="text-[8px] font-medium text-white/50 text-center leading-tight">up to 10% off</p>
                   </motion.div>
                 )}
               </AnimatePresence>
