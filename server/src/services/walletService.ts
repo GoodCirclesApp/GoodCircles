@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
+import { FeatureFlagService } from './featureFlagService';
 
 const CONVERSION_FEE_RATE = new Decimal('0.035');
 const PLATFORM_TREASURY_ID = 'gc-platform-treasury';
@@ -71,6 +72,20 @@ export class WalletService {
   }
 
   static async processInternalTransaction(transactionId: string, tx?: Prisma.TransactionClient) {
+    // Money-transmitter gate. Custodial wallet settlement stays OFF until a
+    // licensed/BaaS or Stripe Connect phase. requireFlag() guards the wallet
+    // fund/withdraw ROUTES, but not every caller of this method -- notably
+    // POST /merchant/qr-checkout, which reaches here via
+    // TransactionService.processTransaction with paymentMethod 'INTERNAL' and
+    // has no route-level guard. Checking here covers every caller, so no path
+    // can move custodial funds while the flag is disabled.
+    if (!FeatureFlagService.isEnabled('enable_internal_banking')) {
+      throw new Error(
+        'Internal wallet settlement is disabled. In-person QR payment is not ' +
+        'available yet; it settles through Stripe Connect once that is live.'
+      );
+    }
+
     const execute = async (client: Prisma.TransactionClient) => {
       const transaction = await client.transaction.findUnique({
         where: { id: transactionId },
