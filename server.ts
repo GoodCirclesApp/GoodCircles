@@ -63,6 +63,7 @@ import { sendNonprofitDailyDigest } from './server/src/services/emailService';
 import { prisma } from './server/src/lib/prisma';
 import accountRoutes from './server/src/routes/accountRoutes';
 import { config, validateConfig } from './server/src/config';
+import { auditEnvAtBoot } from './server/src/utils/envAudit';
 import { logger } from './server/src/utils/logger';
 import { requestId } from './server/src/middleware/requestId';
 import { ErrorLogService } from './server/src/services/errorLogService';
@@ -79,6 +80,10 @@ async function startServer() {
 
   // Log any environment-config issues (non-fatal) so they surface in the deploy log.
   validateConfig();
+  // Catches the silent case validateConfig cannot: a required variable that is
+  // set under a different capitalization (e.g. Stripe_Webhook_Secret vs
+  // STRIPE_WEBHOOK_SECRET). Non-fatal; logs at error level in production only.
+  auditEnvAtBoot();
 
   const app = express();
   const PORT = config.port;
