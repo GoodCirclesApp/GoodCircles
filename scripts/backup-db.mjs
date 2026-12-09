@@ -99,13 +99,24 @@ dump.on('error', (err) => {
   fail(String(err.message ?? err));
 });
 
+// Register the exit listener NOW, synchronously, before anything is awaited.
+//
+// This used to be attached after `await pipeline(...)`. By the time the
+// pipeline resolved, pg_dump had usually already exited and emitted 'close',
+// so a listener added afterwards never fired: the promise never settled, Node
+// found nothing left to do and exited with "Detected unsettled top-level
+// await". The job died silently after writing a partial dump, having neither
+// verified nor uploaded it. Caught by actually running the job rather than
+// waiting for its schedule.
+const closed = new Promise((resolve) => dump.on('close', resolve));
+
 try {
   await pipeline(dump.stdout, createGzip({ level: 9 }), createWriteStream(outPath));
 } catch (err) {
   fail(`writing the dump failed: ${err?.message ?? err}`);
 }
 
-const code = await new Promise((resolve) => dump.on('close', resolve));
+const code = await closed;
 if (code !== 0) {
   try { unlinkSync(outPath); } catch {}
   fail(`pg_dump exited ${code}.\n${stderr.trim()}`);
