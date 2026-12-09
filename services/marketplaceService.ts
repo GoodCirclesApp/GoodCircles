@@ -22,6 +22,24 @@ export interface MarketplaceResponse {
   };
 }
 
+/**
+ * Result of POST /marketplace/checkout.
+ *
+ * A CARD order is NOT paid when this returns. It comes back with
+ * awaitingPayment: true and a checkoutUrl, and the neighbor must be sent to
+ * that URL; the Stripe webhook settles the order from there. Treating this
+ * response as a completed sale is the bug that let card orders through
+ * unpaid -- so do not show a success state while awaitingPayment is true.
+ */
+export interface MarketplaceCheckoutResult {
+  message: string;
+  orders: Order[];
+  /** True when at least one order is PENDING and needs payment. */
+  awaitingPayment?: boolean;
+  /** Stripe Checkout URL to redirect to. Present only for a deferred card sale. */
+  checkoutUrl?: string;
+}
+
 export const marketplaceService = {
   async search(params: MarketplaceSearchParams = {}): Promise<MarketplaceResponse> {
     return apiClient.get<MarketplaceResponse>('/marketplace/search', params);
@@ -45,8 +63,8 @@ export const marketplaceService = {
     discountWaived?: boolean;
     waivedToInitiativeId?: string;
     creditsToApply?: number;
-  }): Promise<{ message: string; orders: Order[] }> {
-    return apiClient.post<{ message: string; orders: Order[] }>('/marketplace/checkout', payload);
+  }): Promise<MarketplaceCheckoutResult> {
+    return apiClient.post<MarketplaceCheckoutResult>('/marketplace/checkout', payload);
   },
 
   async listOrders(page: number = 1, limit: number = 20): Promise<{ orders: Order[]; total: number }> {

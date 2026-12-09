@@ -4,6 +4,7 @@ import { TransactionService } from '../services/transactionService';
 import { AvailabilityService } from '../services/availabilityService';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { sendCustomerReceiptEmail, sendMerchantOrderEmail } from '../services/emailService';
+import { normalizePaymentMethod } from '../lib/paymentMethod';
 
 // Category-based placeholder images using picsum.photos (free, no API key needed)
 const CATEGORY_IMAGES: Record<string, string[]> = {
@@ -341,11 +342,18 @@ export const checkout = async (req: AuthRequest, res: Response) => {
   if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
   const { items, paymentMethod: rawPaymentMethod, discountWaived, waivedToInitiativeId, creditsToApply = 0 } = req.body;
 
-  // Frontend uses 'BALANCE'; backend TransactionService expects 'INTERNAL'
-  const paymentMethod = rawPaymentMethod === 'BALANCE' ? 'INTERNAL' : rawPaymentMethod;
+  // Normalize to a settlement method. This mapped ONLY 'BALANCE' -> 'INTERNAL'
+  // and passed everything else through, so the frontend's 'CARD' matched
+  // neither branch in TransactionService: no payment was attempted and the row
+  // was still written COMPLETED. Card checkout gave the goods away. An
+  // unrecognised method is now a 400, never a silent free sale.
+  const paymentMethod = normalizePaymentMethod(rawPaymentMethod);
 
   try {
     const results = [];
+    // Set when a deferred card sale produced a payment page. Without returning
+    // this the neighbor was never sent to pay at all.
+    let checkoutUrl: string | undefined;
     const user = await prisma.user.findUnique({ where: { id: req.user.id } });
     const defaultNonprofitId = user?.electedNonprofitId;
     const discountMode = user?.discountMode as 'PRICE_REDUCTION' | 'PLATFORM_CREDITS' || 'PRICE_REDUCTION';
@@ -385,6 +393,24 @@ export const checkout = async (req: AuthRequest, res: Response) => {
       throw err;
     };
 
+    // One Stripe session is created per transaction, and this loop creates one
+    // transaction per cart ITEM -- so a multi-item card cart would produce
+    // several payment pages when the neighbor can only pay one. The rest would
+    // sit PENDING forever. The processor's 30c is also per CHARGE, so N charges
+    // for one cart overpays fixed fees N times.
+    //
+    // Refuse it rather than half-collect it. Single-charge-per-cart (one
+    // transaction per merchant sharing a transfer_group) is the real fix and is
+    // scoped in docs/HELD-MIGRATION-card-uplift.md. Wallet carts are unaffected:
+    // they settle in-process with no processor and no payment page.
+    if (paymentMethod === 'STRIPE' && items.length > 1) {
+      const err: any = new Error(
+        'A card checkout can only include one item at a time right now. Please check out each item separately, or pay from your Circle balance.'
+      );
+      err.statusCode = 400;
+      throw err;
+    }
+
     for (const item of items) {
       // Offer whatever credit is left to this item. The split clamps it to what
       // the item can absorb, and we decrement by the amount ACTUALLY applied --
@@ -404,6 +430,7 @@ export const checkout = async (req: AuthRequest, res: Response) => {
         creditsToApply: creditsForItem
       });
       const { transaction: tx, breakdown: bd } = result;
+      if ((result as any).stripeUrl) checkoutUrl = (result as any).stripeUrl;
 
       const creditsUsed = Number(bd?.appliedCredits ?? 0);
       remainingCredits = Math.max(0, remainingCredits - (Number.isFinite(creditsUsed) ? creditsUsed : 0));
@@ -423,7 +450,11 @@ export const checkout = async (req: AuthRequest, res: Response) => {
         where: { id: tx.nonprofitId }
       });
 
-      if (neighbor && merchant?.user && product && nonprofit) {
+      // Receipts and merchant order notifications are SETTLEMENT events. For a
+      // deferred card sale the webhook sends both after payment, so sending
+      // them here too would tell the merchant to fulfil an unpaid order and
+      // double-send once it is paid.
+      if (tx.status === 'COMPLETED' && neighbor && merchant?.user && product && nonprofit) {
         // Send customer receipt
         sendCustomerReceiptEmail({
           customerEmail: neighbor.email,
@@ -477,7 +508,7 @@ export const checkout = async (req: AuthRequest, res: Response) => {
         cardFee:            0,
         totalPaid:          Number(bd.neighborPays ?? tx.grossAmount),
         grossAmount:        Number(tx.grossAmount),
-        status:             'COMPLETED',
+        status:             tx.status,
         paymentMethod:      rawPaymentMethod,
         selectedNonprofitId: tx.nonprofitId,
         nonprofitShare:     Number(tx.nonprofitShare),
@@ -496,8 +527,14 @@ export const checkout = async (req: AuthRequest, res: Response) => {
       });
     }
 
+    // Do not claim success for a sale that has not been paid for. A deferred
+    // card sale is awaiting payment and the neighbor must be sent to
+    // checkoutUrl; the webhook settles it from there.
+    const awaitingPayment = results.some((r: any) => r.status === 'PENDING');
     res.status(201).json({
-      message: 'Checkout successful',
+      message: awaitingPayment ? 'Awaiting payment' : 'Checkout successful',
+      awaitingPayment,
+      checkoutUrl,
       orders: results
     });
   } catch (err: any) {

@@ -5,6 +5,7 @@ import { WalletService } from './walletService';
 import { CreditService } from './creditService';
 import { ReferralService } from './referralService';
 import { createCheckoutSession, assertAccountReady } from './stripeService';
+import { normalizePaymentMethod, settlesImmediately } from '../lib/paymentMethod';
 import { DonationReceiptService } from './donationReceiptService';
 import { DonorMilestoneService } from './donorMilestoneService';
 import { CrmWebhookService } from './crmWebhookService';
@@ -246,6 +247,11 @@ export class TransactionService {
         appliedCredits: distribution.appliedCredits
       };
 
+      // Normalize once, here, so an unrecognised method cannot reach the
+      // payment branches below and fall through as though nothing was owed.
+      const settlementMethod = normalizePaymentMethod(paymentMethod);
+      const settledNow = settlesImmediately(settlementMethod, neighborPays);
+
       // 3. Create Transaction Record (with consumer state for CCV audit log)
       const neighborUser = await tx.user.findUnique({
         where: { id: neighborId },
@@ -273,11 +279,20 @@ export class TransactionService {
           discountMode,
           appliedCredits,
           consumerState,
-          // This path settles synchronously inside the DB transaction below, so
-          // the row is COMPLETED on creation. The deferred-settlement path
-          // (card checkout) writes PENDING instead and is promoted by the webhook.
-          status: 'COMPLETED',
-          completedAt: new Date(),
+          // Settlement decides the status; it is NOT unconditionally COMPLETED.
+          //
+          // It used to be. Combined with 'CARD' matching neither payment branch
+          // below, that meant an online card order was written as paid, emailed
+          // to the merchant as an order, and counted toward the nonprofit's
+          // share -- without a payment ever being attempted.
+          //
+          // INTERNAL settles inside this DB transaction, and a zero balance due
+          // is settled by definition. STRIPE is deferred: PENDING until
+          // checkout.session.completed promotes it. PENDING rows are excluded
+          // from every financial aggregate, so an abandoned checkout costs
+          // nothing and overstates nothing.
+          status: settledNow ? 'COMPLETED' : 'PENDING',
+          completedAt: settledNow ? new Date() : null,
           neighborPays,
         }
       });
@@ -285,9 +300,9 @@ export class TransactionService {
       let stripeUrl: string | undefined;
 
       // 4. Handle Payment Processing
-      if (paymentMethod === 'INTERNAL') {
+      if (settlementMethod === 'INTERNAL') {
         await WalletService.processInternalTransaction(transaction.id, tx);
-      } else if (paymentMethod === 'STRIPE') {
+      } else if (settlementMethod === 'STRIPE') {
         // TODO: Stripe webhook-based wallet crediting is deferred until live-testing.
         // When live: the webhook handler at POST /api/stripe/webhook should call
         // WalletService.fundWallet for merchant + nonprofit after checkout.session.completed fires.
@@ -336,7 +351,10 @@ export class TransactionService {
       }
 
       // 4b. Handle Credit Redemption (only when payment is settled immediately)
-      if (paymentMethod === 'INTERNAL' || neighborPays.equals(0)) {
+      // Only settled sales redeem credits here. For a deferred card sale the
+      // webhook redeems them after payment, so doing it now would debit the
+      // neighbor for a checkout they may abandon.
+      if (settledNow) {
         if (appliedCredits.greaterThan(0)) {
           await CreditService.redeemCredits(neighborId, appliedCredits.toNumber(), transaction.id, tx);
         }
