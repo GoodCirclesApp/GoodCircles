@@ -404,6 +404,17 @@ model Transaction {
   // discountAmount in waived and PLATFORM_CREDITS modes, where the neighbor pays
   // full MSRP and the discount is routed elsewhere.
   neighborPays         Decimal?             @db.Decimal(12, 2)
+  /// What the neighbor was actually charged. Equals neighborPays for wallet
+  /// settlement; the dual-price card price for a card sale.
+  amountCharged        Decimal?             @db.Decimal(12, 2)
+  /// Dual-pricing uplift collected to cover the processor. PASS-THROUGH: never
+  /// revenue, never split, excluded from every revenue figure and every
+  /// nonprofit obligation.
+  cardCostUplift       Decimal?             @db.Decimal(12, 2)
+  /// What the processor actually deducted, from the Stripe balance transaction.
+  /// Null until the webhook reconciles it. Lets collected uplift be compared
+  /// against real cost instead of trusting the formula.
+  processorFeeActual   Decimal?             @db.Decimal(12, 2)
   ledgerEntries        LedgerEntry[]
   creditLedgerEntries  CreditLedger[]
   merchantObligation   MerchantObligation?

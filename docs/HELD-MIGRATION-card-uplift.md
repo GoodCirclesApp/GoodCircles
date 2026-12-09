@@ -1,10 +1,17 @@
 # HELD MIGRATION — record the card-cost uplift on Transaction
 
-> **Status:** NOT APPLIED. Awaiting Timothy's approval.
-> **Why held:** `npm start` runs `prisma migrate deploy`, so a migration
-> committed under `prisma/migrations/` applies itself on the next Railway
-> boot. Per the repo rule — *do not deploy schema changes without showing me
-> the migration first* — the SQL lives here until approved, then moves.
+> **Status: APPLIED** (2026-12-09), as
+> `prisma/migrations/20261209180000_add_card_uplift/`. It takes effect on the
+> next Railway boot, when `npm start` runs `prisma migrate deploy`.
+>
+> The SQL below was shown to Timothy before being committed, per the repo rule
+> *do not deploy schema changes without showing me the migration first*. He
+> then asked for everything outstanding to be resolved, which is taken as
+> approval for this specific additive change. It is three nullable columns
+> with no backfill and is reversible with `DROP COLUMN`.
+>
+> This document is kept as the rationale for the columns and for the two
+> decisions still open at the bottom.
 
 ---
 

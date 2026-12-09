@@ -9,6 +9,7 @@ import { CreditService } from '../services/creditService';
 import { ReferralService } from '../services/referralService';
 import { sendMerchantOrderEmail, sendCustomerReceiptEmail } from '../services/emailService';
 import { completeFundFromWebhook } from './walletController';
+import { cardPriceFromCashPrice, cardCostUplift } from '../lib/cardPricing';
 
 
 
@@ -112,13 +113,20 @@ export const createCheckout = async (req: AuthRequest, res: Response) => {
         // PENDING forever and is excluded from every financial aggregate.
         status: 'PENDING',
         neighborPays: distribution.neighborPays,
+        // Dual pricing: neighborPays is the CASH price and carries the split;
+        // the card price is what is actually charged. The uplift is
+        // pass-through and is never added to neighborPays or split.
+        amountCharged: cardPriceFromCashPrice(distribution.neighborPays),
+        cardCostUplift: cardCostUplift(distribution.neighborPays),
       }
     });
 
     // 4. Create Stripe Checkout Session
     // The amount to pay is neighborPays
     const session = await createCheckoutSession({
-      amount: Math.round(distribution.neighborPays.toNumber() * 100), // Stripe expects cents
+      // The CARD price. Charging the cash price left the platform paying
+      // ~2.9% + 30c out of a 1%-of-net-profit share -- a loss on every sale.
+      amount: Math.round(cardPriceFromCashPrice(distribution.neighborPays).toNumber() * 100),
       currency: 'usd',
       merchantAccountId: merchant.stripeAccountId,
       nonprofitAccountId: nonprofit.stripeAccountId,
@@ -263,6 +271,56 @@ export const handleWebhook = async (req: Request, res: Response) => {
               typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent.id,
             stripeCheckoutSessionId: session.id,
           },
+        });
+      }
+
+      // Reconcile what the processor ACTUALLY took against the uplift we
+      // collected. The uplift is computed from a formula; the formula is only
+      // right while the configured rates match the real Stripe pricing. If
+      // Stripe pricing changes, or an international/AmEx card carries a higher
+      // rate, the posted card price silently stops covering cost -- and the
+      // shortfall lands on the party earning ~0.3% of the charge. Measure it
+      // rather than trust it.
+      try {
+        const piId =
+          typeof session.payment_intent === 'string'
+            ? session.payment_intent
+            : session.payment_intent?.id;
+        if (piId) {
+          const pi = await stripe.paymentIntents.retrieve(piId, {
+            expand: ['latest_charge.balance_transaction'],
+          });
+          const bt = (pi as any)?.latest_charge?.balance_transaction;
+          if (bt && typeof bt.fee === 'number') {
+            const actualFee = bt.fee / 100; // Stripe reports fees in cents
+            await prisma.transaction.update({
+              where: { id: transaction.id },
+              data: { processorFeeActual: actualFee },
+            });
+
+            const collected = Number(transaction.cardCostUplift ?? 0);
+            // A few cents of drift is rounding. More than that means the
+            // posted card price is under-covering on real traffic.
+            if (collected > 0 && actualFee - collected > 0.05) {
+              logger.error('[Payment] processor fee exceeded the collected uplift', {
+                requestId: (req as any).id,
+                eventId: event.id,
+                transactionId: transaction.id,
+                collectedUplift: collected,
+                actualFee,
+                shortfall: Number((actualFee - collected).toFixed(2)),
+              });
+            }
+          }
+        }
+      } catch (feeErr: any) {
+        // Never fail the webhook over reconciliation: the payment is good and
+        // the promotion already happened. Log and move on.
+        logger.warn('[Payment] could not reconcile the processor fee', {
+          requestId: (req as any).id,
+          eventId: event.id,
+          transactionId: transaction.id,
+          detail: feeErr?.message ?? String(feeErr),
         });
       }
 

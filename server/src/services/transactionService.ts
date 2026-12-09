@@ -6,6 +6,7 @@ import { CreditService } from './creditService';
 import { ReferralService } from './referralService';
 import { createCheckoutSession, assertAccountReady } from './stripeService';
 import { normalizePaymentMethod, settlesImmediately } from '../lib/paymentMethod';
+import { cardPriceFromCashPrice, cardCostUplift as computeCardUplift } from '../lib/cardPricing';
 import { DonationReceiptService } from './donationReceiptService';
 import { DonorMilestoneService } from './donorMilestoneService';
 import { CrmWebhookService } from './crmWebhookService';
@@ -252,6 +253,16 @@ export class TransactionService {
       const settlementMethod = normalizePaymentMethod(paymentMethod);
       const settledNow = settlesImmediately(settlementMethod, neighborPays);
 
+      // Dual pricing. neighborPays is the CASH price and the whole split is
+      // computed on it. A card sale is charged the higher card price, which
+      // covers the processor exactly, so choosing a card costs the merchant,
+      // the nonprofit and the platform nothing. The uplift is pass-through:
+      // never revenue, never split, and deliberately NOT added to
+      // neighborPays, which the conservation tripwire checks against the split.
+      const isDeferredCard = settlementMethod === 'STRIPE' && !settledNow;
+      const uplift = isDeferredCard ? computeCardUplift(neighborPays) : new Decimal(0);
+      const amountCharged = isDeferredCard ? cardPriceFromCashPrice(neighborPays) : neighborPays;
+
       // 3. Create Transaction Record (with consumer state for CCV audit log)
       const neighborUser = await tx.user.findUnique({
         where: { id: neighborId },
@@ -294,6 +305,8 @@ export class TransactionService {
           status: settledNow ? 'COMPLETED' : 'PENDING',
           completedAt: settledNow ? new Date() : null,
           neighborPays,
+          amountCharged,
+          cardCostUplift: uplift,
         }
       });
 
@@ -323,7 +336,9 @@ export class TransactionService {
           await assertAccountReady(nonprofit.stripeAccountId, 'nonprofit');
 
           const session = await createCheckoutSession({
-            amount: Math.round(neighborPays.toNumber() * 100), // Stripe expects cents
+            // The CARD price, not the cash price. Charging the cash price left
+            // the platform paying ~2.9% + 30c out of a 1%-of-net-profit share.
+            amount: Math.round(amountCharged.toNumber() * 100), // Stripe expects cents
             currency: 'usd',
             merchantAccountId: product.merchant.stripeAccountId,
             nonprofitAccountId: nonprofit.stripeAccountId,
