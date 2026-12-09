@@ -2,7 +2,7 @@ import { Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { z } from 'zod';
-import { createConnectAccount, createAccountLink } from '../services/stripeService';
+import { createConnectAccount, createAccountLink, getAccountReadiness } from '../services/stripeService';
 import { AvailabilityService } from '../services/availabilityService';
 import { BookingService } from '../services/bookingService';
 
@@ -11,6 +11,7 @@ import { PriceSentinelService } from '../services/priceSentinelService';
 import { TransactionService } from '../services/transactionService';
 import { QrCheckoutService } from '../services/qrCheckoutService';
 import { MarginCopilotService } from '../services/marginCopilotService';
+import { logger } from '../utils/logger';
 
 
 
@@ -782,5 +783,70 @@ export const getMarginCopilot = async (req: AuthRequest, res: Response) => {
     res.json(result);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+};
+
+
+/**
+ * Whether this merchant can actually be paid.
+ *
+ * Merchants had `setupStripe` but no way to ask how onboarding had gone, so a
+ * merchant who abandoned the Stripe form had no signal that their listings
+ * could not be purchased. Mirrors the nonprofit endpoint and reports real
+ * readiness rather than the mere existence of an account id, which is created
+ * the moment onboarding STARTS.
+ *
+ * `currentlyDue` is this merchant's own outstanding requirements, so it is
+ * theirs to see. Do not copy it onto any shopper-facing response.
+ */
+export const getStripeStatus = async (req: AuthRequest, res: Response) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+
+  try {
+    const merchant = await prisma.merchant.findUnique({ where: { userId: req.user.id } });
+    if (!merchant) return res.status(404).json({ error: 'Merchant profile not found' });
+
+    if (!merchant.stripeAccountId) {
+      return res.json({
+        isConnected: false,
+        isReady: false,
+        accountId: null,
+        reason: 'Payment setup has not been started yet.',
+        currentlyDue: [],
+      });
+    }
+
+    let readiness;
+    try {
+      readiness = await getAccountReadiness(merchant.stripeAccountId);
+    } catch (err: any) {
+      // Report unknown rather than asserting either state, so this never
+      // claims "all set" on a failed lookup.
+      logger.error('[Merchant] Stripe readiness lookup failed', {
+        requestId: (req as any).id,
+        merchantId: merchant.id,
+        detail: err?.message ?? String(err),
+      });
+      return res.json({
+        isConnected: true,
+        isReady: null,
+        accountId: merchant.stripeAccountId,
+        reason: 'Could not reach Stripe to check your payment setup. Please refresh shortly.',
+        currentlyDue: [],
+      });
+    }
+
+    res.json({
+      isConnected: true,
+      isReady: readiness.ready,
+      accountId: merchant.stripeAccountId,
+      detailsSubmitted: readiness.detailsSubmitted,
+      payoutsEnabled: readiness.payoutsEnabled,
+      transfersCapability: readiness.transfersCapability,
+      reason: readiness.reason,
+      currentlyDue: readiness.currentlyDue,
+    });
+  } catch (err: any) {
+    res.status(err?.statusCode ?? 500).json({ error: err.message });
   }
 };

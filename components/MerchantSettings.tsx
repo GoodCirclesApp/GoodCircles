@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { merchantService } from '../services/merchantService';
 import { Settings, User, CreditCard, Shield, Check, AlertCircle, ExternalLink, Zap, Lock, Globe } from 'lucide-react';
 import { showToast } from '../hooks/toast';
+import { StripeOnboardingCard } from './StripeOnboardingCard';
 
 export const MerchantSettings: React.FC = () => {
   const [profile, setProfile] = useState<any>(null);
@@ -51,6 +52,10 @@ export const MerchantSettings: React.FC = () => {
   if (!profile) return <div className="p-8 text-center text-slate-500">Could not load settings. Please refresh the page.</div>;
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
+      {/* Payout setup first: until Stripe is ready this merchant's listings
+          cannot be purchased, which matters more than any other setting here. */}
+      <StripeOnboardingCard role="merchant" accent="#0f766e" />
+
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <h3 className="text-3xl font-black italic uppercase tracking-tighter">Merchant Node Settings.</h3>

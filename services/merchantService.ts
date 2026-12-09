@@ -21,6 +21,26 @@ export interface Listing {
   isActive: boolean;
 }
 
+/**
+ * Stripe Connect readiness for a payee.
+ *
+ * `isConnected` only means an account exists -- it is created the moment
+ * onboarding STARTS. `isReady` is the one that decides whether this payee can
+ * actually be paid, and `null` means Stripe could not be reached, which is
+ * deliberately distinct from false.
+ */
+export interface StripeReadiness {
+  isConnected: boolean;
+  isReady: boolean | null;
+  accountId: string | null;
+  detailsSubmitted?: boolean;
+  payoutsEnabled?: boolean;
+  transfersCapability?: string | null;
+  reason?: string | null;
+  /** This payee's own outstanding Stripe requirements. Never show to shoppers. */
+  currentlyDue?: string[];
+}
+
 export const merchantService = {
   getProfile: async (): Promise<MerchantProfile> => {
     return apiClient.get<MerchantProfile>('/merchant/profile');
@@ -119,6 +139,10 @@ export const merchantService = {
 
   enrollInBenefit: async (programId: string): Promise<any> => {
     return apiClient.post<any>(`/merchant/benefits/enroll`, { programId });
+  },
+
+  getStripeStatus: async (): Promise<StripeReadiness> => {
+    return apiClient.get<StripeReadiness>('/merchant/stripe-status');
   },
 
   setupStripe: async (): Promise<{ url: string }> => {

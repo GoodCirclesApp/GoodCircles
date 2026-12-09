@@ -31,6 +31,7 @@ router.get('/supply-chain/matches', merchantController.getSupplyChainMatches);
 router.get('/benefits/programs', merchantController.getBenefitsPrograms);
 router.post('/benefits/enroll', merchantController.enrollInBenefit);
 router.post('/stripe-setup', merchantController.setupStripe);
+router.get('/stripe-status', merchantController.getStripeStatus);
 
 router.get('/availability', merchantController.getAvailability);
 router.put('/availability', merchantController.updateAvailability);

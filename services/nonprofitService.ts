@@ -1,5 +1,6 @@
 
 import { apiClient } from './apiClient';
+import type { StripeReadiness } from './merchantService';
 import { Nonprofit, Order, CommunityInitiative } from '../types';
 
 export const nonprofitService = {
@@ -35,7 +36,15 @@ export const nonprofitService = {
     return apiClient.get('/nonprofit/payouts');
   },
 
-  getStripeStatus: async () => {
-    return apiClient.get('/nonprofit/stripe-status');
+  getStripeStatus: async (): Promise<StripeReadiness> => {
+    return apiClient.get<StripeReadiness>('/nonprofit/stripe-status');
+  },
+
+  setupStripe: async (): Promise<{ url: string; accountId: string }> => {
+    // Creates the Connect account on the first call, then returns a fresh
+    // onboarding link for that same account on every later call -- which is
+    // what a nonprofit needs after abandoning the form, or when Stripe asks
+    // for more documents later.
+    return apiClient.post<{ url: string; accountId: string }>('/nonprofit/stripe-setup', {});
   }
 };

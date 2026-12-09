@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { CreditCard, CheckCircle2, Clock, ArrowRight, ExternalLink, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { CreditCard, CheckCircle2, Clock, ArrowRight, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { nonprofitService } from '../services/nonprofitService';
+import { StripeOnboardingCard } from './StripeOnboardingCard';
 
 interface Payout {
   id: string;
@@ -14,17 +15,20 @@ const money = (n: number) => '$' + (n ?? 0).toLocaleString(undefined, { minimumF
 
 export const NonprofitPayouts: React.FC = () => {
   const [payouts, setPayouts] = useState<Payout[]>([]);
-  const [connected, setConnected] = useState(false);
+  // Readiness, NOT 'an account exists'. An account id is created the moment
+  // onboarding starts, so the old isConnected check showed "Stripe Connected"
+  // to an organization that had abandoned the form and could not be paid.
+  const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
       nonprofitService.getPayouts().catch(() => []),
-      nonprofitService.getStripeStatus().catch(() => ({ isConnected: false })),
+      nonprofitService.getStripeStatus().catch(() => ({ isReady: false } as any)),
     ])
       .then(([p, s]: any) => {
         setPayouts(Array.isArray(p) ? p : []);
-        setConnected(!!s?.isConnected);
+        setReady(s?.isReady === true);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -34,6 +38,8 @@ export const NonprofitPayouts: React.FC = () => {
 
   return (
     <div className="space-y-10">
+      <StripeOnboardingCard role="nonprofit" />
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
         <div className="lg:col-span-2 bg-white p-12 rounded-[4rem] border border-slate-100 shadow-sm relative overflow-hidden">
           <div className="absolute top-0 right-0 p-16 opacity-5">
@@ -45,15 +51,15 @@ export const NonprofitPayouts: React.FC = () => {
                 <h3 className="text-3xl font-black italic uppercase tracking-tighter mb-2">Payout Hub</h3>
                 <p className="text-slate-400 text-xs font-medium">Automated fund distribution via Stripe Connect</p>
               </div>
-              {connected ? (
+              {ready ? (
                 <div className="px-6 py-3 bg-emerald-50 text-emerald-600 rounded-2xl border border-emerald-100 flex items-center gap-3">
                   <ShieldCheck size={18} />
-                  <span className="text-[10px] font-black uppercase tracking-widest">Stripe Connected</span>
+                  <span className="text-[10px] font-black uppercase tracking-widest">Ready for payouts</span>
                 </div>
               ) : (
                 <div className="px-6 py-3 bg-amber-50 text-amber-600 rounded-2xl border border-amber-100 flex items-center gap-3">
                   <ShieldAlert size={18} />
-                  <span className="text-[10px] font-black uppercase tracking-widest">Connect your bank</span>
+                  <span className="text-[10px] font-black uppercase tracking-widest">Setup unfinished</span>
                 </div>
               )}
             </div>
@@ -78,15 +84,14 @@ export const NonprofitPayouts: React.FC = () => {
         <div className="bg-black text-white p-12 rounded-[4rem] shadow-2xl space-y-8">
           <h4 className="text-xl font-black italic uppercase tracking-tighter">Stripe Settings</h4>
           <p className="text-slate-400 text-xs font-medium leading-relaxed italic">
-            {connected
-              ? 'Manage your bank account, tax information, and payout schedule directly on your Stripe dashboard.'
-              : 'Connect a bank account through Stripe to receive your donations automatically. Funds route to you as neighbors who chose your cause make purchases.'}
+            {ready
+              ? 'Your bank account, tax information and payout schedule are managed on Stripe.'
+              : 'Funds route to you automatically as neighbors who chose your cause make purchases — once Stripe setup is finished above.'}
           </p>
           <div className="space-y-4 pt-4">
-            <button className="w-full bg-white text-black py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] hover:text-white transition-all flex items-center justify-center gap-3">
-              {connected ? 'Go to Stripe Dashboard' : 'Connect Bank Account'}
-              <ExternalLink size={14} />
-            </button>
+            <p className="text-[10px] font-black uppercase tracking-widest text-white/50 leading-relaxed">
+              Use the Payouts panel above to start or finish Stripe setup.
+            </p>
             <button className="w-full bg-white/10 text-white py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-white/20 transition-all">
               View Tax Documents
             </button>
