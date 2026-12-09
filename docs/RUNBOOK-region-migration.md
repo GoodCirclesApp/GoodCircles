@@ -1,6 +1,27 @@
 # Runbook — Move production from Singapore to a US region
 
-> **Status:** PLAN ONLY — not executed. Approved to plan, not to run (2026-12-08).
+> **Status: COMPLETED 2026-12-09.** Both services now run in
+> `us-east4-eqdc4a` (US East Metal, Virginia) — the nearest Railway US region
+> to Meridian. Kept as the record of how it was done and what was verified.
+>
+> **What was verified:**
+> - Pre-migration backup taken and verified in the bucket (80,085,594 bytes)
+> - Restore drill PASSED beforehand: 1,686,075 IRS rows + 112 seed nonprofits
+>   + 124 seed businesses restored into a scratch server and matched production
+>   exactly
+> - Postgres moved first, volume migrated by Railway, data intact afterwards
+>   (590.2 MB, 1.3 GB on disk — unchanged)
+> - App redeployed and read 1,686,075 records from the migrated database,
+>   matching the baseline
+> - Post-migration backup succeeded: 80,085,589 bytes, within 10 bytes of the
+>   pre-migration dump (timestamp noise only)
+> - Zero `[envAudit]` criticals on the post-migration boot
+>
+> **Gotcha worth keeping:** `redeploy` reuses the source deployment's region and
+> does NOT adopt a newly-configured one, even when the service config already
+> shows the new region and no staged changes remain. Only a fresh build picks it
+> up. Changing a region therefore needs a new deployment, not a redeploy.
+>
 > **Prepared by:** Claude · **Owner:** Timothy Franklin
 
 ---
