@@ -1,4 +1,11 @@
-const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? 'https://goodcircles-production.up.railway.app';
+// The app's canonical host. VITE_API_BASE still overrides it, so a preview
+// build can point elsewhere without a code change.
+//
+// Was the raw goodcircles-production.up.railway.app host. That still works and
+// is kept attached as a fallback, but every waitlist form on this site posts
+// through here, so the canonical name belongs in the default rather than an
+// implementation detail of where the app happens to be hosted.
+const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? 'https://app.goodcircles.org';
 
 export interface WaitlistPayload {
   email:      string;
