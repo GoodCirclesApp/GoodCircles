@@ -415,6 +415,16 @@ model Transaction {
   /// Null until the webhook reconciles it. Lets collected uplift be compared
   /// against real cost instead of trusting the formula.
   processorFeeActual   Decimal?             @db.Decimal(12, 2)
+  /// Stripe Connect transfer ids, recorded per leg the instant each succeeds.
+  /// Separate columns, not one status, because the legs fail independently: a
+  /// retry must never re-send a leg that already went out.
+  merchantTransferId   String?
+  nonprofitTransferId  String?
+  /// PENDING | PARTIAL | COMPLETE | FAILED. PARTIAL means one leg is out and
+  /// the other is not, which is the state that needs a human.
+  transferStatus       String?
+  transferAttemptedAt  DateTime?
+  transferError        String?
   ledgerEntries        LedgerEntry[]
   creditLedgerEntries  CreditLedger[]
   merchantObligation   MerchantObligation?
