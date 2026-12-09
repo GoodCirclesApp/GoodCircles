@@ -351,21 +351,46 @@ export const checkout = async (req: AuthRequest, res: Response) => {
     const discountMode = user?.discountMode as 'PRICE_REDUCTION' | 'PLATFORM_CREDITS' || 'PRICE_REDUCTION';
     let remainingCredits = creditsToApply;
 
-    // Resolve a valid nonprofit ID: item-level → user elected → first verified in DB
+    // Resolve the nonprofit: item-level choice, else the neighbor's elected org.
+    //
+    // This previously fell back to `findFirst({ isVerified: true })` -- an
+    // ARBITRARY nonprofit -- whenever neither id resolved. The neighbor's
+    // charitable 10% would be routed to an organization they never chose, and
+    // the receipt email would then name that organization as though they had.
+    // On a platform whose entire premise is that the neighbor decides where
+    // their contribution goes, quietly substituting the recipient is worse
+    // than refusing the sale. So refuse the sale.
     const resolveNonprofitId = async (itemNonprofitId?: string): Promise<string> => {
-      const candidates = [itemNonprofitId, defaultNonprofitId].filter(Boolean) as string[];
-      for (const id of candidates) {
-        const exists = await prisma.nonprofit.findUnique({ where: { id }, select: { id: true } });
-        if (exists) return id;
+      if (itemNonprofitId) {
+        const chosen = await prisma.nonprofit.findUnique({
+          where: { id: itemNonprofitId },
+          select: { id: true },
+        });
+        if (!chosen) {
+          const err: any = new Error('The nonprofit chosen for this item could not be found. Please choose another.');
+          err.statusCode = 400;
+          throw err;
+        }
+        return chosen.id;
       }
-      const fallback = await prisma.nonprofit.findFirst({ where: { isVerified: true }, select: { id: true } });
-      if (!fallback) throw new Error('No verified nonprofits exist in the platform yet.');
-      return fallback.id;
+      if (defaultNonprofitId) {
+        const elected = await prisma.nonprofit.findUnique({
+          where: { id: defaultNonprofitId },
+          select: { id: true },
+        });
+        if (elected) return elected.id;
+      }
+      const err: any = new Error('Please elect a nonprofit before checkout.');
+      err.statusCode = 400;
+      throw err;
     };
 
     for (const item of items) {
+      // Offer whatever credit is left to this item. The split clamps it to what
+      // the item can absorb, and we decrement by the amount ACTUALLY applied --
+      // so a $50 credit against a $15 first item carries $35 to the next item
+      // instead of being dropped on the floor.
       const creditsForItem = remainingCredits;
-      remainingCredits = 0;
 
       const result = await TransactionService.processTransaction({
         neighborId: req.user.id,
@@ -379,6 +404,9 @@ export const checkout = async (req: AuthRequest, res: Response) => {
         creditsToApply: creditsForItem
       });
       const { transaction: tx, breakdown: bd } = result;
+
+      const creditsUsed = Number(bd?.appliedCredits ?? 0);
+      remainingCredits = Math.max(0, remainingCredits - (Number.isFinite(creditsUsed) ? creditsUsed : 0));
 
       // Send emails (non-blocking)
       const neighbor = await prisma.user.findUnique({
@@ -473,6 +501,8 @@ export const checkout = async (req: AuthRequest, res: Response) => {
       orders: results
     });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    // Honour a deliberate status: an unelected or unknown nonprofit is the
+    // neighbor's to correct (400), not an internal failure.
+    res.status(err?.statusCode ?? 500).json({ error: err.message });
   }
 };

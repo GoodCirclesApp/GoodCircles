@@ -71,10 +71,23 @@ export const calculateDistribution = (
   // otherwise they pay full MSRP and the 10% is routed (to an initiative or back as credit).
   let neighborPays = keepsAsPriceReduction ? effectiveRevenue : msrp;
 
-  // Apply credits if any (to whole cents)
-  const appliedCredits = roundCents(new Decimal(creditsToApply));
+  // Apply credits, CLAMPED to what this sale can actually absorb.
+  //
+  // This used to take creditsToApply at face value: neighborPays was floored at
+  // zero, but appliedCredits kept the full requested figure. That value is
+  // written to Transaction.appliedCredits and the webhook then calls
+  // CreditService.redeemCredits with it -- so applying $50 of credits to a $20
+  // purchase charged the neighbor $0, debited $50 of credits, and delivered $20
+  // of value. $30 of a neighbor's earned credit was destroyed, silently, with
+  // the ledger agreeing with itself the whole way.
+  //
+  // Credits are closed-loop value the neighbor earned, so never redeem more
+  // than the sale consumes. A negative input is also refused: subtracting a
+  // negative would raise what the neighbor pays AND hand back negative credit.
+  const requestedCredits = roundCents(new Decimal(creditsToApply));
+  const creditable = requestedCredits.lessThan(0) ? new Decimal(0) : requestedCredits;
+  const appliedCredits = Decimal.min(creditable, neighborPays);
   neighborPays = neighborPays.sub(appliedCredits);
-  if (neighborPays.lessThan(0)) neighborPays = new Decimal(0);
 
   // ── Runtime conservation tripwire ──────────────────────────────────────────
   // The invariant above is proven in transaction.test.ts, but tests only cover the

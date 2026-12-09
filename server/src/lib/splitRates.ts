@@ -63,6 +63,10 @@ export function neighborPaysFromTransaction(t: {
   const keepsAsPriceReduction = !t.discountWaived && t.discountMode === 'PRICE_REDUCTION';
   const base = keepsAsPriceReduction ? gross.sub(discount) : gross;
 
-  const due = base.sub(credits);
-  return due.lessThan(0) ? new Decimal(0) : due;
+  // Credits can never exceed what the sale consumes -- mirrors the clamp in
+  // calculateDistribution. Clamping here too keeps this derived value in step
+  // with the stored split even for rows written before the clamp existed.
+  const creditable = credits.lessThan(0) ? new Decimal(0) : credits;
+  const applied = Decimal.min(creditable, base);
+  return base.sub(applied);
 }
