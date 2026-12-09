@@ -19,7 +19,8 @@ RUN apk add --no-cache nodejs aws-cli
 WORKDIR /app
 COPY scripts/backup-db.mjs ./backup-db.mjs
 COPY ops/backup/upload-s3.sh ./upload-s3.sh
-RUN chmod +x ./upload-s3.sh
+COPY ops/backup/restore-drill.sh ./restore-drill.sh
+RUN chmod +x ./upload-s3.sh ./restore-drill.sh
 
 # Dumps land here first. On Railway this is ephemeral container disk, which is
 # fine and deliberate: the dump's real home is the bucket, and BACKUP_UPLOAD_CMD
