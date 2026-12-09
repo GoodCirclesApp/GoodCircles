@@ -235,3 +235,10 @@ describe('payoutPending', () => {
     });
   });
 });
+
+describe('the payout flag defaults to off', () => {
+  it('ships disabled, because enabling it starts moving real money', async () => {
+    const { FeatureFlagService } = await import('../services/featureFlagService');
+    expect(FeatureFlagService.isEnabled('enable_connect_payouts')).toBe(false);
+  });
+});

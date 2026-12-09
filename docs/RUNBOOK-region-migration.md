@@ -251,10 +251,16 @@ Cheap, unrelated cleanups spotted in the live config:
   in the codebase (the mock-data sweep removed its readers). Safe to
   delete. Worth confirming it is gone so nobody assumes mock mode is still
   wired.
-- **`ADMIN_EMAIL` / `ADMIN_PASSWORD`** — set, but nothing in the codebase
-  reads them. Worth asking how the admin account is actually created; an
-  unread admin password sitting in environment variables is a smell.
-- **`EMAIL_FROM`, `JWT_EXPIRES_IN`** — also set but unread.
+- **`ADMIN_EMAIL` / `ADMIN_PASSWORD`** — **KEEP THESE.** An earlier draft of
+  this document said nothing read them and suggested questioning them. That
+  was wrong: the scan behind it missed root-level files. `seed-admin.ts` reads
+  both, and it is the admin bootstrap (`npm run seed:admin`), which also seeds
+  a PLATFORM_VIEWER from `VIEWER_EMAIL` / `VIEWER_PASSWORD`, falling back to
+  the admin password. Deleting them would remove the only way to create or
+  reset the platform admin — and admin access is what verifies a nonprofit,
+  without which no checkout can complete.
+- **`EMAIL_FROM`, `JWT_EXPIRES_IN`** — set but genuinely unread (verified
+  across the whole repo, root files included). Safe to delete.
 - **Not set, and worth setting:** `CRITICAL_ALERT_TO` (money-path alerts
   currently fall back to a built-in recipient), `SENTRY_DSN` (no error
   tracking in production), `EMAIL_PHYSICAL_ADDRESS` (marketing sends stay

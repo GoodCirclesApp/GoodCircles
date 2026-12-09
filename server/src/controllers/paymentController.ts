@@ -10,6 +10,8 @@ import { ReferralService } from '../services/referralService';
 import { sendMerchantOrderEmail, sendCustomerReceiptEmail } from '../services/emailService';
 import { completeFundFromWebhook } from './walletController';
 import { cardPriceFromCashPrice, cardCostUplift } from '../lib/cardPricing';
+import { payoutTransaction } from '../services/transferService';
+import { FeatureFlagService } from '../services/featureFlagService';
 
 
 
@@ -339,6 +341,50 @@ export const handleWebhook = async (req: Request, res: Response) => {
 
       // 3. Handle Referral Bonuses
       await ReferralService.checkReferralBonuses(transaction.merchantId);
+
+      // 3b. Pay the merchant and the nonprofit (Connect transfers).
+      //
+      // Flag-gated and OFF by default: the charge already succeeded and the
+      // ledger is correct without this, so enabling it is a deliberate act
+      // once Connect onboarding is live and both payees are payable.
+      //
+      // Deliberately does NOT fail the webhook. The payment is good and the
+      // promotion to COMPLETED has already happened; making Stripe retry the
+      // whole event because a transfer failed would re-run everything above
+      // for no benefit. A failed or partial payout is recorded on the row and
+      // alerted on, and transferService.payoutPending() re-attempts only the
+      // legs that have no transfer id -- so nothing is lost and nothing is
+      // ever paid twice.
+      if (FeatureFlagService.isEnabled('enable_connect_payouts')) {
+        try {
+          const payout = await payoutTransaction(transaction.id);
+          logger.info('[Payment] payout attempted after settlement', {
+            requestId: (req as any).id,
+            eventId: event.id,
+            transactionId: transaction.id,
+            payoutStatus: payout.status,
+            merchantTransferId: payout.merchantTransferId,
+            nonprofitTransferId: payout.nonprofitTransferId,
+          });
+        } catch (payoutErr: any) {
+          // payoutTransaction throws only on PARTIAL, which it has already
+          // recorded and alerted. Swallow it here so the webhook still acks.
+          logger.error('[Payment] payout needs attention after settlement', {
+            requestId: (req as any).id,
+            eventId: event.id,
+            transactionId: transaction.id,
+            detail: payoutErr?.message ?? String(payoutErr),
+            critical: payoutErr?.critical,
+          });
+        }
+      } else {
+        logger.info('[Payment] Connect payouts disabled; funds held on the platform account', {
+          requestId: (req as any).id,
+          transactionId: transaction.id,
+          merchantNet: String(transaction.merchantNet),
+          nonprofitShare: String(transaction.nonprofitShare),
+        });
+      }
 
       // 4. Send email notifications
       try {

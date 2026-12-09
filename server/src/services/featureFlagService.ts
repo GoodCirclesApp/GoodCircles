@@ -22,6 +22,11 @@ export interface FeatureFlags {
   enable_benefits_enrollment: boolean;
   enable_supply_chain_matching: boolean;
   enable_credit_transfers: boolean;
+  /// Connect payouts: create the merchant and nonprofit transfers after a
+  /// settled card sale. OFF until Connect onboarding is live and both payees
+  /// are verified payable -- with it off the charge still succeeds and the
+  /// ledger is still correct, the funds simply rest on the platform account.
+  enable_connect_payouts: boolean;
 }
 
 const DEFAULT_FLAGS: FeatureFlags = {
@@ -31,6 +36,9 @@ const DEFAULT_FLAGS: FeatureFlags = {
   // phase. (A persisted feature_flags row overrides this default — toggle it OFF
   // in Admin → Feature Flags for existing environments.)
   enable_internal_banking: false,
+  // Off by default. Turning this on starts moving real money to third
+  // parties, so it must be a deliberate act, never a default.
+  enable_connect_payouts: false,
   enable_stripe_payments: true,
   enable_service_bookings: true,
   enable_nonprofit_election: true,
