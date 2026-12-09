@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
-import { getStripe, createCheckoutSession } from '../services/stripeService';
+import { getStripe, createCheckoutSession, assertAccountReady } from '../services/stripeService';
 import { calculateDistribution } from '../services/transactionService';
 import { neighborPaysFromTransaction } from '../lib/splitRates';
 import { logger } from '../utils/logger';
@@ -72,6 +72,15 @@ export const createCheckout = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ error: 'Merchant is not yet onboarded for payments' });
     }
 
+    // A stripeAccountId exists from the moment onboarding STARTS, so the two
+    // checks above only prove someone opened the Stripe form. Verify with
+    // Stripe that both accounts can actually receive and pay out before taking
+    // the customer's money -- and before writing a PENDING ledger row, so a
+    // refused checkout leaves nothing behind. Throws; the catch below maps
+    // err.statusCode to the response.
+    await assertAccountReady(merchant.stripeAccountId, 'merchant');
+    await assertAccountReady(nonprofit.stripeAccountId, 'nonprofit');
+
     const distribution = calculateDistribution(
       totalGross,
       itemDetails.reduce((acc, item) => acc + (Number(item.ps.cogs) * item.quantity), 0),
@@ -136,8 +145,19 @@ export const createCheckout = async (req: AuthRequest, res: Response) => {
       requestId: (req as any).id,
       userId: req.user?.id,
       detail: err?.stack ?? String(err?.message ?? err),
+      // Present when a Connect account failed the readiness check. These say
+      // WHICH payee is not set up and what Stripe is still waiting on, which
+      // is the difference between a usable alert and a bare 400.
+      stripeReadinessRole: err?.stripeReadinessRole,
+      stripeReadinessAccountId: err?.stripeReadinessAccountId,
+      stripeReadinessReason: err?.stripeReadinessReason,
+      stripeReadinessCurrentlyDue: err?.stripeReadinessCurrentlyDue,
     });
-    res.status(500).json({ error: err.message });
+    // Honour a deliberate status (400 unready payee, 503 Stripe unreachable).
+    // Everything unexpected stays a 500. The customer-facing message on a
+    // thrown readiness error is written for them; never leak currently_due,
+    // which can name a payee's personal verification documents.
+    res.status(err?.statusCode ?? 500).json({ error: err.message });
   }
 };
 

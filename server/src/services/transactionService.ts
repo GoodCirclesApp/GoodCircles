@@ -4,7 +4,7 @@ import { GC_DISCOUNT_RATE, NONPROFIT_RATE, PLATFORM_RATE, roundCents } from '../
 import { WalletService } from './walletService';
 import { CreditService } from './creditService';
 import { ReferralService } from './referralService';
-import { createCheckoutSession } from './stripeService';
+import { createCheckoutSession, assertAccountReady } from './stripeService';
 import { DonationReceiptService } from './donationReceiptService';
 import { DonorMilestoneService } from './donorMilestoneService';
 import { CrmWebhookService } from './crmWebhookService';
@@ -286,6 +286,13 @@ export class TransactionService {
           if (!nonprofit.stripeAccountId) {
             throw new Error('Nonprofit is not yet onboarded for Stripe payments');
           }
+
+          // An id only proves onboarding was STARTED. Confirm with Stripe that
+          // both payees can receive and pay out, or the charge succeeds and the
+          // transfer to them later fails, stranding funds on the platform
+          // balance against a ledger row that says they were paid.
+          await assertAccountReady(product.merchant.stripeAccountId, 'merchant');
+          await assertAccountReady(nonprofit.stripeAccountId, 'nonprofit');
 
           const session = await createCheckoutSession({
             amount: Math.round(neighborPays.toNumber() * 100), // Stripe expects cents

@@ -4,6 +4,8 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import { prisma } from '../lib/prisma';
 import { z } from 'zod';
 import { DonationReceiptService } from '../services/donationReceiptService';
+import { getAccountReadiness } from '../services/stripeService';
+import { logger } from '../utils/logger';
 
 
 
@@ -440,9 +442,53 @@ export const getStripeStatus = async (req: AuthRequest, res: Response) => {
       where: { userId: req.user.id }
     });
 
+    // `isConnected` used to be a bare null-check on the account id. An id is
+    // minted the instant onboarding STARTS, so a nonprofit that opened the
+    // Stripe form and walked away saw "connected" while every checkout naming
+    // them was being refused -- with nothing on this page to explain why. Ask
+    // Stripe for the real state and say what is still outstanding.
+    //
+    // This is the nonprofit's own account, so `currentlyDue` is theirs to see.
+    // Do not copy this field onto any shopper-facing or cross-tenant response.
+    if (!nonprofit?.stripeAccountId) {
+      return res.json({
+        isConnected: false,
+        isReady: false,
+        accountId: null,
+        reason: 'Payment setup has not been started yet.',
+        currentlyDue: [],
+      });
+    }
+
+    let readiness;
+    try {
+      readiness = await getAccountReadiness(nonprofit.stripeAccountId);
+    } catch (err: any) {
+      // Stripe unreachable: report it as unknown rather than asserting either
+      // state, so this page never claims "all set" on a failed lookup.
+      logger.error('[Nonprofit] Stripe readiness lookup failed', {
+        requestId: (req as any).id,
+        nonprofitId: nonprofit.id,
+        detail: err?.message ?? String(err),
+      });
+      return res.json({
+        isConnected: true,
+        isReady: null,
+        accountId: nonprofit.stripeAccountId,
+        reason: 'Could not reach Stripe to check your payment setup. Please refresh shortly.',
+        currentlyDue: [],
+      });
+    }
+
     res.json({
-      isConnected: !!nonprofit?.stripeAccountId,
-      accountId: nonprofit?.stripeAccountId
+      isConnected: true,
+      isReady: readiness.ready,
+      accountId: nonprofit.stripeAccountId,
+      detailsSubmitted: readiness.detailsSubmitted,
+      payoutsEnabled: readiness.payoutsEnabled,
+      transfersCapability: readiness.transfersCapability,
+      reason: readiness.reason,
+      currentlyDue: readiness.currentlyDue,
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
