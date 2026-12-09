@@ -1,5 +1,6 @@
 import { Decimal } from '@prisma/client/runtime/library';
 import { calculateDistribution } from './transactionService';
+import { cardPriceFromCashPrice, cardCostUplift } from '../lib/cardPricing';
 
 export interface CartItem {
   id: string;
@@ -44,18 +45,27 @@ export class PricingService {
       appliedCreditsTotal = appliedCreditsTotal.add(dist.appliedCredits);
     });
 
-    // Processing Fees
-    let processingFeeTotal = new Decimal(0);
-    if (paymentMethod === 'CARD') {
-      // Stripe fee: 2.9% + $0.30
-      processingFeeTotal = neighborPaysTotal.mul(new Decimal(0.029)).add(new Decimal(0.30));
-    }
+    // ── Dual pricing ────────────────────────────────────────────────────────
+    // neighborPaysTotal is the CASH price, and the entire merchant / nonprofit
+    // / platform split is computed on it. The card price is higher by exactly
+    // enough to cover what the processor takes, so paying by card costs the
+    // merchant, the nonprofit and the platform nothing.
+    //
+    // Two corrections here. The old figure was `total * 2.9% + $0.30`, which
+    // under-collects because the processor also takes its cut of the uplift --
+    // see lib/cardPricing.ts. And it was computed per cart total, which is
+    // right: the 30c is per CHARGE, so it must never be applied per line item.
+    //
+    // The uplift is pass-through, not revenue. It is never split and must stay
+    // out of every revenue figure and nonprofit obligation.
+    const cardPriceTotal = cardPriceFromCashPrice(neighborPaysTotal);
+    const upliftIfCardUsed = cardCostUplift(neighborPaysTotal);
 
-    const consumerTotal = neighborPaysTotal.add(processingFeeTotal);
+    const processingFeeTotal = paymentMethod === 'CARD' ? upliftIfCardUsed : new Decimal(0);
+    const consumerTotal = paymentMethod === 'CARD' ? cardPriceTotal : neighborPaysTotal;
 
-    // Calculate Savings vs Card
-    const cardProcessingFeeIfUsed = neighborPaysTotal.mul(new Decimal(0.029)).add(new Decimal(0.30));
-    const savingsVsCard = paymentMethod === 'INTERNAL' ? cardProcessingFeeIfUsed : new Decimal(0);
+    // Paying cash/QR avoids the uplift entirely -- this is the saving to show.
+    const savingsVsCard = paymentMethod === 'INTERNAL' ? upliftIfCardUsed : new Decimal(0);
 
     return {
       items,
@@ -65,6 +75,11 @@ export class PricingService {
       platform_fee_total: platformFeeTotal,
       processing_fee_total: processingFeeTotal,
       consumer_total: consumerTotal,
+      // Both posted prices, so the UI can show them side by side rather than
+      // itemizing a fee (dual pricing, not a surcharge -- see lib/cardPricing.ts).
+      cash_price_total: neighborPaysTotal,
+      card_price_total: cardPriceTotal,
+      card_cost_uplift: upliftIfCardUsed,
       merchant_net_total: merchantNetTotal,
       savings_vs_card: savingsVsCard,
       applied_credits_total: appliedCreditsTotal,
