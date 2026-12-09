@@ -17,6 +17,9 @@ router.post('/initiatives', authenticateToken, nonprofitController.createInitiat
 router.put('/profile', authenticateToken, nonprofitController.updateProfile);
 router.get('/payouts', authenticateToken, nonprofitController.getPayouts);
 router.get('/stripe-status', authenticateToken, nonprofitController.getStripeStatus);
+// Creates/resumes Connect onboarding. Without this a nonprofit can never
+// become payable, and no checkout can complete.
+router.post('/stripe-setup', authenticateToken, nonprofitController.setupStripe);
 
 // Donation receipts & tax summaries
 router.get('/receipts', authenticateToken, nonprofitController.getAnnualReceipts);

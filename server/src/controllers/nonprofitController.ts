@@ -4,7 +4,7 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import { prisma } from '../lib/prisma';
 import { z } from 'zod';
 import { DonationReceiptService } from '../services/donationReceiptService';
-import { getAccountReadiness } from '../services/stripeService';
+import { getAccountReadiness, createConnectAccount, createAccountLink } from '../services/stripeService';
 import { logger } from '../utils/logger';
 
 
@@ -492,5 +492,69 @@ export const getStripeStatus = async (req: AuthRequest, res: Response) => {
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+};
+
+
+/**
+ * Start (or resume) Stripe Connect onboarding for a nonprofit.
+ *
+ * This did not exist. Nonprofits had `GET /stripe-status`, which reports
+ * whether an account is ready, but nothing that could ever CREATE one --
+ * while merchants had `setupStripe`. Since both `paymentController.createCheckout`
+ * and `transactionService` refuse a sale without `nonprofit.stripeAccountId`,
+ * and the readiness gate additionally requires that account to be payable, a
+ * nonprofit could never become payable and therefore no checkout could ever
+ * complete. A missing endpoint, not a missing credential.
+ *
+ * Idempotent: an account is created only once and the id is persisted
+ * immediately. Re-calling returns a fresh onboarding link for the SAME
+ * account, which is what a nonprofit needs when they abandon the Stripe form
+ * and come back, or when Stripe asks for more documents later.
+ */
+export const setupStripe = async (req: AuthRequest, res: Response) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+  if (req.user.role !== 'NONPROFIT') {
+    return res.status(403).json({ error: 'Only a nonprofit account can set up nonprofit payouts.' });
+  }
+
+  try {
+    let nonprofit = await prisma.nonprofit.findUnique({ where: { userId: req.user.id } });
+    if (!nonprofit) {
+      return res.status(404).json({ error: 'Nonprofit profile not found.' });
+    }
+
+    if (!nonprofit.stripeAccountId) {
+      // Created with type 'nonprofit' so the account's metadata distinguishes
+      // it from a merchant in the Stripe dashboard and in reconciliation.
+      const account = await createConnectAccount(req.user.email, 'nonprofit');
+      // Persisted before the link is generated: if link creation fails we must
+      // not orphan a Stripe account and create a second one on the next call.
+      nonprofit = await prisma.nonprofit.update({
+        where: { id: nonprofit.id },
+        data: { stripeAccountId: account.id },
+      });
+      logger.info('[Nonprofit] created Stripe Connect account', {
+        requestId: (req as any).id,
+        nonprofitId: nonprofit.id,
+        stripeAccountId: account.id,
+      });
+    }
+
+    const base = process.env.APP_URL ?? '';
+    const accountLink = await createAccountLink(
+      nonprofit.stripeAccountId!,
+      `${base}/nonprofit/dashboard?stripe=success`,
+      `${base}/nonprofit/dashboard?stripe=refresh`
+    );
+
+    res.json({ url: accountLink.url, accountId: nonprofit.stripeAccountId });
+  } catch (err: any) {
+    logger.error('[Nonprofit] Stripe onboarding failed', {
+      requestId: (req as any).id,
+      userId: req.user?.id,
+      detail: err?.stack ?? String(err?.message ?? err),
+    });
+    res.status(err?.statusCode ?? 500).json({ error: err.message });
   }
 };
