@@ -94,11 +94,122 @@ describe('auditEnvAtBoot', () => {
 
   it('returns nothing to report once everything is set', () => {
     process.env.NODE_ENV = 'production';
-    for (const k of [
-      'DATABASE_URL', 'JWT_SECRET', 'JWT_REFRESH_SECRET', 'STRIPE_SECRET_KEY',
-      'STRIPE_WEBHOOK_SECRET', 'APP_URL', 'ALLOWED_ORIGINS', 'RESEND_API_KEY',
-      'CRITICAL_ALERT_TO', 'SENTRY_DSN', 'EMAIL_PHYSICAL_ADDRESS', 'FIELD_ENCRYPTION_KEY',
-    ]) process.env[k] = 'set';
+    // Realistic values: the audit now judges usability, so a 3-character
+    // stand-in like 'set' is correctly rejected as a non-secret.
+    Object.assign(process.env, {
+      DATABASE_URL: 'postgresql://user:pass@host:5432/db',
+      JWT_SECRET: 'a-sufficiently-long-jwt-secret-value',
+      JWT_REFRESH_SECRET: 'another-sufficiently-long-secret-value',
+      STRIPE_SECRET_KEY: 'sk_live_51Abcdefghijklmnop',
+      STRIPE_WEBHOOK_SECRET: 'whsec_abcdefghijklmnop',
+      APP_URL: 'https://app.example.org',
+      ALLOWED_ORIGINS: 'https://app.example.org',
+      RESEND_API_KEY: 're_abcdefghijklmnop',
+      CRITICAL_ALERT_TO: 'alerts@example.org',
+      SENTRY_DSN: 'https://abc@o1.ingest.sentry.io/1',
+      EMAIL_PHYSICAL_ADDRESS: '1 Example Street, Meridian, MS',
+      FIELD_ENCRYPTION_KEY: 'c3VwZXJzZWNyZXQzMmJ5dGVrZXlmb3J0ZXN0aW5nIQ==',
+    });
     expect(auditEnvAtBoot()).toEqual([]);
+  });
+});
+
+describe('presence is not usability', () => {
+  /**
+   * The failure this closes: production had placeholder Stripe keys, and the
+   * audit reported zero criticals -- the most reassuring-and-wrong thing it
+   * could say about a payment path that could not work.
+   */
+  it('flags a placeholder Stripe secret key even though it IS set', () => {
+    process.env.STRIPE_SECRET_KEY = 'placeholder';
+    const f = auditEnv().find((x) => x.name === 'STRIPE_SECRET_KEY');
+    expect(f).toBeDefined();
+    expect(f!.severity).toBe('critical');
+    expect(f!.unusable).toMatch(/placeholder/);
+  });
+
+  it('flags a Stripe key with the wrong shape', () => {
+    process.env.STRIPE_SECRET_KEY = 'abcdef123456789';
+    const f = auditEnv().find((x) => x.name === 'STRIPE_SECRET_KEY');
+    expect(f!.unusable).toMatch(/does not look like a Stripe secret key/);
+  });
+
+  it('flags a webhook secret that is not a whsec_', () => {
+    process.env.STRIPE_WEBHOOK_SECRET = 'sk_live_wrongthing';
+    const f = auditEnv().find((x) => x.name === 'STRIPE_WEBHOOK_SECRET');
+    expect(f!.unusable).toMatch(/whsec_/);
+  });
+
+  it('accepts real-shaped live and test keys', () => {
+    process.env.STRIPE_SECRET_KEY = 'sk_live_51Abcdefghijklmnop';
+    expect(auditEnv().some((x) => x.name === 'STRIPE_SECRET_KEY')).toBe(false);
+    process.env.STRIPE_SECRET_KEY = 'sk_test_51Abcdefghijklmnop';
+    expect(auditEnv().some((x) => x.name === 'STRIPE_SECRET_KEY')).toBe(false);
+  });
+
+  it('accepts a restricted key, which is legitimate here', () => {
+    process.env.STRIPE_SECRET_KEY = 'rk_live_51Abcdefghijklmnop';
+    expect(auditEnv().some((x) => x.name === 'STRIPE_SECRET_KEY')).toBe(false);
+  });
+
+  it('accepts a real whsec_ and a real Resend key', () => {
+    process.env.STRIPE_WEBHOOK_SECRET = 'whsec_abcdefghijklmnop';
+    process.env.RESEND_API_KEY = 're_abcdefghijklmnop';
+    const names = auditEnv().map((f) => f.name);
+    expect(names).not.toContain('STRIPE_WEBHOOK_SECRET');
+    expect(names).not.toContain('RESEND_API_KEY');
+  });
+
+  it('treats a suspiciously short secret as unusable', () => {
+    process.env.JWT_SECRET = 'abc';
+    const f = auditEnv().find((x) => x.name === 'JWT_SECRET');
+    expect(f!.unusable).toBeTruthy();
+  });
+
+  it('does not second-guess a variable it has no documented shape for', () => {
+    // DATABASE_URL has no prefix rule here; a plausible value must pass.
+    process.env.DATABASE_URL = 'postgresql://user:pass@host:5432/db';
+    expect(auditEnv().some((x) => x.name === 'DATABASE_URL')).toBe(false);
+  });
+
+  it('reports unusable without a nearMiss, since the fix is to replace it', () => {
+    process.env.STRIPE_WEBHOOK_SECRET = 'changeme';
+    const f = auditEnv().find((x) => x.name === 'STRIPE_WEBHOOK_SECRET');
+    expect(f!.nearMiss).toBeNull();
+    expect(f!.unusable).toBeTruthy();
+  });
+});
+
+describe('placeholder matching does not cry wolf', () => {
+  /**
+   * A false "unusable" on a working key is worse than silence: it trains the
+   * operator to ignore this audit entirely. These pin the values that must
+   * NOT be flagged.
+   */
+  it('accepts a real hostname that merely contains the word example', () => {
+    process.env.APP_URL = 'https://app.example.org';
+    expect(auditEnv().some((f) => f.name === 'APP_URL')).toBe(false);
+  });
+
+  it('accepts a Sentry DSN containing ingest hostnames', () => {
+    process.env.SENTRY_DSN = 'https://abc123@o4507.ingest.us.sentry.io/4507';
+    expect(auditEnv().some((f) => f.name === 'SENTRY_DSN')).toBe(false);
+  });
+
+  it('accepts a postal address, which is prose and not a secret', () => {
+    process.env.EMAIL_PHYSICAL_ADDRESS = '1 Example Street, Meridian, MS 39301';
+    expect(auditEnv().some((f) => f.name === 'EMAIL_PHYSICAL_ADDRESS')).toBe(false);
+  });
+
+  it('still catches the bare word example as a whole value', () => {
+    process.env.CRITICAL_ALERT_TO = 'example';
+    const f = auditEnv().find((x) => x.name === 'CRITICAL_ALERT_TO');
+    expect(f!.unusable).toBeTruthy();
+  });
+
+  it('still catches an embedded placeholder marker', () => {
+    process.env.STRIPE_SECRET_KEY = 'sk_live_CHANGEME_before_launch';
+    const f = auditEnv().find((x) => x.name === 'STRIPE_SECRET_KEY');
+    expect(f!.unusable).toMatch(/placeholder/);
   });
 });

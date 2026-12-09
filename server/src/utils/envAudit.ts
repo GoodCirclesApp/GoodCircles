@@ -59,12 +59,85 @@ function findNearMiss(name: string): string | null {
   return null;
 }
 
+/**
+ * Expected shape of a secret, where the issuer defines one.
+ *
+ * Presence is not usability. This audit originally only asked whether a
+ * variable was set, so it reported "zero criticals" on a production host whose
+ * Stripe keys were placeholders -- the single most reassuring-and-wrong thing
+ * it could have said. A value that cannot possibly work should be as loud as a
+ * missing one.
+ */
+const SHAPES: Record<string, { prefixes: string[]; what: string }> = {
+  STRIPE_SECRET_KEY: {
+    // rk_ covers restricted keys, which are legitimate here.
+    prefixes: ['sk_live_', 'sk_test_', 'rk_live_', 'rk_test_'],
+    what: 'a Stripe secret key',
+  },
+  STRIPE_WEBHOOK_SECRET: { prefixes: ['whsec_'], what: 'a Stripe webhook signing secret' },
+  RESEND_API_KEY: { prefixes: ['re_'], what: 'a Resend API key' },
+};
+
+/**
+ * Substrings that can only be a value nobody replaced. Kept deliberately
+ * narrow: a FALSE "unusable" warning about a working key is worse than
+ * silence, because it trains the operator to ignore this audit. Generic words
+ * like "example" and "none" are excluded here -- "https://app.example.org" is
+ * a perfectly real hostname -- and handled by exact match below instead.
+ */
+const PLACEHOLDER_SUBSTRINGS = [
+  'placeholder', 'changeme', 'change_me', 'your_key', 'yourkey',
+  'your-key', 'todo', 'dummy', 'replace_me', 'replaceme', 'notset',
+];
+
+/** Values that are placeholders when they are the WHOLE value, not a part. */
+const PLACEHOLDER_EXACT = [
+  'example', 'none', 'null', 'nil', 'xxx', 'xxxx', 'test', 'test_key',
+  'set', 'unset', 'string', 'value', 'secret', 'key', 'tbd', 'todo', 'n/a',
+];
+
+function looksLikePlaceholder(value: string): boolean {
+  const v = value.trim().toLowerCase();
+  if (PLACEHOLDER_EXACT.includes(v)) return true;
+  if (PLACEHOLDER_SUBSTRINGS.some((h) => v.includes(h))) return true;
+  // A secret of only a few characters is not a secret.
+  if (v.length < 8) return true;
+  return false;
+}
+
+/**
+ * Judge a value that IS set. Returns a complaint, or null when it looks usable.
+ * Deliberately conservative: it only reports what the issuer's own documented
+ * prefix makes unambiguous, so it can never block a legitimate key it has
+ * simply never seen.
+ */
+function shapeComplaint(name: string, value: string): string | null {
+  // Placeholder first: when the value is literally "placeholder" or
+  // "changeme", saying so is far more actionable than complaining that it
+  // lacks a sk_live_ prefix. Both are true; only one tells the operator what
+  // they actually did.
+  if (looksLikePlaceholder(value)) {
+    return 'is set to what looks like a placeholder rather than a real value';
+  }
+  const shape = SHAPES[name];
+  if (shape && !shape.prefixes.some((pre) => value.startsWith(pre))) {
+    return `is set but does not look like ${shape.what} (expected it to start with ${shape.prefixes.join(' or ')})`;
+  }
+  return null;
+}
+
 export type EnvAuditFinding = {
   name: string;
   severity: 'critical' | 'recommended';
   why: string;
   /** Set when a differently-capitalized key exists: almost always the real cause. */
   nearMiss: string | null;
+  /**
+   * Set when the variable IS present but its value cannot work -- a
+   * placeholder, or the wrong shape for the issuer. Distinguished from a
+   * missing value because the fix is different: replace it, not add it.
+   */
+  unusable?: string;
 };
 
 /** Pure, testable core. Returns what is wrong without logging or exiting. */
@@ -73,8 +146,16 @@ export function auditEnv(): EnvAuditFinding[] {
   const check = (list: typeof CRITICAL, severity: 'critical' | 'recommended') => {
     for (const { name, why } of list) {
       const value = process.env[name];
-      if (value !== undefined && value.trim() !== '') continue;
-      findings.push({ name, severity, why, nearMiss: findNearMiss(name) });
+      if (value === undefined || value.trim() === '') {
+        findings.push({ name, severity, why, nearMiss: findNearMiss(name) });
+        continue;
+      }
+      // Present, but is it real? A placeholder satisfies a presence check and
+      // fails every actual call.
+      const complaint = shapeComplaint(name, value.trim());
+      if (complaint) {
+        findings.push({ name, severity, why, nearMiss: null, unusable: complaint });
+      }
     }
   };
   check(CRITICAL, 'critical');
@@ -96,7 +177,9 @@ export function auditEnvAtBoot(): EnvAuditFinding[] {
   }
 
   for (const f of findings) {
-    const line = f.nearMiss
+    const line = f.unusable
+      ? `[envAudit] ${f.name} ${f.unusable}. Consequence: ${f.why}.`
+      : f.nearMiss
       ? `[envAudit] ${f.name} is NOT SET, but "${f.nearMiss}" is. Environment variable names are case-sensitive — rename it to exactly ${f.name}. Consequence: ${f.why}.`
       : `[envAudit] ${f.name} is not set. Consequence: ${f.why}.`;
     if (f.severity === 'critical') logger.error(line, { variable: f.name, nearMiss: f.nearMiss });
@@ -106,7 +189,7 @@ export function auditEnvAtBoot(): EnvAuditFinding[] {
   const criticals = findings.filter((f) => f.severity === 'critical');
   if (criticals.length > 0) {
     logger.error(
-      `[envAudit] ${criticals.length} CRITICAL environment variable(s) missing in production: ${criticals
+      `[envAudit] ${criticals.length} CRITICAL environment variable(s) missing or unusable in production: ${criticals
         .map((f) => f.name)
         .join(', ')}. The server is starting anyway, but these paths will fail.`,
       { criticals: criticals.map((f) => f.name) }
