@@ -164,6 +164,12 @@ export const handleWebhook = async (req: Request, res: Response) => {
     return res.json({ received: true });
   }
 
+  // From here on, a throw means the event is NOT marked processed, so Stripe
+  // retries it. That is the right behaviour, but it is also silent: if the
+  // handler fails every time, transactions stay PENDING, nobody is credited,
+  // and the platform's figures quietly fall behind reality. Mark it critical so
+  // the central error handler pushes an alert rather than only filing it.
+  try {
   // Wallet top-up: card charged, credit wallet now
   if (event.type === 'payment_intent.succeeded') {
     const pi = event.data.object as any;
@@ -303,6 +309,16 @@ export const handleWebhook = async (req: Request, res: Response) => {
         console.error('[Payment] Email notification error:', emailErr);
       }
     }
+  }
+
+  } catch (err: any) {
+    err.critical = 'WEBHOOK_FAILURE';
+    err.criticalDetail = {
+      eventId: event.id,
+      eventType: event.type,
+      transactionId: (event.data.object as any)?.metadata?.transactionId ?? '(none)',
+    };
+    throw err;
   }
 
   // Mark processed LAST — a thrown error above leaves the event unmarked so Stripe retries.

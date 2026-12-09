@@ -45,6 +45,7 @@ import electionRoutes from './server/src/routes/electionRoutes';
 import { runElectionWeeklyDigest } from './server/src/controllers/electionController';
 import { ensureMeridianSeeds } from './server/src/services/seedImportService';
 import { runDataRetention } from './server/src/services/dataRetentionService';
+import { fireCriticalAlert, CriticalKind } from './server/src/services/criticalAlertService';
 import inboundEmailRoutes from './server/src/routes/inboundEmailRoutes';
 
 import { ReferralService } from './server/src/services/referralService';
@@ -297,6 +298,19 @@ async function startServer() {
         userId: req.user?.id,
         userRole: req.user?.role,
       });
+
+      // ErrorLog is PULL -- nobody sees it unless they open the Admin Portal.
+      // For the handful of conditions the application marks critical, push as
+      // well. Narrow on purpose: alerting on every 500 trains you to ignore it.
+      if (err && err.critical) {
+        fireCriticalAlert({
+          kind: err.critical as CriticalKind,
+          message: (err && err.message) || 'Critical condition',
+          detail: err.criticalDetail,
+          requestId: req.id,
+          source: `${req.method} ${req.originalUrl}`,
+        });
+      }
     }
 
     // Client errors (4xx) carry a safe, intentional message (e.g. the 403 from

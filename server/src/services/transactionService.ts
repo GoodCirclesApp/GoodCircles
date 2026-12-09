@@ -111,10 +111,15 @@ export const calculateDistribution = (
     // Loud, structured, and traceable. The throw reaches the central error handler,
     // which records it to ErrorLog (Admin Portal -> Error Monitor) with the request id.
     logger.error('[splitRates] CONSERVATION VIOLATION - transaction refused', detail);
-    throw new Error(
+    const violation: any = new Error(
       'Transaction refused: the computed split does not sum to the amount owed. ' +
       'This has been logged for investigation. No funds were moved.'
     );
+    // Picked up by the central error handler, which pushes an alert. The pure
+    // calculation stays pure -- it flags, it does not send.
+    violation.critical = 'CONSERVATION_VIOLATION';
+    violation.criticalDetail = detail;
+    throw violation;
   }
 
   return {
