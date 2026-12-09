@@ -1,0 +1,90 @@
+{
+  "source": "Good_Circles_Tax_Treatment_Matrix.xlsx",
+  "sheet": "MS Rate Table (owned)",
+  "extractedAt": "2026-05-24",
+  "note": "Mississippi rate table. Effective dates approximate; verify with SALT advisor.",
+  "count": 9,
+  "rates": [
+    {
+      "rateKey": "MS_RETAIL_7",
+      "jurisdiction": "MS",
+      "itemOrRegime": "Retail goods (tangible personal property)",
+      "rate": "7%",
+      "authority": "Miss. Code Ann. §27-65-17",
+      "notes": "Uniform statewide — MS has no general local-option sales tax.",
+      "effectiveDate": "2020-01-01"
+    },
+    {
+      "rateKey": "MS_GROCERY_5",
+      "jurisdiction": "MS",
+      "itemOrRegime": "Groceries — SNAP-eligible",
+      "rate": "5%",
+      "authority": "HB1 (2025); MS DOR",
+      "notes": "Eff. 7/1/2025; non-SNAP food taxed at 7%.",
+      "effectiveDate": "2020-01-01"
+    },
+    {
+      "rateKey": "MS_RETAIL_PLUS_LOCAL",
+      "jurisdiction": "MS",
+      "itemOrRegime": "Prepared food / restaurants",
+      "rate": "7% (+ local)",
+      "authority": "§27-65-17; municipal levies",
+      "notes": "Some cities add 1–3% tourism/prepared-food tax.",
+      "effectiveDate": "2020-01-01"
+    },
+    {
+      "rateKey": "MS_ENUMERATED_7",
+      "jurisdiction": "MS",
+      "itemOrRegime": "Enumerated services (TPP repair, laundry, storage, alarm, etc.)",
+      "rate": "7%",
+      "authority": "§27-65-23",
+      "notes": null,
+      "effectiveDate": "2020-01-01"
+    },
+    {
+      "rateKey": "MS_CONTRACTORS_3_5",
+      "jurisdiction": "MS",
+      "itemOrRegime": "Contractor's tax — non-residential real property",
+      "rate": "3.5%",
+      "authority": "§27-65-21",
+      "notes": "Contract price > $10,000; contractor self-remits; materials taxed to contractor.",
+      "effectiveDate": "2020-01-01"
+    },
+    {
+      "rateKey": "MS_AMUSEMENT_7",
+      "jurisdiction": "MS",
+      "itemOrRegime": "Amusement / admissions",
+      "rate": "7%",
+      "authority": "§27-65-23 (amusements)",
+      "notes": "Confirm exact subsection.",
+      "effectiveDate": "2020-01-01"
+    },
+    {
+      "rateKey": "MS_AMUSEMENT_REDUCED_3",
+      "jurisdiction": "MS",
+      "itemOrRegime": "Amusement — certain publicly-owned venues",
+      "rate": "3%",
+      "authority": "MS DOR",
+      "notes": "Excludes college athletics; confirm.",
+      "effectiveDate": "2020-01-01"
+    },
+    {
+      "rateKey": "MS_EXEMPT",
+      "jurisdiction": "MS",
+      "itemOrRegime": "Professional / personal services",
+      "rate": "Exempt",
+      "authority": "Not enumerated",
+      "notes": "Legal, accounting, medical, architecture, finance, etc.",
+      "effectiveDate": "2020-01-01"
+    },
+    {
+      "rateKey": "MS_MUNICIPAL_VARIES",
+      "jurisdiction": "MS",
+      "itemOrRegime": "Municipal special levies (e.g., Jackson infrastructure)",
+      "rate": "~1% (varies)",
+      "authority": "Local & private legislation",
+      "notes": "Finite list of cities; confirm rate & scope per city.",
+      "effectiveDate": "2020-01-01"
+    }
+  ]
+}

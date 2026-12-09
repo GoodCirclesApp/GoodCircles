@@ -1,0 +1,201 @@
+{
+  "source": "Good_Circles_Tax_Treatment_Matrix.xlsx",
+  "sheet": "Confirmation Register",
+  "extractedAt": "2026-05-24",
+  "note": "Items pending SALT advisor sign-off. Affected categoryCodes must remain on Path D until status flips to CONFIRMED.",
+  "count": 23,
+  "additionalItemsAddedDuringPlanning": "Items #13-#16 added 2026-05-24 during implementation-plan resolution of blocking questions Q10 (platform-credit tax treatment) and the QR cash-flow design. Items #17-#23 added 2026-05-25 during a documentation completeness audit that surfaced SALT-relevant questions mentioned in the plan docs but not yet captured in the canonical Register. Same SALT engagement should resolve all 23 items together.",
+  "items": [
+    {
+      "number": 1,
+      "topic": "Marketplace-facilitator scope by regime",
+      "question": "Does MS require the facilitator (Good Circles) to collect on amusements, lodging, and transportation, or the merchant? Clear for goods; confirm per service regime.",
+      "status": "PENDING_SALT_REVIEW",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 2,
+      "topic": "Prepared food & lodging local taxes",
+      "question": "Which MS municipalities impose tourism/prepared-food/hotel taxes, at what rates, and must the facilitator collect them? Map by destination city.",
+      "status": "PENDING_SALT_REVIEW",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 3,
+      "topic": "Specified digital products & software",
+      "question": "Confirm current MS taxability of digital downloads, streaming, canned software, and especially SaaS.",
+      "status": "PENDING_SALT_REVIEW",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 4,
+      "topic": "Personal-care services",
+      "question": "Confirm hair/nail/spa/massage services are exempt (with products taxable).",
+      "status": "PENDING_SALT_REVIEW",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 5,
+      "topic": "Real-property trades — residential & threshold",
+      "question": "Confirm contractor's-tax treatment for residential jobs and jobs ≤ $10,000, plus materials-tax mechanics, per trade.",
+      "status": "PENDING_SALT_REVIEW",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 6,
+      "topic": "Painting / landscaping / pest control",
+      "question": "Confirm whether each is contractor's tax, taxable service, or exempt.",
+      "status": "PENDING_SALT_REVIEW",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 7,
+      "topic": "Amusement subsection & reduced rate",
+      "question": "Verify exact Miss. Code subsection for amusements and the 3% reduced-rate scope / college-athletics exclusion.",
+      "status": "PENDING_SALT_REVIEW",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 8,
+      "topic": "Car wash / detailing, pet grooming, veterinary",
+      "question": "Confirm taxability of each.",
+      "status": "PENDING_SALT_REVIEW",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 9,
+      "topic": "Fitness / recreation memberships",
+      "question": "Confirm whether memberships are taxable amusements or exempt.",
+      "status": "PENDING_SALT_REVIEW",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 10,
+      "topic": "Tutoring / instructional classes",
+      "question": "Confirm instructional vs recreational treatment.",
+      "status": "PENDING_SALT_REVIEW",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 11,
+      "topic": "Catering & mixed bakery items",
+      "question": "Confirm prepared-food vs grocery treatment and any event/local taxes.",
+      "status": "PENDING_SALT_REVIEW",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 12,
+      "topic": "Sourcing & exemption certificates",
+      "question": "Confirm destination sourcing within MS and how resale / exempt-buyer certificates are handled in the marketplace.",
+      "status": "PENDING_SALT_REVIEW",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 13,
+      "topic": "Platform-credit accrual — no tax event",
+      "question": "In PLATFORM_CREDITS discount mode, the consumer pays 100% of MSRP at the till and accrues 10% as a platform credit in their wallet. Confirm MS DOR treats this credit accrual analogously to a gift card sale, with NO sales-tax event at accrual. The taxable base for the original transaction would be the post-discount amount (90% of MSRP), matching PRICE_REDUCTION mode.",
+      "status": "PENDING_SALT_REVIEW",
+      "addedDuringPlanning": true,
+      "addedDate": "2026-05-24",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 14,
+      "topic": "Platform-credit redemption — payment instrument vs taxable-base reduction",
+      "question": "When platform credits are later redeemed on a future purchase, confirm the credits function as a payment instrument (analogous to gift card redemption) and do NOT reduce the taxable base of the redemption purchase. The full retail price of the goods being purchased is the taxable base; the credit is applied as payment after tax.",
+      "status": "PENDING_SALT_REVIEW",
+      "addedDuringPlanning": true,
+      "addedDate": "2026-05-24",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 15,
+      "topic": "Escheat / unclaimed-property treatment of expired credits",
+      "question": "Confirm MS unclaimed-property law treatment for platform-credit balances that expire or remain unredeemed beyond a stated period. Informs the platform balance sheet (deferred-revenue vs escheatable liability) and the TOS expiration clauses for credit balances.",
+      "status": "PENDING_SALT_REVIEW",
+      "addedDuringPlanning": true,
+      "addedDate": "2026-05-24",
+      "affectedCategoryCodes": []
+    },
+    {
+      "number": 16,
+      "topic": "Marketplace-facilitator status on in-person cash sales (QR flow)",
+      "question": "For sales conducted in person where the consumer presents a Good Circles QR token and pays the merchant in cash (platform never touches the payment), is Good Circles still the 'marketplace facilitator' obligated to collect and remit sales tax, or is the merchant the seller-of-record responsible for tax collection and remittance on those specific sales? The MS MFL statute (Miss. Code Ann. §27-65-9 as amended by HB 379, 2020) requires both listing/advertising AND payment collection to define facilitation; cash sales meet only the first criterion. The answer determines whether sales tax flows through the platform's TAP export (platform remits) or through the merchant's independent MS DOR filing (merchant remits) for cash transactions.",
+      "status": "PENDING_SALT_REVIEW",
+      "addedDuringPlanning": true,
+      "addedDate": "2026-05-24",
+      "affectedCategoryCodes": [],
+      "businessImpact": "Determines the cash-flow architecture for QR transactions. If merchant remits: simpler platform implementation, merchant collects+remits sales tax independently. If platform remits: merchant must deposit collected tax into a platform-managed escrow wallet, adding a wallet-funding step to every cash sale."
+    },
+    {
+      "number": 17,
+      "topic": "IRS Pub 1771 acknowledgment validity when underlying sale is refunded but donation is non-refundable",
+      "question": "System policy makes the 10% nonprofit donation non-refundable to the consumer (anti-abuse measure). When an underlying sale is refunded — partially or fully — the merchant's original IRS Pub 1771 charitable-contribution acknowledgment was issued for the full donation amount. Does the merchant's federal charitable-contribution deduction remain valid for that donation given the underlying sale was reversed? Confirm whether: (a) the acknowledgment remains valid as written because the donation funds actually transferred and stayed with the nonprofit, (b) the acknowledgment must be reissued or annotated, or (c) the merchant must take an offsetting adjustment in the same tax year. Federal IRS question; SALT advisor with charitable-giving expertise should weigh in or refer.",
+      "status": "PENDING_SALT_REVIEW",
+      "addedDuringPlanning": true,
+      "addedDate": "2026-05-25",
+      "affectedCategoryCodes": [],
+      "businessImpact": "Determines the documentation flow for refunded transactions. If acknowledgments stay valid: refund logic stays simple (just reverse the ledger entries, leave acknowledgment alone). If acknowledgments require adjustment: receipt service needs a refund-aware reissue path."
+    },
+    {
+      "number": 18,
+      "topic": "Donation acknowledgment allocation in multi-merchant orders",
+      "question": "When a single consumer order touches multiple merchants under one elected nonprofit (per the multi-merchant TransactionGroup design), each merchant donates their share and receives a separate IRS Pub 1771 acknowledgment. The platform's working allocation method is pro-rata by post-discount line value (each merchant's donation = 10% × their share of net profit). Confirm this allocation method is acceptable for Pub 1771 purposes and does not create any aggregate-donation-threshold complications (e.g., the $250 single-contribution rule applied to the per-merchant share vs the total).",
+      "status": "PENDING_SALT_REVIEW",
+      "addedDuringPlanning": true,
+      "addedDate": "2026-05-25",
+      "affectedCategoryCodes": [],
+      "businessImpact": "Determines how donation receipts and per-merchant acknowledgments are generated for multi-merchant carts. Confirms the pro-rata allocation that the receipt service will implement."
+    },
+    {
+      "number": 19,
+      "topic": "MS DOR cash-sale receipt format requirements",
+      "question": "For cash transactions where the merchant collects sales tax in cash from the consumer (pending #16's resolution), confirm MS DOR's specific receipt-format requirements: (a) must sales tax appear as a separately-itemized line on the customer receipt, (b) is the merchant's MS DOR registration/permit number required on the receipt, (c) are there itemization requirements for prepared-food / local-tax breakdowns, (d) any other compliance requirements for in-person cash receipts. The platform-generated consumer receipt must conform.",
+      "status": "PENDING_SALT_REVIEW",
+      "addedDuringPlanning": true,
+      "addedDate": "2026-05-25",
+      "affectedCategoryCodes": [],
+      "businessImpact": "Shapes the consumer receipt template for cash transactions — both the in-app receipt and the confirmation email. Compliance gap here would force a launch-blocking template revision."
+    },
+    {
+      "number": 20,
+      "topic": "Sales-tax refund reconciliation mechanics under MS DOR",
+      "question": "When a merchant refunds a portion of a cash sale and proportionally refunds the sales tax collected, confirm MS DOR-approved methods for reconciling the refunded sales tax against the merchant's filing: credit-against-future-period collections, refund claim, separate line on the next return, or other. Determines the export format and metadata captured in the per-merchant cash-tax tracking, even though the platform itself doesn't remit on cash sales (per #16 pending).",
+      "status": "PENDING_SALT_REVIEW",
+      "addedDuringPlanning": true,
+      "addedDate": "2026-05-25",
+      "affectedCategoryCodes": [],
+      "businessImpact": "Informs the merchant-side tax-export UX. If credit-against-future-period is standard, the export carries net-collected amounts per period. If refund claims are required, the export must flag the refunded portion separately."
+    },
+    {
+      "number": 21,
+      "topic": "Marketplace facilitator clause language validation",
+      "question": "The merchant agreement is being drafted with a marketplace-facilitator clause that asserts (a) Good Circles is the facilitator for online sales and collects/remits sales tax, (b) the merchant is the seller-of-record for in-person cash sales and collects/remits independently (pending #16's resolution), and (c) the 10/10/1 split is computed on net profit pre-tax with sales tax always additive on top. Confirm the clause language correctly asserts the facilitator/non-facilitator distinction under MS MFL (Miss. Code Ann. §27-65-9) and provides defensible safe-harbor protection for the platform. May warrant transactional-attorney review in addition to SALT.",
+      "status": "PENDING_SALT_REVIEW",
+      "addedDuringPlanning": true,
+      "addedDate": "2026-05-25",
+      "affectedCategoryCodes": [],
+      "businessImpact": "The clause is the legal foundation for the entire facilitator architecture. Errors here cascade into platform audit liability. Bring the draft clause to the SALT consult or share it ahead of the call."
+    },
+    {
+      "number": 22,
+      "topic": "Platform liability when contractor fails to self-remit MS contractor's tax (Path B)",
+      "question": "Path B real-property trades (roofing, HVAC, etc.) self-remit their 3.5% contractor's tax to MS DOR per the MS regime — the platform does not collect or remit it. If a Path B merchant fails to self-remit on a job facilitated through Good Circles and MS DOR later audits, what residual platform exposure exists? Confirm: (a) whether MS DOR would consider Good Circles jointly liable as the facilitating marketplace despite the platform never collecting the tax, (b) what disclaimer or attestation language in the merchant agreement provides defense, (c) whether the platform must surface a 'you owe contractor's tax' notice to the merchant as an affirmative defense element. Note this is a question about WHO is liable, distinct from #5 which is about WHEN contractor's tax applies.",
+      "status": "PENDING_SALT_REVIEW",
+      "addedDuringPlanning": true,
+      "addedDate": "2026-05-25",
+      "affectedCategoryCodes": [],
+      "businessImpact": "If platform has residual liability: requires affirmative-defense UX in the Path B job flow (informational notice, merchant acknowledgment of contractor's-tax obligation at quote acceptance). If platform is fully insulated: the existing 'informational note shown to contractor' in the routing spec is sufficient."
+    },
+    {
+      "number": 23,
+      "topic": "Path A milestone tax timing — contract-vs-invoice doctrine",
+      "question": "For multi-month Path A service engagements billed in milestones (e.g., a taxable consulting engagement with monthly invoices, an enumerated-service contract paid in tranches), the working position is that each milestone is its own taxable event with sales tax computed on the milestone amount at the invoice-date rate (per Q2 resolution in the implementation plan). Confirm MS DOR treats serial milestone invoicing under the invoice-by-invoice approach as opposed to taxing the full contract value at acceptance. Affects how mid-contract rate changes are handled (e.g., a future MS rate change mid-engagement) and whether prepaid contracts trigger immediate tax versus invoice-deferred tax.",
+      "status": "PENDING_SALT_REVIEW",
+      "addedDuringPlanning": true,
+      "addedDate": "2026-05-25",
+      "affectedCategoryCodes": [],
+      "businessImpact": "Confirms the tax-calculation timing for the JobMilestone payment flow under Path A. If contract-total-at-acceptance is required: complicates the milestone tax model and creates retroactive recalculation complexity on rate changes. If invoice-by-invoice (recommended): simpler and matches the existing Q2 design."
+    }
+  ]
+}
