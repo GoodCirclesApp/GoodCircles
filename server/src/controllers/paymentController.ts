@@ -4,6 +4,7 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import { getStripe, createCheckoutSession } from '../services/stripeService';
 import { calculateDistribution } from '../services/transactionService';
 import { neighborPaysFromTransaction } from '../lib/splitRates';
+import { logger } from '../utils/logger';
 import { CreditService } from '../services/creditService';
 import { ReferralService } from '../services/referralService';
 import { sendMerchantOrderEmail, sendCustomerReceiptEmail } from '../services/emailService';
@@ -128,6 +129,14 @@ export const createCheckout = async (req: AuthRequest, res: Response) => {
 
     res.json({ url: session.url });
   } catch (err: any) {
+    // This used to swallow the error entirely: a checkout that failed to start
+    // returned a 500 and left no trace anywhere. Log it with the request id so
+    // it lands in ErrorLog and can be traced.
+    logger.error('[Payment] createCheckout failed', {
+      requestId: (req as any).id,
+      userId: req.user?.id,
+      detail: err?.stack ?? String(err?.message ?? err),
+    });
     res.status(500).json({ error: err.message });
   }
 };
@@ -141,7 +150,9 @@ export const handleWebhook = async (req: Request, res: Response) => {
   // unverifiable payment webhook (compliance audit A2). Explicit guard replaces
   // the prior non-null assertion so the intent is unmistakable.
   if (!endpointSecret) {
-    console.error('[Payment] STRIPE_WEBHOOK_SECRET not set — rejecting webhook.');
+    logger.error('[Payment] STRIPE_WEBHOOK_SECRET not set — rejecting webhook', {
+      requestId: (req as any).id,
+    });
     return res.status(503).send('Webhook not configured');
   }
 
@@ -160,7 +171,9 @@ export const handleWebhook = async (req: Request, res: Response) => {
     where: { eventId_source: { eventId: event.id, source: 'payment' } },
   });
   if (alreadyProcessed) {
-    console.log(`[Payment] Webhook event ${event.id} already processed — skipping.`);
+    logger.info('[Payment] webhook event already processed — skipping', {
+      requestId: (req as any).id, eventId: event.id, eventType: event.type,
+    });
     return res.json({ received: true });
   }
 
@@ -188,13 +201,17 @@ export const handleWebhook = async (req: Request, res: Response) => {
         where: { id: bookingId },
         data: { status: 'COMPLETED' }
       });
-      console.log(`Booking ${bookingId} marked as COMPLETED via Stripe payment.`);
+      logger.info('[Payment] booking marked COMPLETED via Stripe', {
+        requestId: (req as any).id, eventId: event.id, bookingId,
+      });
     }
 
     // Update transaction status or trigger payouts
     // In a real app, we'd use Stripe Transfers here to split the funds
     // For this demo, we'll just mark it as completed in our DB
-    console.log(`Payment successful for transaction ${transactionId}`);
+    logger.info('[Payment] checkout session completed', {
+      requestId: (req as any).id, eventId: event.id, transactionId,
+    });
 
     // Handle Credits
     const transaction = await prisma.transaction.findUnique({
@@ -211,9 +228,10 @@ export const handleWebhook = async (req: Request, res: Response) => {
         data: { status: 'COMPLETED', completedAt: new Date() },
       });
       if (promoted.count === 0 && transaction.status !== 'COMPLETED') {
-        console.warn(
-          `[Payment] Transaction ${transaction.id} not promoted — status is ${transaction.status}, expected PENDING.`
-        );
+        logger.warn('[Payment] transaction not promoted to COMPLETED', {
+          requestId: (req as any).id, eventId: event.id,
+          transactionId: transaction.id, status: transaction.status, expected: 'PENDING',
+        });
       }
 
       // Persist Stripe identifiers for refunds + reconciliation (PI id is the refund target).
@@ -306,7 +324,11 @@ export const handleWebhook = async (req: Request, res: Response) => {
           });
         }
       } catch (emailErr) {
-        console.error('[Payment] Email notification error:', emailErr);
+        logger.error('[Payment] receipt/notification email failed', {
+          requestId: (req as any).id, eventId: event.id,
+          transactionId: transaction.id,
+          detail: String((emailErr as any)?.message ?? emailErr),
+        });
       }
     }
   }
@@ -324,7 +346,14 @@ export const handleWebhook = async (req: Request, res: Response) => {
   // Mark processed LAST — a thrown error above leaves the event unmarked so Stripe retries.
   await prisma.processedWebhookEvent.create({
     data: { eventId: event.id, eventType: event.type, source: 'payment' },
-  }).catch((e) => console.error('[Payment] failed to record processed webhook event:', e));
+  }).catch((e) =>
+    // Not fatal to this request, but it means Stripe will redeliver an event we
+    // already handled. The idempotency check will catch the replay.
+    logger.error('[Payment] failed to record processed webhook event', {
+      requestId: (req as any).id, eventId: event.id, eventType: event.type,
+      detail: String(e?.message ?? e),
+    }),
+  );
 
   res.json({ received: true });
 };

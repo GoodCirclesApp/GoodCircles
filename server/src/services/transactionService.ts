@@ -308,7 +308,10 @@ export class TransactionService {
           });
         } else {
           // If neighbor pays 0 (due to credits), we can mark it as paid immediately
-          console.log(`Transaction ${transaction.id} paid in full via credits.`);
+          logger.info('[Transaction] paid in full via platform credits', {
+            transactionId: transaction.id,
+            appliedCredits: appliedCredits.toString(),
+          });
         }
       }
 
