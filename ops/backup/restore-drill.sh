@@ -53,7 +53,14 @@ gunzip -c "./$NEWEST" | psql "$SCRATCH_DATABASE_URL" \
   }
 echo "   restored"
 
+# IrsNonprofitRecord is included deliberately: it is the only table with real
+# volume (~1.7M rows, most of the 590 MB). Without it this comparison runs
+# against a near-empty schema and a trivially-passing drill would prove almost
+# nothing about restoring actual data.
 COUNT_SQL='SELECT
+  (SELECT COUNT(*) FROM "IrsNonprofitRecord") AS irs_records,
+  (SELECT COUNT(*) FROM "SeedNonprofit")      AS seed_nonprofits,
+  (SELECT COUNT(*) FROM "SeedBusiness")       AS seed_businesses,
   (SELECT COUNT(*) FROM "User")           AS users,
   (SELECT COUNT(*) FROM "Merchant")       AS merchants,
   (SELECT COUNT(*) FROM "Nonprofit")      AS nonprofits,
