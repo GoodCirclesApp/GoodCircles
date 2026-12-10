@@ -35,7 +35,13 @@ export const EntityOnboardingPipeline: React.FC<Props> = ({ user, onUpdateUser, 
 
     try {
       if (currentStep?.id === 'regulatory') {
-        addLog(`Querying global regulatory databases via Gemini...`);
+        // Was "Querying global regulatory databases via Gemini..." -- no
+        // regulatory database is queried. verifyEntityIntegrity asks a language
+        // model whether a name and EIN look plausible. Claiming a database
+        // lookup that does not happen manufactures authority instead of
+        // earning it, which is the last thing a platform handling charitable
+        // funds should do in its own audit log.
+        addLog(`Running an automated plausibility check on the submitted name and tax ID...`);
         const result = await verifyEntityIntegrity(user.name, user.taxId || '', user.role, user.businessWebsite);
         addLog(result.note);
         if (result.riskFactors.length > 0) {

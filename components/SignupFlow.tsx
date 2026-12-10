@@ -82,6 +82,7 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
   const [name, setName] = useState('');
   const [taxId, setTaxId] = useState('');
   // CDFI-specific
+  const [missionStatement, setMissionStatement] = useState('');
   const [cdfiCertNumber, setCdfiCertNumber] = useState('');
   const [lendingRegions, setLendingRegions] = useState('');
 
@@ -181,7 +182,11 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
         role: role as UserRole,
         password,
         ...(role === 'NEIGHBOR' && { electedNonprofitId: selectedNonprofit }),
-        ...(role === 'NONPROFIT' && { orgName: name, ein: taxId }),
+        ...(role === 'NONPROFIT' && {
+          orgName: name,
+          ein: taxId,
+          ...(missionStatement.trim() && { missionStatement: missionStatement.trim() }),
+        }),
         ...(role === 'CDFI' && {
           cdfiOrgName: name,
           cdfiCertificationNumber: cdfiCertNumber,
@@ -357,8 +362,32 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
             value={taxId}
             onChange={setTaxId}
             placeholder="XX-XXXXXXX"
-            helper="✦ Sentinel AI verification active"
+            helper="Checked against the IRS Exempt Organizations file"
           />
+        )}
+
+        {role === 'NONPROFIT' && (
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">
+              Mission Statement
+            </label>
+            <textarea
+              value={missionStatement}
+              onChange={(e) => setMissionStatement(e.target.value)}
+              rows={3}
+              maxLength={400}
+              className="w-full px-8 py-5 rounded-2xl border border-slate-100 bg-slate-50 focus:bg-white focus:ring-4 focus:ring-[#7851A9]/10 outline-none transition-all font-medium text-sm resize-none"
+              placeholder="In a sentence or two, what does your organization do?"
+            />
+            {/* Not decoration: NonprofitSelectionView shows the mission to
+                neighbours deciding which cause to fund, so an organization
+                without one starts effectively invisible. Optional, because a
+                blocked signup is worse than a blank mission they can fill in
+                later from their profile. */}
+            <p className="text-[10px] font-bold text-slate-400 ml-2">
+              Neighbors read this when choosing which cause to support. You can edit it later.
+            </p>
+          </div>
         )}
 
         {role === 'CDFI' && (
