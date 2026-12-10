@@ -48,8 +48,27 @@ describe('Net Settlement — Netting Algorithm', () => {
     }
   });
 
+  // MerchantObligation.transactionId is a real foreign key, so an invented id
+  // violates it. These tests passed literal strings like 'fake-tx-...' and
+  // could never have run. Mint a genuine Transaction to hang each obligation on.
+  const mkTx = async (debtorMerchantId: string) => {
+    const row = await prisma.transaction.create({
+      data: {
+        neighborId: userIds[0],
+        merchantId: debtorMerchantId,
+        productServiceId: (await prisma.productService.findFirst({ where: { merchantId: debtorMerchantId } }))!.id,
+        nonprofitId: nonprofitId,
+        grossAmount: 1,
+        paymentMethod: 'INTERNAL',
+      },
+    });
+    return row.id;
+  };
+
   afterAll(async () => {
+    // Obligations hold a FK to Transaction, so they must go first.
     await prisma.merchantObligation.deleteMany();
+    await prisma.transaction.deleteMany({ where: { nonprofitId: nonprofitId } });
     await prisma.nettingBatch.deleteMany();
     await prisma.nettingActivation.deleteMany();
     await prisma.$disconnect();
@@ -62,7 +81,7 @@ describe('Net Settlement — Netting Algorithm', () => {
         debtorMerchantId: merchantIds[0],
         creditorMerchantId: merchantIds[1],
         amount: 500,
-        transactionId: `fake-tx-bilateral-${Date.now()}-1`,
+        transactionId: await mkTx(merchantIds[0]),
       }
     });
 
@@ -72,7 +91,7 @@ describe('Net Settlement — Netting Algorithm', () => {
         debtorMerchantId: merchantIds[1],
         creditorMerchantId: merchantIds[0],
         amount: 300,
-        transactionId: `fake-tx-bilateral-${Date.now()}-2`,
+        transactionId: await mkTx(merchantIds[0]),
       }
     });
 
@@ -107,7 +126,7 @@ describe('Net Settlement — Netting Algorithm', () => {
         debtorMerchantId: merchantIds[0],
         creditorMerchantId: merchantIds[1],
         amount: 1000,
-        transactionId: `fake-tx-cycle3-${Date.now()}-1`,
+        transactionId: await mkTx(merchantIds[0]),
       }
     });
     await prisma.merchantObligation.create({
@@ -115,7 +134,7 @@ describe('Net Settlement — Netting Algorithm', () => {
         debtorMerchantId: merchantIds[1],
         creditorMerchantId: merchantIds[2],
         amount: 800,
-        transactionId: `fake-tx-cycle3-${Date.now()}-2`,
+        transactionId: await mkTx(merchantIds[0]),
       }
     });
     await prisma.merchantObligation.create({
@@ -123,7 +142,7 @@ describe('Net Settlement — Netting Algorithm', () => {
         debtorMerchantId: merchantIds[2],
         creditorMerchantId: merchantIds[0],
         amount: 600,
-        transactionId: `fake-tx-cycle3-${Date.now()}-3`,
+        transactionId: await mkTx(merchantIds[0]),
       }
     });
 
@@ -159,7 +178,7 @@ describe('Net Settlement — Netting Algorithm', () => {
         debtorMerchantId: merchantIds[0],
         creditorMerchantId: merchantIds[1],
         amount: 200,
-        transactionId: `fake-tx-sim-${Date.now()}-1`,
+        transactionId: await mkTx(merchantIds[0]),
       }
     });
 

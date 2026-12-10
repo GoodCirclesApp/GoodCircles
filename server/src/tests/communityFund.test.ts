@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { CommunityFundService } from '../services/communityFundService';
 import { CDFIService } from '../services/cdfiService';
 import bcrypt from 'bcryptjs';
+import { resetDb } from './helpers/resetDb';
 
 const prisma = new PrismaClient();
 
@@ -16,14 +17,8 @@ describe('Community Fund & CDFI Integration', () => {
 
   beforeAll(async () => {
     // Cleanup
-    await prisma.fundReturn.deleteMany();
-    await prisma.fundRepayment.deleteMany();
-    await prisma.fundDeployment.deleteMany();
-    await prisma.fundContribution.deleteMany();
-    await prisma.communityFund.deleteMany();
-    await prisma.cDFIPartner.deleteMany();
-    await prisma.merchant.deleteMany();
-    await prisma.user.deleteMany();
+    // One CASCADE truncate instead of a hand-maintained delete list.
+    await resetDb();
 
     const passwordHash = await bcrypt.hash('password123', 12);
 

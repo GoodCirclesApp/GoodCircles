@@ -66,7 +66,11 @@ describe('Wallet & Ledger Integrity', () => {
     it('should process withdrawal correctly', async () => {
       await WalletService.withdraw(consumerId, 100);
       const wallet = await prisma.wallet.findUnique({ where: { userId: consumerId } });
-      expect(Number(wallet!.balance)).toBe(400);
+      // Withdrawal carries a deliberate 3.5% conversion fee
+      // (CONVERSION_FEE_RATE), which is debited alongside the amount and
+      // credited to the platform treasury. 500 - 100 - 3.50 = 396.50.
+      // This previously asserted 400, i.e. no fee -- the test predates the fee.
+      expect(Number(wallet!.balance)).toBe(396.5);
     });
   });
 
@@ -120,7 +124,7 @@ describe('Wallet & Ledger Integrity', () => {
         // Expected — $0 funding should fail
       }
       const wallet = await prisma.wallet.findUnique({ where: { userId: consumerId } });
-      expect(Number(wallet!.balance)).toBe(400); // Unchanged
+      expect(Number(wallet!.balance)).toBe(396.5); // Unchanged by the $0 funding
     });
 
     it('should handle very small amounts ($0.01)', async () => {

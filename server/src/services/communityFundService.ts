@@ -161,11 +161,15 @@ export class CommunityFundService {
       const returnAmount = totalInterest.mul(share);
 
       if (returnAmount.gt(0)) {
+        // The FundReturn model's FK is `contributionId`, and it has no
+        // `returnType` column at all. This wrote `fundContributionId` and
+        // `returnType`, so the create ALWAYS threw -- and because it runs
+        // inside the repayment transaction, every community-fund repayment
+        // rolled back. Interest could never be distributed to contributors.
         await tx.fundReturn.create({
           data: {
-            fundContributionId: contribution.id,
+            contributionId: contribution.id,
             amount: returnAmount,
-            returnType: 'interest'
           }
         });
 

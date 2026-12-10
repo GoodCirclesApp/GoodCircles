@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { CooperativeService } from '../services/cooperativeService';
 import { PrismaClient } from '@prisma/client';
+import { resetDb } from './helpers/resetDb';
 
 const prisma = new PrismaClient() as any;
 
@@ -10,15 +11,9 @@ describe('Cooperative Ownership Structure', () => {
   let nonprofit: any;
 
   beforeAll(async () => {
-    // Clean up
-    await prisma.coopMember.deleteMany();
-    await prisma.patronageRecord.deleteMany();
-    await prisma.cooperative.deleteMany();
-    await prisma.transaction.deleteMany();
-    await prisma.productService.deleteMany();
-    await prisma.merchant.deleteMany();
-    await prisma.nonprofit.deleteMany();
-    await prisma.user.deleteMany();
+    // One CASCADE truncate instead of a hand-maintained delete list that did
+    // not cover every dependent table (see helpers/resetDb).
+    await resetDb();
     
     // Create a nonprofit
     const npUser = await prisma.user.create({
