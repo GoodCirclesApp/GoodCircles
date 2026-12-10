@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { User } from '../types';
-import { verifyEntityIntegrity } from '../services/geminiService';
+import { screenEntity, type EntityScreen } from '../services/entityScreening';
 
 const AGREEMENT_VERSION = '1.0';
 
@@ -39,12 +39,7 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel }) =>
   });
   const [agreementAccepted, setAgreementAccepted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [kybResult, setKybResult] = useState<{
-    verified: boolean;
-    note: string;
-    confidence: number;
-    riskFactors: string[];
-  } | null>(null);
+  const [kybResult, setKybResult] = useState<EntityScreen | null>(null);
 
   const update = (field: string, value: string) =>
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -54,7 +49,7 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel }) =>
       setStep(2);
     } else if (step === 2) {
       setIsLoading(true);
-      const result = await verifyEntityIntegrity(formData.businessName, formData.taxId, 'MERCHANT', formData.website);
+      const result = await screenEntity(formData.businessName, formData.taxId, 'MERCHANT', formData.website);
       setKybResult(result);
       setIsLoading(false);
       setStep(3);
@@ -270,7 +265,7 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel }) =>
             <div className="flex justify-between items-center border-b border-slate-200 pb-4">
               <p className="text-[10px] font-black uppercase text-slate-400">Legitimacy Score</p>
               <p className={`text-2xl font-black italic ${
-                kybResult?.confidence && (kybResult.confidence > 1 ? kybResult.confidence / 100 : kybResult.confidence) >= 0.8 ? 'text-emerald-500' : 'text-amber-500'
+                kybResult?.available && kybResult.confidence >= 0.8 ? 'text-emerald-500' : 'text-amber-500'
               }`}>
                 {kybResult?.confidence || 0}%
               </p>

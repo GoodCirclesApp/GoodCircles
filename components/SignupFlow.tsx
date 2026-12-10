@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { UserRole } from '../types';
-import { verifyEntityIntegrity } from '../services/geminiService';
+import { screenEntity } from '../services/entityScreening';
 import { authService } from '../services/authService';
 import { WelcomeEmailService } from '../services/welcomeEmailService';
 import { NonprofitSelector } from './NonprofitSelector';
@@ -129,37 +129,12 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
         setIsLoading(false);
         return;
       }
-      // KYB screen. ADVISORY, not a gate -- for two reasons it previously was
-      // neither.
-      //
-      // 1. SCALE BUG: aiAuditService's prompt asks the model for confidence on
-      //    a 0-1 scale (TreasuryDashboard multiplies it by 100, confirming
-      //    that), while this compared it against 60. A perfect 1.0 is still
-      //    < 60, so nonprofit registration could NEVER succeed -- which is why
-      //    there were no nonprofits on the platform.
-      //
-      // 2. HARD OUTAGE: when the AI key is absent the helper returns
-      //    { verified: false } by design. Blocking on that turned a missing
-      //    optional API key into a total registration outage.
-      //
-      // An LLM's opinion on whether a name and EIN look plausible is not a
-      // KYB check and must not be the thing that stops a real nonprofit from
-      // signing up. The authoritative checks already exist downstream and are
-      // what actually control money: registration verifies the EIN against the
-      // IRS Exempt Organizations file (isVerified), an admin can verify
-      // manually, and transactionService refuses to credit a nonprofit that is
-      // not verified. So a definite, confident rejection from a WORKING service
-      // still stops signup; anything else is allowed through to those gates.
-      const integrity = await verifyEntityIntegrity(name, taxId, role);
-      const rawConfidence = Number(integrity?.confidence ?? 0);
-      const confidence = rawConfidence > 1 ? rawConfidence / 100 : rawConfidence;
-      const serviceUnavailable =
-        !integrity ||
-        (integrity.riskFactors ?? []).includes('Service Timeout') ||
-        /unavailable/i.test(String(integrity.note ?? ''));
-
-      if (!serviceUnavailable && integrity.verified === false && confidence >= 0.6) {
-        setError(`Verification failed: ${integrity.note}`);
+      // KYB screen. Advisory, not a gate: see services/entityScreening, which
+      // owns the scale normalization and the blocking decision so the two
+      // onboarding flows cannot drift apart again.
+      const screen = await screenEntity(name, taxId, role);
+      if (screen.shouldBlock) {
+        setError(`Verification failed: ${screen.note}`);
         setIsLoading(false);
         return;
       }
@@ -337,6 +312,16 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
             {role === 'CDFI' && (
               <p className="text-[10px] font-bold text-blue-500 mt-3 uppercase tracking-widest">
                 ✦ Requires admin activation after signup
+              </p>
+            )}
+            {/* Choosing Merchant hands off to a different, longer component
+                (MerchantOnboarding). The picker otherwise presents four
+                equal-looking options and then teleports one of them into a
+                multi-step flow, so the seam is invisible until you are through
+                it. Say so up front. */}
+            {role === 'MERCHANT' && (
+              <p className="text-[10px] font-bold text-[#C2A76F] mt-3 uppercase tracking-widest">
+                ✦ A few more details — business, location and payouts
               </p>
             )}
           </motion.div>

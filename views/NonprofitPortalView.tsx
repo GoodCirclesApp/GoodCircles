@@ -36,13 +36,17 @@ export const NonprofitPortalView: React.FC = () => {
   // Guarded by a ref and only ever redirects ONCE, and only away from the
   // default tab -- it must never yank someone out of a tab they chose, and
   // once setup is complete it never fires again.
+  // Drives the header badge as well as the tab nudge: null until known.
+  const [payoutReady, setPayoutReady] = useState<boolean | null>(null);
   const payoutNudged = useRef(false);
   useEffect(() => {
     let alive = true;
     nonprofitService
       .getStripeStatus()
       .then((s) => {
-        if (!alive || payoutNudged.current) return;
+        if (!alive) return;
+        setPayoutReady(s?.isReady === true);
+        if (payoutNudged.current) return;
         payoutNudged.current = true;
         if (s?.isReady !== true) {
           setActiveSubView((cur) => (cur === 'DASHBOARD' ? 'PAYOUTS' : cur));
@@ -110,11 +114,16 @@ export const NonprofitPortalView: React.FC = () => {
         </div>
         <div className="flex gap-4">
           <div className="bg-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3 sm:gap-4">
+            {/* Was a hardcoded "Verified Partner", shown to every organization
+                whether or not anything about it had been verified. It now
+                reports payout readiness, which is both true and actionable. */}
             <div className="text-right">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Impact Status</p>
-              <p className="text-[10px] font-black uppercase text-[#7851A9]">Verified Partner</p>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Payout Status</p>
+              <p className={`text-[10px] font-black uppercase ${payoutReady ? 'text-[#7851A9]' : 'text-amber-600'}`}>
+                {payoutReady === null ? 'Checking…' : payoutReady ? 'Ready for payouts' : 'Setup unfinished'}
+              </p>
             </div>
-            <div className="w-2 h-2 bg-[#7851A9] rounded-full animate-pulse" />
+            <div className={`w-2 h-2 rounded-full ${payoutReady ? 'bg-[#7851A9] animate-pulse' : 'bg-amber-500'}`} />
           </div>
         </div>
       </header>
