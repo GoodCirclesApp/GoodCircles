@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { LayoutDashboard, Package, Calendar, BarChart3, ShoppingBag, Truck, Heart, Settings, Menu, X, ChevronRight, QrCode, Smartphone, TrendingUp } from 'lucide-react';
 import { MerchantDashboard } from '../components/MerchantDashboard';
@@ -22,6 +22,32 @@ type MerchantSubView = 'DASHBOARD' | 'LISTINGS' | 'MARGIN' | 'ORDERS' | 'BOOKING
 
 export const MerchantPortalView: React.FC = () => {
   const [activeSubView, setActiveSubView] = useState<MerchantSubView>('DASHBOARD');
+  // Open on payment setup until it is done.
+  //
+  // Payment setup was not part of onboarding at all: a merchant finished
+  // signing up and had to discover this tab unaided, even though being payable
+  // is the difference between having an account and being able to sell anything.
+  // So when Stripe is not ready yet, that is the first thing shown.
+  //
+  // Guarded by a ref and only ever redirects ONCE, and only away from the
+  // default tab -- it must never yank someone out of a tab they chose, and
+  // once setup is complete it never fires again.
+  const payoutNudged = useRef(false);
+  useEffect(() => {
+    let alive = true;
+    merchantService
+      .getStripeStatus()
+      .then((s) => {
+        if (!alive || payoutNudged.current) return;
+        payoutNudged.current = true;
+        if (s?.isReady !== true) {
+          setActiveSubView((cur) => (cur === 'DASHBOARD' ? 'SETTINGS' : cur));
+        }
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const prefersReducedMotion = useReducedMotion();

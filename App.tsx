@@ -114,6 +114,36 @@ const App: React.FC = () => {
     neighborService.listNonprofits().then(setRealNonprofits).catch(() => {});
   }, []);
 
+  // Land each role somewhere that makes sense for them.
+  //
+  // activeView defaults to 'MAIN', the shopper marketplace, for everybody --
+  // so a merchant or nonprofit finished signing up and arrived on a page for
+  // browsing other people's listings, with no indication that they still had
+  // to set up payouts before they could trade at all. Their portal is where
+  // the next step actually lives.
+  //
+  // Runs ONCE per session, guarded by a ref: after this, navigation is the
+  // user's. Re-routing on every render would trap them in their portal.
+  const landedRef = useRef(false);
+  useEffect(() => {
+    if (landedRef.current || !store.currentUser) return;
+    landedRef.current = true;
+    switch (store.currentUser.role) {
+      case 'MERCHANT':
+        store.setActiveView('MERCHANT_PORTAL');
+        break;
+      case 'NONPROFIT':
+        store.setActiveView('NONPROFIT_PORTAL');
+        break;
+      case 'CDFI':
+        store.setActiveView('CDFI_DASHBOARD');
+        break;
+      default:
+        // Neighbors, and platform staff, start on the marketplace.
+        break;
+    }
+  }, [store.currentUser]);
+
   useEffect(() => {
     // Clean launch: never seed demo login accounts into the browser; shed any legacy seed.
     localStorage.removeItem('gc_mock_users');

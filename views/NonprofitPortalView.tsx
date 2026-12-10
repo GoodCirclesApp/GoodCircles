@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
@@ -20,11 +20,38 @@ import { NonprofitInitiatives } from '../components/NonprofitInitiatives';
 import { NonprofitProfile } from '../components/NonprofitProfile';
 import { NonprofitPayouts } from '../components/NonprofitPayouts';
 import { NonprofitDMS } from '../components/NonprofitDMS';
+import { nonprofitService } from '../services/nonprofitService';
 
 type NonprofitSubView = 'DASHBOARD' | 'TRANSACTIONS' | 'ANALYTICS' | 'REFERRALS' | 'INITIATIVES' | 'PROFILE' | 'PAYOUTS' | 'DMS';
 
 export const NonprofitPortalView: React.FC = () => {
   const [activeSubView, setActiveSubView] = useState<NonprofitSubView>('DASHBOARD');
+  // Open on payment setup until it is done.
+  //
+  // Payment setup was not part of onboarding at all: a nonprofit finished
+  // signing up and had to discover this tab unaided, even though being payable
+  // is the difference between having an account and being able to receive a single dollar.
+  // So when Stripe is not ready yet, that is the first thing shown.
+  //
+  // Guarded by a ref and only ever redirects ONCE, and only away from the
+  // default tab -- it must never yank someone out of a tab they chose, and
+  // once setup is complete it never fires again.
+  const payoutNudged = useRef(false);
+  useEffect(() => {
+    let alive = true;
+    nonprofitService
+      .getStripeStatus()
+      .then((s) => {
+        if (!alive || payoutNudged.current) return;
+        payoutNudged.current = true;
+        if (s?.isReady !== true) {
+          setActiveSubView((cur) => (cur === 'DASHBOARD' ? 'PAYOUTS' : cur));
+        }
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
   const { currentUser } = useGoodCirclesStore();
 
   const navItems = [
