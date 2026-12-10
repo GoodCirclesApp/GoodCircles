@@ -6,6 +6,8 @@ const router = Router();
 
 router.get('/search', marketplaceController.searchMarketplace);
 router.get('/categories', marketplaceController.getCategories);
+// Public: real verified merchants for the neighbor-facing merchants section.
+router.get('/merchants', marketplaceController.getFeaturedMerchants);
 router.get('/orders', authenticateToken, marketplaceController.listOrders);
 router.get('/listings/:id', marketplaceController.getListingDetail);
 router.get('/listings/:id/availability', marketplaceController.getAvailability);

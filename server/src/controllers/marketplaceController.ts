@@ -543,3 +543,86 @@ export const checkout = async (req: AuthRequest, res: Response) => {
     res.status(err?.statusCode ?? 500).json({ error: err.message });
   }
 };
+
+
+/**
+ * Public, verified merchants for the neighbor-facing "Meet Our Merchants"
+ * section.
+ *
+ * That section used to render a hardcoded array of invented merchants --
+ * fabricated owner names, fabricated quotes, specific dollar claims
+ * ("$4,200+ contributed to Community Food Bank") and stock photographs of real
+ * people presented as business owners. None of it was real, and it survived
+ * the mock-data sweep. On a platform whose entire proposition is that the
+ * money goes where it says it goes, invented testimonials with invented impact
+ * figures are not placeholder copy; they are the one thing that must never
+ * ship.
+ *
+ * This returns only what is true and already public about a real merchant,
+ * plus the contribution figure computed from settled transactions. The field
+ * selection mirrors listOrders deliberately: no taxId, no stripeAccountId, no
+ * street address, no coordinates, no user record.
+ *
+ * Only verified merchants with at least one active listing appear, so the
+ * section never shows a neighbor somebody they cannot actually buy from.
+ * The sample is shuffled on each request so the same few merchants do not
+ * permanently own the slot as the roster grows.
+ */
+export const getFeaturedMerchants = async (req: Request, res: Response) => {
+  const limit = Math.min(parseInt(req.query.limit as string) || 6, 24);
+
+  try {
+    const candidates = await prisma.merchant.findMany({
+      where: { isVerified: true, listings: { some: { isActive: true } } },
+      select: {
+        id: true,
+        businessName: true,
+        businessType: true,
+        physicalCity: true,
+        physicalState: true,
+        onboardedAt: true,
+        createdAt: true,
+        _count: { select: { listings: true } },
+      },
+      // Bounded so the shuffle stays cheap; far more than any plausible limit.
+      take: 60,
+    });
+
+    if (candidates.length === 0) {
+      return res.json({ merchants: [], total: 0 });
+    }
+
+    // Real contribution per merchant, from SETTLED sales only. PENDING and
+    // ABANDONED rows are excluded, so this can never overstate impact.
+    const raised = await prisma.transaction.groupBy({
+      by: ['merchantId'],
+      where: { status: 'COMPLETED', merchantId: { in: candidates.map((m) => m.id) } },
+      _sum: { nonprofitShare: true },
+    });
+    const raisedBy = new Map(
+      raised.map((r) => [r.merchantId, Number(r._sum.nonprofitShare ?? 0)])
+    );
+
+    // Fisher-Yates: an unbiased shuffle, unlike sort(() => Math.random() - 0.5).
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+
+    res.json({
+      merchants: candidates.slice(0, limit).map((m) => ({
+        id: m.id,
+        businessName: m.businessName,
+        businessType: m.businessType,
+        city: m.physicalCity,
+        state: m.physicalState,
+        joinedAt: m.onboardedAt ?? m.createdAt,
+        listingCount: m._count.listings,
+        contributedToNonprofits: raisedBy.get(m.id) ?? 0,
+      })),
+      total: candidates.length,
+    });
+  } catch (err: any) {
+    res.status(err?.statusCode ?? 500).json({ error: err.message });
+  }
+};

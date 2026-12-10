@@ -40,6 +40,23 @@ export interface MarketplaceCheckoutResult {
   checkoutUrl?: string;
 }
 
+/**
+ * A real, verified merchant as shown to neighbors.
+ *
+ * Only facts: no quotes, no stories, no photographs. `contributedToNonprofits`
+ * is summed from SETTLED transactions only, so it cannot overstate impact.
+ */
+export interface FeaturedMerchant {
+  id: string;
+  businessName: string;
+  businessType: string;
+  city: string | null;
+  state: string | null;
+  joinedAt: string;
+  listingCount: number;
+  contributedToNonprofits: number;
+}
+
 export const marketplaceService = {
   async search(params: MarketplaceSearchParams = {}): Promise<MarketplaceResponse> {
     return apiClient.get<MarketplaceResponse>('/marketplace/search', params);
@@ -51,6 +68,13 @@ export const marketplaceService = {
 
   async getListingDetail(id: string): Promise<Product> {
     return apiClient.get<Product>(`/marketplace/listings/${id}`);
+  },
+
+  async getFeaturedMerchants(limit = 6): Promise<{ merchants: FeaturedMerchant[]; total: number }> {
+    return apiClient.get<{ merchants: FeaturedMerchant[]; total: number }>(
+      '/marketplace/merchants',
+      { limit }
+    );
   },
 
   async getAvailability(id: string, date: string): Promise<{ date: string; slots: string[] }> {

@@ -32,8 +32,19 @@ export const NonprofitProfile: React.FC = () => {
         </div>
         <div className="flex flex-col md:flex-row items-center gap-10 relative z-10">
           <div className="relative group cursor-pointer">
-            <div className="w-32 h-32 bg-slate-100 rounded-full border-4 border-white shadow-xl overflow-hidden">
-              <img src={`https://picsum.photos/seed/${formData.orgName}/200/200`} className="w-full h-full object-cover" />
+            {/* A monogram, not a stock photograph. This used to render a random
+                picsum.photos image seeded on the org name, which showed an
+                unrelated photo as though it were the organization's own logo --
+                on the page where a nonprofit presents itself to neighbours. */}
+            <div className="w-32 h-32 bg-[#7851A9]/10 rounded-full border-4 border-white shadow-xl overflow-hidden flex items-center justify-center">
+              <span className="text-3xl font-black italic uppercase tracking-tighter text-[#7851A9]">
+                {(formData.orgName || '')
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((w: string) => w[0]?.toUpperCase() ?? '')
+                  .join('') || '—'}
+              </span>
             </div>
             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-full">
               <Camera className="text-white" size={24} />
