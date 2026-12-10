@@ -270,7 +270,7 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel }) =>
             <div className="flex justify-between items-center border-b border-slate-200 pb-4">
               <p className="text-[10px] font-black uppercase text-slate-400">Legitimacy Score</p>
               <p className={`text-2xl font-black italic ${
-                kybResult?.confidence && kybResult.confidence > 80 ? 'text-emerald-500' : 'text-amber-500'
+                kybResult?.confidence && (kybResult.confidence > 1 ? kybResult.confidence / 100 : kybResult.confidence) >= 0.8 ? 'text-emerald-500' : 'text-amber-500'
               }`}>
                 {kybResult?.confidence || 0}%
               </p>
