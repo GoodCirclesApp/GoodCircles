@@ -162,6 +162,27 @@ const App: React.FC = () => {
         creditsToApply: order.appliedCredits,
       };
       const response = await marketplaceService.checkout(payload);
+
+      // A deferred CARD sale is not paid yet. The backend writes the
+      // transaction as PENDING and returns a Stripe Checkout URL; sending the
+      // neighbor there is the entire point of the call.
+      //
+      // This used to fall straight through to the code below, which adds the
+      // order to the list, shows the impact screen and empties the cart -- so
+      // a card checkout told the neighbor their purchase had succeeded and
+      // their nonprofit had been funded while no money had moved and they had
+      // never seen a payment page.
+      //
+      // The cart is deliberately NOT cleared here: if they abandon Stripe, the
+      // cart is still waiting for them. The PENDING rows they leave behind are
+      // excluded from every financial figure and are swept by
+      // scripts/reconcile-transactions.mjs.
+      if (response.awaitingPayment && response.checkoutUrl) {
+        showToast('Taking you to secure payment…', 'info');
+        window.location.href = response.checkoutUrl;
+        return;
+      }
+
       const updatedOrders = [...store.orders, ...response.orders];
       store.updateOrders(updatedOrders);
       const profile = await authService.getProfile();
