@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import { generateQRSvg } from '../utils/qrCode';
 import { CartItem, Order, Nonprofit, User, FiscalPolicy, CommunityProject } from '../types';
 import { calculateOrderTotals } from '../utils/financeEngine';
 import { BrandSubmark } from './BrandAssets';
@@ -99,11 +100,14 @@ export const CartDrawer: React.FC<Props> = ({
             {handshakeToken ? (
               <div className="h-full flex flex-col items-center justify-center text-center space-y-10 animate-in zoom-in">
                  <h3 className="text-4xl font-black italic tracking-tighter uppercase">Cash Handshake</h3>
-                 <div className="p-10 bg-white border-4 border-black rounded-[4rem] shadow-2xl relative">
-                    <div className="w-40 h-40 bg-slate-900 grid grid-cols-6 grid-rows-6 gap-1 p-2">
-                       {Array.from({length: 36}).map((_, i) => (<div key={i} className={`rounded-[2px] ${Math.random() > 0.5 ? 'bg-white' : 'bg-transparent'}`}></div>))}
-                    </div>
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white p-3 rounded-2xl"><BrandSubmark size={32} color="#000" showCrown={false} /></div>
+                 {/* A real, scannable QR of the handshake token. This previously rendered
+                     36 Math.random() squares: it looked like a QR, changed on every render
+                     and encoded nothing, on the screen a neighbour holds up at the counter. */}
+                 <div className="p-8 bg-white border-4 border-black rounded-[4rem] shadow-2xl">
+                    <div
+                       className="w-40 h-40"
+                       dangerouslySetInnerHTML={{ __html: generateQRSvg(handshakeToken, 160) }}
+                    />
                  </div>
                  <div className="bg-slate-50 px-5 py-4 sm:px-10 sm:py-6 rounded-[2.5rem] border border-slate-100">
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 font-accent">Show this to merchant</p>

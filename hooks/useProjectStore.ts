@@ -20,7 +20,8 @@ export function useProjectStore(currentUser: User | null, onUpdateUser: (u: User
         id: i.id,
         name: i.title,
         description: i.description || '',
-        imageUrl: `https://picsum.photos/seed/${i.id}/800/600`,
+        // No stock photo stand-in: an initiative shows a placeholder until a real image exists.
+        imageUrl: undefined,
         goalAmount: i.fundingGoal,
         currentAmount: i.currentFunding || 0,
         nonprofitId: i.nonprofitId || '',

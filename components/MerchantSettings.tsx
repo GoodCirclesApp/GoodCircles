@@ -151,7 +151,7 @@ export const MerchantSettings: React.FC = () => {
                 <h5 className="text-lg font-black italic uppercase tracking-tighter">Opt-in to Collective Intelligence</h5>
                 <p className="text-slate-400 text-xs font-medium">Share your anonymized transaction data so the co-op can negotiate supplier pricing with real volume figures, and so the category price benchmarks are drawn from more listings. Opting out does not affect your listings or payouts.</p>
                 <div className="flex items-center gap-4 pt-4">
-                  <button className="px-8 py-3 bg-white text-black rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all">Opt-in Now</button>
+                  <button className="px-8 py-3 bg-white text-black rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Opt-in Now</button>
                 </div>
               </div>
               <div className="absolute -right-10 -bottom-10 opacity-10">
@@ -178,7 +178,7 @@ export const MerchantSettings: React.FC = () => {
                       <Check size={16} />
                       <span className="text-xs font-black uppercase tracking-widest">Connected</span>
                     </div>
-                    <button className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-black flex items-center gap-1">
+                    <button className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-black flex items-center gap-1 opacity-40 cursor-not-allowed" disabled title="Not available yet">
                       Dashboard <ExternalLink size={12} />
                     </button>
                   </div>
@@ -208,9 +208,9 @@ export const MerchantSettings: React.FC = () => {
               <Lock size={16} className="text-slate-400" /> Security Node
             </h4>
             <div className="space-y-4">
-              <button className="w-full py-3 text-left px-4 hover:bg-slate-50 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 transition-all">Change Password</button>
-              <button className="w-full py-3 text-left px-4 hover:bg-slate-50 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 transition-all">Two-Factor Auth</button>
-              <button className="w-full py-3 text-left px-4 hover:bg-red-50 rounded-xl text-[10px] font-black uppercase tracking-widest text-red-500 transition-all">Deactivate Merchant Node</button>
+              <button className="w-full py-3 text-left px-4 hover:bg-slate-50 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Change Password</button>
+              <button className="w-full py-3 text-left px-4 hover:bg-slate-50 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Two-Factor Auth</button>
+              <button className="w-full py-3 text-left px-4 hover:bg-red-50 rounded-xl text-[10px] font-black uppercase tracking-widest text-red-500 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Deactivate Merchant Node</button>
             </div>
           </div>
         </div>

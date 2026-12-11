@@ -80,7 +80,7 @@ export const MerchantIncentivesView: React.FC = () => {
                 </p>
               </div>
 
-              <button className="w-full py-5 rounded-2xl bg-black text-white text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all flex items-center justify-center gap-2">
+              <button className="w-full py-5 rounded-2xl bg-black text-white text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all flex items-center justify-center gap-2 opacity-40 cursor-not-allowed" disabled title="Not available yet">
                 Claim Incentive <ExternalLink className="w-4 h-4" />
               </button>
             </div>

@@ -112,12 +112,12 @@ export const MerchantCoop: React.FC = () => {
             <div className="p-8 bg-slate-50 rounded-[3rem] border border-slate-100 text-left hover:border-[#7851A9] transition-all cursor-pointer group">
               <h4 className="text-lg font-black uppercase italic tracking-tighter mb-2">Local Roasters Guild</h4>
               <p className="text-[10px] font-medium text-slate-400 mb-6">8 members • Focused on green bean sourcing and packaging.</p>
-              <button className="text-[10px] font-black uppercase tracking-widest text-[#7851A9] group-hover:underline">Request to Join</button>
+              <button className="text-[10px] font-black uppercase tracking-widest text-[#7851A9] group-hover:underline opacity-40 cursor-not-allowed" disabled title="Not available yet">Request to Join</button>
             </div>
             <div className="p-8 bg-slate-50 rounded-[3rem] border border-slate-100 text-left hover:border-[#7851A9] transition-all cursor-pointer group">
               <h4 className="text-lg font-black uppercase italic tracking-tighter mb-2">Main St. Retailers</h4>
               <p className="text-[10px] font-medium text-slate-400 mb-6">15 members • Shared logistics and marketing services.</p>
-              <button className="text-[10px] font-black uppercase tracking-widest text-[#7851A9] group-hover:underline">Request to Join</button>
+              <button className="text-[10px] font-black uppercase tracking-widest text-[#7851A9] group-hover:underline opacity-40 cursor-not-allowed" disabled title="Not available yet">Request to Join</button>
             </div>
           </div>
         </div>

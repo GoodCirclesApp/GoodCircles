@@ -250,7 +250,7 @@ export const WalletView: React.FC<Props> = ({
       <div className="bg-white border border-[#CA9CE1]/20 rounded-[4rem] shadow-xl overflow-hidden">
         <div className="p-5 sm:p-10 border-b border-slate-50 flex justify-between items-center">
           <h4 className="text-2xl font-black italic uppercase tracking-tighter">Transaction History</h4>
-          <button className="text-[10px] font-black uppercase tracking-widest text-[#7851A9] hover:underline">Download CSV</button>
+          <button className="text-[10px] font-black uppercase tracking-widest text-[#7851A9] hover:underline opacity-40 cursor-not-allowed" disabled title="Not available yet">Download CSV</button>
         </div>
 
         <div className="overflow-x-auto">

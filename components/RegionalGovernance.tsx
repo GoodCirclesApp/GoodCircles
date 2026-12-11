@@ -181,7 +181,7 @@ export const RegionalGovernance: React.FC<Props> = ({ communities, onUpdatePolic
         <section className="animate-in fade-in duration-300">
            <div className="flex justify-between items-center mb-10">
               <h4 className="text-2xl font-black italic uppercase tracking-tighter">Active Proposals</h4>
-              <button className="bg-black text-white px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all">Submit New Proposal</button>
+              <button className="bg-black text-white px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Submit New Proposal</button>
            </div>
            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {activeProposals.map(prop => {
@@ -205,8 +205,8 @@ export const RegionalGovernance: React.FC<Props> = ({ communities, onUpdatePolic
                         </div>
                      </div>
                      <div className="grid grid-cols-2 gap-4 mt-8">
-                        <button className="bg-black text-white py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg hover:bg-emerald-600 transition-all">Vote For</button>
-                        <button className="bg-white border border-slate-200 text-slate-400 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:border-red-500 hover:text-red-500 transition-all">Vote Against</button>
+                        <button className="bg-black text-white py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-lg hover:bg-emerald-600 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Vote For</button>
+                        <button className="bg-white border border-slate-200 text-slate-400 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:border-red-500 hover:text-red-500 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Vote Against</button>
                      </div>
                   </div>
                 );

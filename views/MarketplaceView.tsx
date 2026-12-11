@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { ImagePlaceholder } from '../components/ImagePlaceholder';
 import { Product, UserRole, FiscalPolicy, CartItem } from '../types';
 import { getEffectiveRates } from '../utils/financeEngine';
 import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
@@ -168,12 +169,15 @@ export const MarketplaceView: React.FC<Props> = ({
                   className="group bg-white rounded-2xl sm:rounded-[3rem] border border-[#CA9CE1]/20 overflow-hidden hover:shadow-2xl hover:scale-[1.02] transition-all duration-200 cursor-pointer relative"
                 >
                   <div className="relative">
-                    <img
-                      src={p.imageUrl}
-                      className="w-full aspect-square object-cover"
-                      alt={p.name}
-                      onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400&h=400&fit=crop'; }}
-                    />
+                    {p.imageUrl ? (
+                      <img
+                        src={p.imageUrl}
+                        className="w-full aspect-square object-cover"
+                        alt={p.name}
+                      />
+                    ) : (
+                      <ImagePlaceholder label={p.name} className="w-full aspect-square" />
+                    )}
                     {/* GoodCircles Native badge — bottom-left of image */}
                     <div className="absolute bottom-2 left-2">
                       <div className="bg-emerald-500/90 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1 shadow-sm">

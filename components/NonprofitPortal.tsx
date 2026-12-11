@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ImagePlaceholder } from './ImagePlaceholder';
 import { Nonprofit, Order, Product } from '../types';
 import { AccountingDashboard } from './AccountingDashboard';
 import { GlobalStats } from '../hooks/useGoodCirclesStore';
@@ -132,13 +133,15 @@ export const NonprofitPortal: React.FC<Props> = ({ nonprofit, orders, onUpdatePr
         <div className="bg-white rounded-[4rem] p-12 border border-[#CA9CE1]/20 shadow-sm space-y-10 animate-in slide-in-from-top-4">
           <div className="flex justify-between items-center">
             <h3 className="text-3xl font-black italic uppercase tracking-tighter">Impact Proof-of-Work</h3>
-            <button className="bg-black text-white px-8 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl hover:bg-[#7851A9] transition-all">Post New Update</button>
+            <button className="bg-black text-white px-8 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl hover:bg-[#7851A9] transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Post New Update</button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {(nonprofit.impactStories || []).map(story => (
               <div key={story.id} className="group bg-slate-50 rounded-[3rem] overflow-hidden border border-slate-100 hover:shadow-xl transition-all shadow-sm">
                 <div className="h-56 overflow-hidden">
-                  <img src={story.imageUrl} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" />
+                  {story.imageUrl
+                    ? <img src={story.imageUrl} alt={story.title} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" />
+                    : <ImagePlaceholder label={story.title} className="w-full h-full" />}
                 </div>
                 <div className="p-10">
                   <p className="text-[10px] font-black text-[#7851A9] uppercase mb-2 font-accent tracking-widest">{new Date(story.date).toLocaleDateString()}</p>

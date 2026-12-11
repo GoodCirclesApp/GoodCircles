@@ -6,11 +6,13 @@ interface Props {
   totalFeesSaved: number;
   activeNodes: number;
   anomalyRate: number;
+  /** How many listings the rate was computed over. 0 means nothing to report. */
+  listingCount?: number;
   merchantCount?: number;
   nonprofitCount?: number;
 }
 
-export const EcosystemHealthHUD: React.FC<Props> = ({ totalFeesSaved, activeNodes, anomalyRate, merchantCount = 0, nonprofitCount = 0 }) => {
+export const EcosystemHealthHUD: React.FC<Props> = ({ totalFeesSaved, activeNodes, anomalyRate, listingCount = 0, merchantCount = 0, nonprofitCount = 0 }) => {
   const total = merchantCount + nonprofitCount || 1;
   const merchantPercent = Math.round((merchantCount / total) * 100);
   const nonprofitPercent = Math.round((nonprofitCount / total) * 100);
@@ -58,16 +60,32 @@ export const EcosystemHealthHUD: React.FC<Props> = ({ totalFeesSaved, activeNode
       <div className="bg-slate-50 p-12 rounded-[4rem] border border-slate-100 shadow-inner flex flex-col justify-between">
          <div className="space-y-6">
             <h4 className="text-xl font-black italic uppercase tracking-tighter">Integrity Index</h4>
-            <div className="flex items-baseline gap-2">
-               <p className="text-5xl font-black italic text-emerald-500">{(100 - anomalyRate).toFixed(2)}%</p>
-               <p className="text-xs font-bold text-slate-300 uppercase">Verified</p>
-            </div>
-            <p className="text-xs text-slate-400 font-medium italic leading-relaxed">
-              Share of listings currently carrying a price flag: {anomalyRate.toFixed(2)}%.
-              Based on listings present now — not a statement about any listing that has not been checked.
-            </p>
+            {/* With no listings there is nothing to measure, and a 100% index would
+                be a claim rather than a reading. Say so instead. */}
+            {listingCount === 0 ? (
+              <>
+                <div className="flex items-baseline gap-2">
+                   <p className="text-5xl font-black italic text-slate-300">&mdash;</p>
+                </div>
+                <p className="text-xs text-slate-400 font-medium italic leading-relaxed">
+                  No listings to check yet. This index appears once merchants have
+                  published listings.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="flex items-baseline gap-2">
+                   <p className="text-5xl font-black italic text-emerald-500">{(100 - anomalyRate).toFixed(2)}%</p>
+                   <p className="text-xs font-bold text-slate-300 uppercase">Unflagged</p>
+                </div>
+                <p className="text-xs text-slate-400 font-medium italic leading-relaxed">
+                  {anomalyRate.toFixed(2)}% of {listingCount} listing{listingCount === 1 ? '' : 's'} currently
+                  carry a price flag. This counts flags raised, not listings verified.
+                </p>
+              </>
+            )}
          </div>
-         <button className="w-full mt-8 py-4 bg-white border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-black hover:text-white transition-all">View Audit Logs</button>
+         <button className="w-full mt-8 py-4 bg-white border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-black hover:text-white transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">View Audit Logs</button>
       </div>
     </div>
   );

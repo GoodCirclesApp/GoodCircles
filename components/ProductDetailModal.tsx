@@ -1,5 +1,6 @@
 
 import React, { useMemo, useState, useEffect } from 'react';
+import { ImagePlaceholder } from './ImagePlaceholder';
 import { Product, Review, Order } from '../types';
 import { ProductReviews } from './ProductReviews';
 import { GC_DISCOUNT_RATE } from '../constants';
@@ -103,7 +104,11 @@ export const ProductDetailModal: React.FC<Props> = ({
         
         {/* Visual Gallery */}
         <div className="lg:w-1/2 bg-slate-100 relative">
-          <img src={product.imageUrl} className="w-full h-full object-cover" alt={product.name} />
+          {product.imageUrl ? (
+            <img src={product.imageUrl} className="w-full h-full object-cover" alt={product.name} />
+          ) : (
+            <ImagePlaceholder label={product.name} className="w-full h-full" />
+          )}
           <button 
             onClick={onClose} 
             className="absolute top-8 left-8 p-4 bg-white/20 hover:bg-white/40 backdrop-blur-md rounded-2xl text-white transition-all border border-white/20"

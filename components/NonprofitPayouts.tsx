@@ -92,7 +92,7 @@ export const NonprofitPayouts: React.FC = () => {
             <p className="text-[10px] font-black uppercase tracking-widest text-white/50 leading-relaxed">
               Use the Payouts panel above to start or finish Stripe setup.
             </p>
-            <button className="w-full bg-white/10 text-white py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-white/20 transition-all">
+            <button className="w-full bg-white/10 text-white py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-white/20 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">
               View Tax Documents
             </button>
           </div>
@@ -139,7 +139,7 @@ export const NonprofitPayouts: React.FC = () => {
                       </div>
                     </td>
                     <td className="px-10 py-8">
-                      <button className="text-[10px] font-black uppercase tracking-widest text-[#7851A9] hover:text-black transition-colors flex items-center gap-2">
+                      <button className="text-[10px] font-black uppercase tracking-widest text-[#7851A9] hover:text-black transition-colors flex items-center gap-2 opacity-40 cursor-not-allowed" disabled title="Not available yet">
                         View Receipt
                         <ArrowRight size={12} />
                       </button>

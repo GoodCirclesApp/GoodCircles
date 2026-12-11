@@ -121,7 +121,7 @@ const UserManagement = () => {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input type="text" placeholder="Search users by name or email..." className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
         </div>
-        <div className="flex gap-2"><button className="px-4 py-2 rounded-xl border border-slate-200 flex items-center gap-2 text-sm font-medium"><Filter className="w-4 h-4" /> Filter</button></div>
+        <div className="flex gap-2"><button className="px-4 py-2 rounded-xl border border-slate-200 flex items-center gap-2 text-sm font-medium opacity-40 cursor-not-allowed" disabled title="Not available yet"><Filter className="w-4 h-4" /> Filter</button></div>
       </div>
       <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
         <table className="w-full text-left">
@@ -164,7 +164,17 @@ const TransactionMonitoring = ({ isViewer }: { isViewer?: boolean }) => {
       <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
         <table className="w-full text-left">
           <thead className="bg-slate-50"><tr><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">Transaction</th><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">Amount</th><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">Status</th><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">Date</th><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 text-right">Actions</th></tr></thead>
-          <tbody className="divide-y divide-slate-100">{activeTxs.map(tx => (<tr key={tx.id} className="hover:bg-slate-50"><td className="px-6 py-4"><div className="text-sm font-bold">{tx.merchant?.businessName || 'Merchant'}</div><div className="text-xs text-slate-400">ID: {tx.id.slice(0, 8)}...</div></td><td className="px-6 py-4 font-bold text-sm">${Number(tx.grossAmount).toFixed(2)}</td><td className="px-6 py-4"><span className="px-2 py-1 rounded-full text-[10px] font-bold uppercase bg-emerald-100 text-emerald-700">COMPLETED</span></td><td className="px-6 py-4 text-sm text-slate-500">{new Date(tx.createdAt).toLocaleString()}</td><td className="px-6 py-4 text-right">{!isViewer && <button className="text-xs font-bold text-rose-600">REFUND</button>}</td></tr>))}</tbody>
+          <tbody className="divide-y divide-slate-100">{activeTxs.map(tx => (<tr key={tx.id} className="hover:bg-slate-50"><td className="px-6 py-4"><div className="text-sm font-bold">{tx.merchant?.businessName || 'Merchant'}</div><div className="text-xs text-slate-400">ID: {tx.id.slice(0, 8)}...</div></td><td className="px-6 py-4 font-bold text-sm">${Number(tx.grossAmount).toFixed(2)}</td><td className="px-6 py-4">{(() => {
+                /* This badge was hardcoded to COMPLETED for every row, so a PENDING
+                   or ABANDONED transaction was shown to the platform admin as
+                   completed. It now reports the row's real status. */
+                const st = (tx as any).status ?? 'UNKNOWN';
+                const tone = st === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700'
+                  : st === 'PENDING' ? 'bg-amber-100 text-amber-700'
+                  : st === 'ABANDONED' ? 'bg-slate-200 text-slate-600'
+                  : 'bg-rose-100 text-rose-700';
+                return <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${tone}`}>{st}</span>;
+              })()}</td><td className="px-6 py-4 text-sm text-slate-500">{new Date(tx.createdAt).toLocaleString()}</td><td className="px-6 py-4 text-right">{!isViewer && <button className="text-xs font-bold text-rose-600 opacity-40 cursor-not-allowed" disabled title="Not available yet">REFUND</button>}</td></tr>))}</tbody>
         </table>
       </div>
     </div>

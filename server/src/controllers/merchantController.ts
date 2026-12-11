@@ -12,6 +12,8 @@ import { TransactionService } from '../services/transactionService';
 import { QrCheckoutService } from '../services/qrCheckoutService';
 import { MarginCopilotService } from '../services/marginCopilotService';
 import { logger } from '../utils/logger';
+import { CoopService } from '../services/coopService';
+import { SupplyChainService } from '../services/supplyChainService';
 
 
 
@@ -582,27 +584,111 @@ export const updateBookingStatus = async (req: AuthRequest, res: Response) => {
   }
 };
 
+/**
+ * Co-op deals, supply-chain matches and deal commitments.
+ *
+ * WHAT THESE REPLACED: all three handlers returned hardcoded data. getCoopDeals
+ * invented suppliers ("Bulk Coffee Beans / Ethical Beans Co. / 15%"),
+ * getSupplyChainMatches invented named businesses and figures ("Sysco ->
+ * Local Harvest Collective, 12% savings, impact score 95"), and
+ * commitToCoopDeal replied `status: 'SUCCESS'` while recording nothing -- a
+ * merchant committing to purchase volume was told it worked and it had not.
+ *
+ * All three were shadowing implementations that already existed and worked:
+ * CoopService.commitToDeal (which upserts the commitment and recomputes the
+ * deal total from an aggregate) and SupplyChainService.getMatches.
+ *
+ * Note the units, which the mock data had wrong in kind, not just in value:
+ * SupplyMatch.potentialSavings is a DOLLAR amount per month (computed as
+ * avgMonthlySpend * 0.05), and matchConfidence is on a 0-1 scale. The mock
+ * rendered them as "12%" and "95%".
+ */
 export const getCoopDeals = async (req: AuthRequest, res: Response) => {
-  // Mock co-op deals for now
-  res.json([
-    { id: 'deal-1', name: 'Bulk Coffee Beans', supplier: 'Ethical Beans Co.', discount: '15%', minQuantity: 50, currentCommitted: 30 },
-    { id: 'deal-2', name: 'Eco-Friendly Packaging', supplier: 'GreenPack', discount: '20%', minQuantity: 1000, currentCommitted: 450 },
-    { id: 'deal-3', name: 'Organic Milk', supplier: 'Local Dairy Coop', discount: '10%', minQuantity: 100, currentCommitted: 85 }
-  ]);
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const merchant = await prisma.merchant.findUnique({ where: { userId: req.user.id } });
+    if (!merchant) return res.status(404).json({ error: 'Merchant profile not found' });
+
+    // Only deals in purchasing groups this merchant actually belongs to.
+    const deals = await prisma.groupDeal.findMany({
+      where: {
+        status: 'OPEN',
+        group: { members: { some: { merchantId: merchant.id, isActive: true } } },
+      },
+      orderBy: { deadline: 'asc' },
+    });
+
+    res.json(deals.map(d => {
+      const retail = Number(d.unitPriceRetail);
+      const group = Number(d.unitPriceGroup);
+      const pct = retail > 0 ? Math.round(((retail - group) / retail) * 100) : 0;
+      return {
+        id: d.id,
+        name: d.productDescription,
+        supplier: d.supplierName,
+        discount: `${pct}%`,
+        minQuantity: d.minQuantity,
+        currentCommitted: d.currentCommitments,
+        deadline: d.deadline,
+      };
+    }));
+  } catch (err: any) {
+    logger.error('getCoopDeals failed', { error: err.message });
+    res.status(500).json({ error: err.message });
+  }
 };
 
 export const commitToCoopDeal = async (req: AuthRequest, res: Response) => {
-  const { id } = req.params;
-  const { quantity } = z.object({ quantity: z.number().positive() }).parse(req.body);
-  res.json({ message: `Committed ${quantity} to deal ${id}`, status: 'SUCCESS' });
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const { id } = req.params;
+    const { quantity } = z.object({ quantity: z.number().int().positive() }).parse(req.body);
+
+    const merchant = await prisma.merchant.findUnique({ where: { userId: req.user.id } });
+    if (!merchant) return res.status(404).json({ error: 'Merchant profile not found' });
+
+    const commitment = await CoopService.commitToDeal(id as string, merchant.id, quantity);
+    res.json(commitment);
+  } catch (err: any) {
+    // A closed deal or a non-member is the caller's problem, not a server fault.
+    const clientFault = /not open|does not exist|not an active member/i.test(err.message || '');
+    logger.error('commitToCoopDeal failed', { error: err.message });
+    res.status(clientFault ? 400 : 500).json({ error: err.message });
+  }
 };
 
 export const getSupplyChainMatches = async (req: AuthRequest, res: Response) => {
-  // Mock supply chain matches
-  res.json([
-    { id: 'match-1', currentSupplier: 'Sysco', suggestedMatch: 'Local Harvest Collective', potentialSavings: '12%', impactScore: 95 },
-    { id: 'match-2', currentSupplier: 'Amazon Business', suggestedMatch: 'Community Office Supply', potentialSavings: '5%', impactScore: 88 }
-  ]);
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const merchant = await prisma.merchant.findUnique({ where: { userId: req.user.id } });
+    if (!merchant) return res.status(404).json({ error: 'Merchant profile not found' });
+
+    const matches = await SupplyChainService.getMatches(merchant.id);
+
+    // The supplier the merchant currently buys from, where they have told us.
+    const relationships = await prisma.supplyRelationship.findMany({
+      where: { buyerMerchantId: merchant.id },
+    });
+    const currentByCategory = new Map<string, string>();
+    for (const rel of relationships) {
+      const name = rel.externalSupplierName;
+      if (name) currentByCategory.set(rel.productCategory, name);
+    }
+
+    res.json(matches.map((m: any) => ({
+      id: m.id,
+      productCategory: m.productCategory,
+      currentSupplier: currentByCategory.get(m.productCategory) ?? null,
+      suggestedMatch: m.suggestedSupplier?.businessName ?? null,
+      // Dollars per month, not a percentage.
+      potentialMonthlySavings: Number(m.potentialSavings),
+      // 0-1 from the matching heuristic, surfaced as a percentage.
+      matchConfidencePct: Math.round((m.matchConfidence ?? 0) * 100),
+    })));
+  } catch (err: any) {
+    logger.error('getSupplyChainMatches failed', { error: err.message });
+    res.status(500).json({ error: err.message });
+  }
 };
 
 export const getBenefitsPrograms = async (req: AuthRequest, res: Response) => {

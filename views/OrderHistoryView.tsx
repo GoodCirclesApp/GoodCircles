@@ -114,7 +114,7 @@ export const OrderHistoryView: React.FC = () => {
                 </div>
               </div>
 
-              <button className="w-full bg-black text-white py-6 rounded-3xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all">Download Receipt</button>
+              <button className="w-full bg-black text-white py-6 rounded-3xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Download Receipt</button>
             </div>
           ) : (
             <div className="bg-slate-50 p-12 rounded-[4rem] text-center space-y-4">

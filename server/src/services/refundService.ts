@@ -34,6 +34,25 @@ export class RefundService {
 
     if (tx.refund) throw new Error('Transaction has already been refunded');
 
+    // Card refunds are refused rather than recorded.
+    //
+    // The INTERNAL (wallet) branch below moves real balances. The STRIPE branch did
+    // not: it created a transactionRefund row and returned it, so the caller was told
+    // the refund succeeded while no money moved at Stripe. Worse, `tx.refund` is the
+    // idempotency guard three lines above -- a phantom row would permanently block the
+    // real refund from ever being processed once the Stripe path exists.
+    //
+    // Refusing is the honest answer until a Stripe refund call is implemented here.
+    if (tx.paymentMethod !== 'INTERNAL') {
+      const err: any = new Error(
+        'Card refunds are not available yet. Refunding a card payment requires a Stripe refund, ' +
+        'which is not yet implemented, so no refund has been recorded. Issue the refund in the ' +
+        'Stripe dashboard and it will need reconciling here afterwards.'
+      );
+      err.status = 501;
+      throw err;
+    }
+
     // The refund amount = what the neighbor paid minus the non-refundable donation.
     // Algebraically equivalent to merchantNet + platformFee.
     const neighborRefundAmount = tx.merchantNet.add(tx.platformFee);
@@ -85,8 +104,8 @@ export class RefundService {
 
         // Nonprofit wallet is intentionally NOT debited — donation is final and non-refundable.
       }
-      // For STRIPE transactions: record the refund record only.
-      // TODO: Stripe partial refund execution deferred to live-testing webhook.
+      // Only INTERNAL transactions reach this point; card refunds are refused above
+      // until an actual Stripe refund call exists here.
 
       const refund = await client.transactionRefund.create({
         data: {

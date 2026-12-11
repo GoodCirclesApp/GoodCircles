@@ -119,7 +119,7 @@ export const MerchantBenefits: React.FC = () => {
                 <p className="text-sm font-black italic">GC-HEALTH-001</p>
               </div>
             </div>
-            <button className="mt-8 w-full py-4 border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-white transition-all">View Full Policy</button>
+            <button className="mt-8 w-full py-4 border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-white transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">View Full Policy</button>
           </div>
         </div>
       )}

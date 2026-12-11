@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { ImagePlaceholder } from './ImagePlaceholder';
 import { Product, User } from '../types';
 import { PRODUCT_CATEGORIES } from '../constants';
 import { merchantService } from '../services/merchantService';
@@ -22,7 +23,7 @@ export const MerchantListings: React.FC = () => {
     cogs: '',
     category: PRODUCT_CATEGORIES[0],
     type: 'PRODUCT' as 'PRODUCT' | 'SERVICE',
-    imageUrl: 'https://picsum.photos/seed/product/400/400'
+    imageUrl: ''
   });
 
   useEffect(() => {
@@ -55,7 +56,7 @@ export const MerchantListings: React.FC = () => {
       }
       setIsAdding(false);
       setEditingId(null);
-      setFormData({ name: '', description: '', price: '', cogs: '', category: PRODUCT_CATEGORIES[0], type: 'PRODUCT', imageUrl: 'https://picsum.photos/seed/product/400/400' });
+      setFormData({ name: '', description: '', price: '', cogs: '', category: PRODUCT_CATEGORIES[0], type: 'PRODUCT', imageUrl: '' });
       fetchListings();
     } catch (err) {
       console.error('Failed to save listing', err);
@@ -123,8 +124,8 @@ export const MerchantListings: React.FC = () => {
         <div className="bg-[#7851A9] text-white p-4 rounded-2xl flex justify-between items-center animate-in slide-in-from-top-4">
           <p className="text-[10px] font-black uppercase tracking-widest">{selectedIds.length} items selected</p>
           <div className="flex gap-4">
-            <button className="text-[10px] font-black uppercase tracking-widest hover:underline">Bulk Deactivate</button>
-            <button className="text-[10px] font-black uppercase tracking-widest hover:underline">Change Category</button>
+            <button className="text-[10px] font-black uppercase tracking-widest hover:underline opacity-40 cursor-not-allowed" disabled title="Not available yet">Bulk Deactivate</button>
+            <button className="text-[10px] font-black uppercase tracking-widest hover:underline opacity-40 cursor-not-allowed" disabled title="Not available yet">Change Category</button>
           </div>
         </div>
       )}
@@ -143,7 +144,9 @@ export const MerchantListings: React.FC = () => {
               >
                 {selectedIds.includes(l.id) && <Check size={14} />}
               </div>
-              <img src={l.imageUrl} className="w-16 h-16 rounded-2xl object-cover shadow-sm" />
+              {l.imageUrl
+                ? <img src={l.imageUrl} className="w-16 h-16 rounded-2xl object-cover shadow-sm" alt={l.name} />
+                : <ImagePlaceholder label={l.name} className="w-16 h-16 rounded-2xl" compact />}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <h4 className="text-lg font-black truncate uppercase italic tracking-tighter">{l.name}</h4>
@@ -264,14 +267,16 @@ export const MerchantListings: React.FC = () => {
                  <div className="space-y-2">
                     <label className="text-[10px] font-black text-slate-400 uppercase ml-2">Image Asset</label>
                     <div className="relative group">
-                      <input 
-                        type="text" value={formData.imageUrl} onChange={e => setFormData({...formData, imageUrl: e.target.value})}
-                        className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none pr-12"
-                        placeholder="Image URL"
+                      {/* Disabled deliberately: there is no image column on
+                          ProductService, so anything entered here was discarded
+                          without telling the merchant, and the upload button had
+                          no handler at all. See HELD-MIGRATION-product-image.md. */}
+                      <input
+                        type="text" value="" disabled readOnly
+                        className="w-full p-5 bg-slate-100 border border-slate-100 rounded-2xl font-bold outline-none pr-12 cursor-not-allowed text-slate-400"
+                        placeholder="Product photos not available yet"
                       />
-                      <button type="button" className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-black">
-                        <Upload size={18} />
-                      </button>
+                      <Upload size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300" />
                     </div>
                  </div>
               </div>

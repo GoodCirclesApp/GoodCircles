@@ -201,7 +201,7 @@ export const MerchantWelcomeKit: React.FC<Props> = ({ merchantName, onClose }) =
                       <div className="space-y-1">
                         <p className="text-sm font-black text-black">"Proud Good Circles Merchant" Decal</p>
                         <p className="text-xs text-slate-500 font-medium leading-relaxed">3" × 3" vinyl decal for your storefront window. Lets customers know every purchase creates community impact.</p>
-                        <button className="mt-2 px-4 py-1.5 border border-slate-200 rounded-xl text-[9px] font-black uppercase tracking-widest text-slate-400 hover:border-[#7851A9]/30 hover:text-[#7851A9] transition-all">
+                        <button className="mt-2 px-4 py-1.5 border border-slate-200 rounded-xl text-[9px] font-black uppercase tracking-widest text-slate-400 hover:border-[#7851A9]/30 hover:text-[#7851A9] transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">
                           Request Decal →
                         </button>
                       </div>
@@ -220,7 +220,7 @@ export const MerchantWelcomeKit: React.FC<Props> = ({ merchantName, onClose }) =
                       <div className="space-y-1">
                         <p className="text-sm font-black text-black">QR Code Tent Card</p>
                         <p className="text-xs text-slate-500 font-medium leading-relaxed">4" × 6" folded card with your unique QR code for in-store payments via the Good Circles wallet.</p>
-                        <button className="mt-2 px-4 py-1.5 border border-slate-200 rounded-xl text-[9px] font-black uppercase tracking-widest text-slate-400 hover:border-[#7851A9]/30 hover:text-[#7851A9] transition-all">
+                        <button className="mt-2 px-4 py-1.5 border border-slate-200 rounded-xl text-[9px] font-black uppercase tracking-widest text-slate-400 hover:border-[#7851A9]/30 hover:text-[#7851A9] transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">
                           Generate QR Card →
                         </button>
                       </div>

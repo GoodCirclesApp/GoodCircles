@@ -48,7 +48,8 @@ export interface Product {
   category: string;
   merchantId: string;
   merchantName: string;
-  imageUrl: string;
+  /** Optional: ProductService has no image column yet (HELD-MIGRATION-product-image.md). */
+  imageUrl?: string;
   type: ProductType;
   regionId?: string;
   latitude?: number;
@@ -215,7 +216,7 @@ export interface ImpactStory {
   nonprofitId: string;
   title: string;
   description: string;
-  imageUrl: string;
+  imageUrl?: string;
   date: string;
 }
 
@@ -223,7 +224,7 @@ export interface CommunityProject {
   id: string;
   name: string;
   description: string;
-  imageUrl: string;
+  imageUrl?: string;
   goalAmount: number;
   currentAmount: number;
   nonprofitId: string;

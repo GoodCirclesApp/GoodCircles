@@ -177,7 +177,7 @@ export const CoopDashboard: React.FC = () => {
                       <span className="text-xs text-slate-500 uppercase font-semibold tracking-wider">{group.coopType.replace('_', ' ')}</span>
                     </div>
                   </div>
-                  <button className="w-full py-3 bg-slate-900 text-white rounded-xl font-medium hover:bg-slate-800 transition-colors flex items-center justify-center gap-2">
+                  <button className="w-full py-3 bg-slate-900 text-white rounded-xl font-medium hover:bg-slate-800 transition-colors flex items-center justify-center gap-2 opacity-40 cursor-not-allowed" disabled title="Not available yet">
                     Browse Deals
                     <ArrowRight className="w-4 h-4" />
                   </button>
@@ -198,7 +198,7 @@ export const CoopDashboard: React.FC = () => {
               cooperative buying power will automatically activate for your business.
             </p>
             <div className="pt-4">
-              <button className="px-6 py-3 bg-white border border-slate-200 text-slate-900 rounded-xl font-medium hover:bg-slate-50 transition-colors inline-flex items-center gap-2">
+              <button className="px-6 py-3 bg-white border border-slate-200 text-slate-900 rounded-xl font-medium hover:bg-slate-50 transition-colors inline-flex items-center gap-2 opacity-40 cursor-not-allowed" disabled title="Not available yet">
                 Invite Peer Merchants
                 <Users className="w-4 h-4" />
               </button>

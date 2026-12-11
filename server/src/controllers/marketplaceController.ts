@@ -5,91 +5,24 @@ import { AvailabilityService } from '../services/availabilityService';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { sendCustomerReceiptEmail, sendMerchantOrderEmail } from '../services/emailService';
 import { normalizePaymentMethod } from '../lib/paymentMethod';
+import { GC_DISCOUNT_RATE, NONPROFIT_RATE, PLATFORM_RATE } from '../lib/splitRates';
+import { CARD_RATE_PCT, CARD_RATE_FIXED } from '../lib/cardPricing';
 
-// Category-based placeholder images using picsum.photos (free, no API key needed)
-const CATEGORY_IMAGES: Record<string, string[]> = {
-  'Dining': [
-    'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?w=400&h=400&fit=crop',
-  ],
-  'Home Services': [
-    'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=400&h=400&fit=crop',
-  ],
-  'Home Maintenance': [
-    'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?w=400&h=400&fit=crop',
-  ],
-  'Professional Services': [
-    'https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1521791136064-7986c2920216?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1497215842964-222b430dc094?w=400&h=400&fit=crop',
-  ],
-  'Groceries': [
-    'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1506484381205-f7945b8a832e?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1543168256-418811576931?w=400&h=400&fit=crop',
-  ],
-  'Groceries & Staples': [
-    'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1506484381205-f7945b8a832e?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=400&h=400&fit=crop',
-  ],
-  'Education': [
-    'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&h=400&fit=crop',
-  ],
-  'Home & Garden': [
-    'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?w=400&h=400&fit=crop',
-  ],
-  'Gifts': [
-    'https://images.unsplash.com/photo-1513885535751-8b9238bd345a?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=400&h=400&fit=crop',
-  ],
-  'Activities': [
-    'https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1445019980597-93fa8acb246c?w=400&h=400&fit=crop',
-  ],
-  'Health & Wellness': [
-    'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=400&h=400&fit=crop',
-    'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=400&fit=crop',
-  ],
-};
-
-const DEFAULT_IMAGES = [
-  'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400&h=400&fit=crop',
-  'https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=400&h=400&fit=crop',
-  'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=400&h=400&fit=crop',
-];
-
-function getImageForProduct(category: string, index: number): string {
-  const images = CATEGORY_IMAGES[category] || DEFAULT_IMAGES;
-  return images[index % images.length];
-}
+/**
+ * Product imagery comes from the merchant, or it is absent.
+ *
+ * WHAT THIS REPLACED: a table of 43 stock photo URLs, assigned to every listing
+ * as `imageUrl` WITHOUT consulting the listing's own image at all. A merchant who
+ * photographed their product never saw that photo in the marketplace; a neighbour
+ * saw a professional stock shot and would reasonably take it for the actual item.
+ * It was also a visible bug: the chosen photo was keyed on the listing's position
+ * in the result set, so one product showed different photos depending on sort,
+ * page or filter, while the detail endpoint always passed position 0 -- so the
+ * grid and the detail page disagreed about the same product.
+ *
+ * A listing with no image now returns imageUrl: null and the client renders an
+ * honest placeholder. An empty frame is better than someone else's photograph.
+ */
 
 export const searchMarketplace = async (req: Request, res: Response) => {
   const { q, type, category, price_min, price_max, sort, region, page = 1, limit = 20 } = req.query;
@@ -168,7 +101,11 @@ export const searchMarketplace = async (req: Request, res: Response) => {
         createdAt: listing.createdAt,
         merchantId: listing.merchantId,
         merchantName: listing.merchant?.businessName || 'Local Merchant',
-        imageUrl: getImageForProduct(listing.category, index),
+        // ProductService has NO image column, so there is nothing truthful to send.
+        // See docs/HELD-MIGRATION-product-image.md -- until that is approved and
+        // applied, merchants cannot attach a photo and the client renders a
+        // placeholder rather than a borrowed stock image.
+        imageUrl: null,
         regionId: listing.merchant?.regionId || undefined,
         latitude: listing.merchant?.latitude ? Number(listing.merchant.latitude) : undefined,
         longitude: listing.merchant?.longitude ? Number(listing.merchant.longitude) : undefined,
@@ -285,19 +222,23 @@ export const getListingDetail = async (req: Request, res: Response) => {
 
     const price = Number(listing.price);
     const cogs = Number(listing.cogs);
-    const discountAmount = price * 0.10;
+    // Rates are imported, never re-typed: this preview previously carried its own
+    // copies of the discount, nonprofit, platform and card rates, which is exactly
+    // the drift the splitRates load-time guard exists to prevent.
+    const discountAmount = price * GC_DISCOUNT_RATE;
     const memberPrice = price - discountAmount;
     // Net profit is on the discounted (member) price, not gross — matches calculateDistribution.
     const netProfit = memberPrice - cogs;
-    const nonprofitShare = netProfit * 0.10;
-    const platformFee = netProfit * 0.01;
+    const nonprofitShare = netProfit * NONPROFIT_RATE;
+    const platformFee = netProfit * PLATFORM_RATE;
     const merchantNet = price - discountAmount - nonprofitShare - platformFee;
-    const cardProcessingFee = memberPrice * 0.029 + 0.30;
+    const cardProcessingFee = memberPrice * CARD_RATE_PCT + CARD_RATE_FIXED;
 
     res.json({
       ...listing,
       merchantName: listing.merchant?.businessName || 'Local Merchant',
-      imageUrl: getImageForProduct(listing.category, 0),
+      // No image column on ProductService yet — see HELD-MIGRATION-product-image.md
+      imageUrl: null,
       priceBreakdown: {
         originalPrice: price,
         yourDiscount: Math.round(discountAmount * 100) / 100,

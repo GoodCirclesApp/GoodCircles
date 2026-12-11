@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { logger } from '../utils/logger';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { z } from 'zod';
@@ -200,15 +201,36 @@ export const waiveDiscount = async (req: AuthRequest, res: Response) => {
 
   try {
     const { initiativeId, amount } = schema.parse(req.body);
-    
-    // In a real app, we'd deduct from the user's pending discount or wallet
-    // For now, we'll just update the initiative funding
-    const initiative = await prisma.communityInitiative.update({
-      where: { id: initiativeId },
-      data: { currentFunding: { increment: amount } }
-    });
 
-    res.json(initiative);
+    // REFUSED, deliberately. This handler used to do:
+    //
+    //   await prisma.communityInitiative.update({
+    //     where: { id: initiativeId },
+    //     data: { currentFunding: { increment: amount } }
+    //   });
+    //
+    // `amount` is supplied by the caller, and nothing was debited, no ledger
+    // entry was written and no record was kept of who contributed. Any
+    // authenticated user could post an arbitrary figure and inflate an
+    // initiative's funding for free -- and currentFunding is rendered publicly
+    // with a dollar total and a progress bar. The number the platform exists to
+    // report was forgeable by anyone with an account.
+    //
+    // A waived discount already has a real route to an initiative: it is captured
+    // as waivedDiscountAmount at checkout and settled to the elected initiative's
+    // nonprofit, from an actual transaction, for an actual amount. That is where
+    // this belongs; it cannot be a free-form figure posted by the client.
+    logger.warn('waive-discount refused: endpoint not wired to a real waived discount', {
+      userId: req.user.id,
+      initiativeId,
+      requestedAmount: amount,
+    });
+    return res.status(501).json({
+      error:
+        'Directing a waived discount to an initiative is not available yet. The waived ' +
+        'amount has to come from a real purchase rather than being entered directly, so ' +
+        'nothing has been recorded.',
+    });
   } catch (err: any) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues });
     res.status(500).json({ error: err.message });

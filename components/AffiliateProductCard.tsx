@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ImagePlaceholder } from './ImagePlaceholder';
 import { ExternalLink, ShoppingBag } from 'lucide-react';
 
 export interface AffiliateListingData {
@@ -65,14 +66,15 @@ export const AffiliateProductCard: React.FC<Props> = ({ listing, currencySymbol 
 
       {/* Image */}
       <div className="relative">
-        <img
-          src={listing.imageUrl ?? 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400&h=400&fit=crop'}
-          className="w-full aspect-square object-cover"
-          alt={listing.title}
-          onError={(e) => {
-            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400&h=400&fit=crop';
-          }}
-        />
+        {listing.imageUrl ? (
+          <img
+            src={listing.imageUrl}
+            className="w-full aspect-square object-cover"
+            alt={listing.title}
+          />
+        ) : (
+          <ImagePlaceholder label={listing.title} className="w-full aspect-square" />
+        )}
         {/* Overlay on hover */}
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-all" />
       </div>

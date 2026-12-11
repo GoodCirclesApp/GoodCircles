@@ -6,7 +6,6 @@ import { useLedgerStore } from '../hooks/useLedgerStore';
 import { useRegionalStore } from '../hooks/useRegionalStore';
 import { EcosystemHealthHUD } from './EcosystemHealthHUD';
 import { IntegrityTestSuite } from './IntegrityTestSuite';
-import { WorkloadDiagnostic } from './WorkloadDiagnostic';
 import { SentinelSecurity } from './SentinelSecurity';
 import { GovernanceNotes } from './GovernanceNotes';
 import { MerchantApprovals } from './MerchantApprovals';
@@ -24,7 +23,13 @@ interface Props {
 }
 
 export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, onUpdateProduct, globalStats }) => {
-  const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'LEDGER' | 'INTEGRITY' | 'WORKLOAD' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'NOTES' | 'REGIONS' | 'TREASURY' | 'MEDIATION'>('HEALTH');
+  // Same predicate ComplianceAudit uses, so the headline figure and the list agree.
+  const flaggedListings = products.filter(
+    p => p.cogsAuditStatus === 'SUSPICIOUS' || p.msrpAuditStatus === 'FLAGGED'
+  ).length;
+  const flaggedListingRate = products.length > 0 ? (flaggedListings / products.length) * 100 : 0;
+
+  const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'LEDGER' | 'INTEGRITY' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'NOTES' | 'REGIONS' | 'TREASURY' | 'MEDIATION'>('HEALTH');
   
   const { batches, treasuryStats, resolveDispute } = useLedgerStore();
   const { allRegions, updateCommunityPolicy } = useRegionalStore();
@@ -58,14 +63,17 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
             <h2 className="text-5xl font-black italic uppercase tracking-tighter">Network Overseer.</h2>
             <p className="text-slate-500 font-medium mt-4">Platform totals compiled from recorded transactions.</p>
           </header>
-          <EcosystemHealthHUD 
-            totalFeesSaved={globalStats.totalFeesSaved} 
-            activeNodes={globalStats.merchantCount + globalStats.nonprofitCount} 
-            anomalyRate={0.04} 
+          {/* anomalyRate was hardcoded to 0.04, so the Integrity Index always read
+              99.96% regardless of the catalogue. It is now computed from the same
+              flags ComplianceAudit lists. */}
+          <EcosystemHealthHUD
+            totalFeesSaved={globalStats.totalFeesSaved}
+            activeNodes={globalStats.merchantCount + globalStats.nonprofitCount}
+            anomalyRate={flaggedListingRate}
+            listingCount={products.length}
             merchantCount={globalStats.merchantCount}
             nonprofitCount={globalStats.nonprofitCount}
           />
-          <WorkloadDiagnostic />
         </div>
       )}
 

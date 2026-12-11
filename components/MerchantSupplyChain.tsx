@@ -82,23 +82,34 @@ export const MerchantSupplyChain: React.FC = () => {
                   <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 relative z-10">
                     <div className="flex-1 space-y-4">
                       <div className="flex items-center gap-4">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{m.currentSupplier}</span>
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                          {m.currentSupplier ?? 'Current supplier not recorded'}
+                        </span>
                         <ArrowRight size={14} className="text-slate-300" />
-                        <span className="text-lg font-black uppercase italic tracking-tighter text-[#7851A9]">{m.suggestedMatch}</span>
+                        <span className="text-lg font-black uppercase italic tracking-tighter text-[#7851A9]">
+                          {m.suggestedMatch ?? 'Supplier name unavailable'}
+                        </span>
                       </div>
-                      <p className="text-[10px] font-medium text-slate-400 max-w-md italic">Transitioning to this local partner will keep capital within the community and reduce your logistics carbon footprint.</p>
+                      {/* We do not measure carbon, so we no longer claim to. */}
+                      <p className="text-[10px] font-medium text-slate-400 max-w-md italic">
+                        Buying from a merchant already on the platform keeps the spend
+                        inside the circle. The saving below is an estimate from your
+                        declared monthly spend in this category, not a quote.
+                      </p>
                     </div>
                     <div className="flex gap-8 text-center">
                       <div>
-                        <p className="text-[10px] font-black text-slate-400 uppercase mb-1">Potential Savings</p>
-                        <p className="text-2xl font-black italic text-emerald-500">{m.potentialSavings}</p>
+                        <p className="text-[10px] font-black text-slate-400 uppercase mb-1">Est. Monthly Saving</p>
+                        <p className="text-2xl font-black italic text-emerald-500">
+                          ${(m.potentialMonthlySavings ?? 0).toFixed(2)}
+                        </p>
                       </div>
                       <div>
-                        <p className="text-[10px] font-black text-slate-400 uppercase mb-1">Impact Score</p>
-                        <p className="text-2xl font-black italic text-[#7851A9]">{m.impactScore}%</p>
+                        <p className="text-[10px] font-black text-slate-400 uppercase mb-1">Match Confidence</p>
+                        <p className="text-2xl font-black italic text-[#7851A9]">{m.matchConfidencePct ?? 0}%</p>
                       </div>
                     </div>
-                    <button className="w-full md:w-auto px-8 py-4 bg-black text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all">
+                    <button className="w-full md:w-auto px-8 py-4 bg-black text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">
                       View Proposal
                     </button>
                   </div>
@@ -126,7 +137,7 @@ export const MerchantSupplyChain: React.FC = () => {
                   <p className="text-4xl font-black italic">—</p>
                 </div>
               </div>
-              <button className="w-full mt-8 py-4 bg-white text-black rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all">
+              <button className="w-full mt-8 py-4 bg-white text-black rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">
                 Run Full Audit
               </button>
             </div>
