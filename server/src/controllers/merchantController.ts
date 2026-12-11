@@ -12,6 +12,7 @@ import { TransactionService } from '../services/transactionService';
 import { QrCheckoutService } from '../services/qrCheckoutService';
 import { MarginCopilotService } from '../services/marginCopilotService';
 import { logger } from '../utils/logger';
+import { GC_DISCOUNT_RATE } from '../lib/splitRates';
 import { CoopService } from '../services/coopService';
 import { SupplyChainService } from '../services/supplyChainService';
 
@@ -89,7 +90,8 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
   }
 };
 
-const MEMBER_DISCOUNT_RATE = 0.10;
+// Imported rather than re-typed; splitRates is the single source of truth.
+const MEMBER_DISCOUNT_RATE = GC_DISCOUNT_RATE;
 const MARGIN_ERROR = 'Price must yield positive margin after the 10% member discount (price × 0.9 must exceed COGS)';
 const CLEARANCE_COGS_ERROR = 'Clearance listings must have COGS set to 0 (cost is treated as sunk)';
 
@@ -102,6 +104,17 @@ const listingSchema = z.object({
   type: z.enum(['PRODUCT', 'SERVICE']),
   category: z.string(),
   isActive: z.boolean().optional().default(true),
+  // A merchant's own photograph. https only, so a page shown to neighbours cannot
+  // be made to load mixed content or an arbitrary scheme. Blank means "no photo",
+  // which renders the placeholder rather than a borrowed stock image.
+  imageUrl: z
+    .union([
+      z.literal('').transform(() => undefined),
+      z.string().trim().max(2048).url().startsWith('https://', {
+        message: 'Image URL must start with https://',
+      }),
+    ])
+    .optional(),
 })
   .refine(
     data => !data.isClearance || data.cogs === 0,

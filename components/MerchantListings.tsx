@@ -267,14 +267,16 @@ export const MerchantListings: React.FC = () => {
                  <div className="space-y-2">
                     <label className="text-[10px] font-black text-slate-400 uppercase ml-2">Image Asset</label>
                     <div className="relative group">
-                      {/* Disabled deliberately: there is no image column on
-                          ProductService, so anything entered here was discarded
-                          without telling the merchant, and the upload button had
-                          no handler at all. See HELD-MIGRATION-product-image.md. */}
+                      {/* Now persisted: ProductService.imageUrl exists as of the
+                          add_product_image migration. https only -- the server
+                          rejects anything else, so say so here rather than letting
+                          the save fail. Upload-to-bucket is still a separate job;
+                          until then this is a link to a photo the merchant hosts. */}
                       <input
-                        type="text" value="" disabled readOnly
-                        className="w-full p-5 bg-slate-100 border border-slate-100 rounded-2xl font-bold outline-none pr-12 cursor-not-allowed text-slate-400"
-                        placeholder="Product photos not available yet"
+                        type="url" value={formData.imageUrl}
+                        onChange={e => setFormData({...formData, imageUrl: e.target.value})}
+                        className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none pr-12"
+                        placeholder="https://… link to a photo of your product"
                       />
                       <Upload size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300" />
                     </div>

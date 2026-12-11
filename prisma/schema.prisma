@@ -352,6 +352,7 @@ model ProductService {
   type               String
   category           String
   upc                String? // Universal Product Code — used for affiliate deduplication
+  imageUrl           String? // merchant-supplied product photograph; null renders a placeholder
   isActive           Boolean             @default(true)
   createdAt          DateTime            @default(now())
   transactions       Transaction[]

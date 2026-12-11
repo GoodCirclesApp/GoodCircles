@@ -101,11 +101,9 @@ export const searchMarketplace = async (req: Request, res: Response) => {
         createdAt: listing.createdAt,
         merchantId: listing.merchantId,
         merchantName: listing.merchant?.businessName || 'Local Merchant',
-        // ProductService has NO image column, so there is nothing truthful to send.
-        // See docs/HELD-MIGRATION-product-image.md -- until that is approved and
-        // applied, merchants cannot attach a photo and the client renders a
-        // placeholder rather than a borrowed stock image.
-        imageUrl: null,
+        // The merchant's own photograph, or null -> the client renders a
+        // placeholder. Never a stock substitute; see the note at the top of this file.
+        imageUrl: listing.imageUrl ?? null,
         regionId: listing.merchant?.regionId || undefined,
         latitude: listing.merchant?.latitude ? Number(listing.merchant.latitude) : undefined,
         longitude: listing.merchant?.longitude ? Number(listing.merchant.longitude) : undefined,
@@ -237,8 +235,7 @@ export const getListingDetail = async (req: Request, res: Response) => {
     res.json({
       ...listing,
       merchantName: listing.merchant?.businessName || 'Local Merchant',
-      // No image column on ProductService yet — see HELD-MIGRATION-product-image.md
-      imageUrl: null,
+      imageUrl: listing.imageUrl ?? null,
       priceBreakdown: {
         originalPrice: price,
         yourDiscount: Math.round(discountAmount * 100) / 100,
