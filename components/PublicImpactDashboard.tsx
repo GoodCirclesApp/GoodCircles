@@ -551,7 +551,7 @@ export const PublicImpactDashboard: React.FC<PublicImpactProps> = ({ onClose, on
       {/* Footer */}
       <div className="text-center py-8 px-6">
         <p className="text-[#C2A76F] text-xs font-bold">Good Circles — Building community, one circle at a time.</p>
-        <p className="text-slate-300 text-[10px] mt-2">Data reflects platform activity. Updated in real-time.</p>
+        <p className="text-slate-300 text-[10px] mt-2">Reflects recorded platform activity at the time this page was loaded.</p>
       </div>
     </div>
   );

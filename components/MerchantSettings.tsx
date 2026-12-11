@@ -149,7 +149,7 @@ export const MerchantSettings: React.FC = () => {
             <div className="p-8 bg-slate-900 rounded-[3rem] text-white relative overflow-hidden">
               <div className="relative z-10 space-y-4">
                 <h5 className="text-lg font-black italic uppercase tracking-tighter">Opt-in to Collective Intelligence</h5>
-                <p className="text-slate-400 text-xs font-medium">Share your anonymized transaction data to help the co-op negotiate better deals and improve Sentinel AI audits. All participating merchants benefit from collective insights that help reduce costs and optimize operations.</p>
+                <p className="text-slate-400 text-xs font-medium">Share your anonymized transaction data so the co-op can negotiate supplier pricing with real volume figures, and so the category price benchmarks are drawn from more listings. Opting out does not affect your listings or payouts.</p>
                 <div className="flex items-center gap-4 pt-4">
                   <button className="px-8 py-3 bg-white text-black rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all">Opt-in Now</button>
                 </div>

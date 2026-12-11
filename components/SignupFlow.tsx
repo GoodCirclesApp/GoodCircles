@@ -335,7 +335,7 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
           value={name}
           onChange={setName}
           placeholder={
-            role === 'NONPROFIT' ? 'Community Food Bank, Inc.'
+            role === 'NONPROFIT' ? 'Your organization\u2019s legal name'
             : role === 'CDFI' ? 'Tri-County Community Development Fund'
             : 'Jane Smith'
           }

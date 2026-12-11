@@ -73,7 +73,7 @@ export const MerchantSupplyChain: React.FC = () => {
             <div className="flex justify-between items-center mb-10">
               <h3 className="text-xl font-black italic uppercase tracking-tighter">Suggested On-Platform Matches</h3>
               <div className="flex items-center gap-2 px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full text-[10px] font-black uppercase tracking-widest">
-                <Zap size={10} className="animate-pulse" /> Sentinel AI Active
+                <Zap size={10} /> On-Platform Suppliers
               </div>
             </div>
             <div className="space-y-6">
@@ -115,15 +115,15 @@ export const MerchantSupplyChain: React.FC = () => {
           <div className="bg-[#7851A9] p-10 rounded-[4rem] text-white shadow-2xl relative overflow-hidden">
             <div className="relative z-10">
               <h4 className="text-xl font-black uppercase italic tracking-tighter mb-2">Savings Calculator</h4>
-              <p className="text-white/60 text-xs font-medium mb-8">Estimate your annual savings by transitioning your supply chain.</p>
+              <p className="text-white/60 text-xs font-medium mb-8">Not yet available — this will estimate your annual savings once supplier pricing is connected.</p>
               <div className="space-y-6">
                 <div className="p-6 bg-white/10 rounded-3xl border border-white/20">
                   <p className="text-[10px] font-black uppercase tracking-widest text-white/60 mb-1">Estimated Annual Savings</p>
-                  <p className="text-4xl font-black italic">$4,120.00</p>
+                  <p className="text-4xl font-black italic">—</p>
                 </div>
                 <div className="p-6 bg-white/10 rounded-3xl border border-white/20">
                   <p className="text-[10px] font-black uppercase tracking-widest text-white/60 mb-1">Community Capital Kept</p>
-                  <p className="text-4xl font-black italic">$34,200.00</p>
+                  <p className="text-4xl font-black italic">—</p>
                 </div>
               </div>
               <button className="w-full mt-8 py-4 bg-white text-black rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all">

@@ -24,15 +24,15 @@ export const ComplianceAudit: React.FC<Props> = ({ products, onUpdateProduct }) 
     <div className="bg-white rounded-[4rem] p-12 border border-[#A20021]/20 shadow-sm space-y-12 animate-in fade-in duration-500">
       <div className="flex justify-between items-center">
         <div>
-          <h3 className="text-3xl font-black italic uppercase tracking-tighter">AI Integrity Exceptions</h3>
-          <p className="text-slate-400 text-xs font-medium mt-1">Real-time heuristics monitoring for MSRP hiking and COGS profit-hiding.</p>
+          <h3 className="text-3xl font-black italic uppercase tracking-tighter">Integrity Exceptions</h3>
+          <p className="text-slate-400 text-xs font-medium mt-1">Listings flagged by the category price check, or marked for review by hand.</p>
         </div>
         <span className="bg-red-50 text-red-500 px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest">Active Audit Flags: {suspiciousProducts.length}</span>
       </div>
       <div className="space-y-6">
         {suspiciousProducts.length === 0 ? (
           <div className="py-24 text-center border-2 border-dashed border-slate-100 rounded-[3rem]">
-            <p className="text-slate-400 font-bold italic">System Integrity Verified. No exceptions found.</p>
+            <p className="text-slate-400 font-bold italic">No listings are currently flagged.</p>
           </div>
         ) : (
           suspiciousProducts.map(p => (

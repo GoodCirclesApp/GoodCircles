@@ -134,7 +134,7 @@ export const FAQSection: React.FC<Props> = ({ role }) => {
                     />
                   </div>
                   <div className="space-y-3">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Certified Answer</label>
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Answer</label>
                     <textarea
                       value={editAnswer}
                       onChange={e => setEditAnswer(e.target.value)}

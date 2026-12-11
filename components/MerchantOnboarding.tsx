@@ -144,7 +144,7 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel }) =>
             <p className="text-[10px] font-black text-[#7851A9] uppercase tracking-widest mb-1">Step 2 of 3</p>
             <h3 className="text-3xl font-black italic uppercase tracking-tighter">Compliance & Presence</h3>
             <p className="text-slate-400 text-sm mt-2 font-medium">
-              Our Sentinel AI requires legal verification to authorize your listing.
+              We ask for your legal details so your listing can be attributed to a real business.
             </p>
           </header>
           <div className="space-y-5">
@@ -255,25 +255,32 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel }) =>
               </svg>
             </div>
             <p className="text-[10px] font-black text-[#7851A9] uppercase tracking-widest mb-1">Step 3 of 3</p>
-            <h3 className="text-3xl font-black italic uppercase tracking-tighter">Verification Complete</h3>
+            <h3 className="text-3xl font-black italic uppercase tracking-tighter">Details Received</h3>
             <p className="text-slate-400 text-sm mt-2 font-medium">
-              Sentinel AI has reviewed your credentials.
+              Here is what our automated screening returned. It is a signal, not a
+              verdict on your business, and a human reviews anything it flags.
             </p>
           </header>
 
           <div className="p-8 bg-slate-50 rounded-[2rem] border border-slate-100 space-y-5">
             <div className="flex justify-between items-center border-b border-slate-200 pb-4">
-              <p className="text-[10px] font-black uppercase text-slate-400">Legitimacy Score</p>
+              <p className="text-[10px] font-black uppercase text-slate-400">Screening Confidence</p>
               <p className={`text-2xl font-black italic ${
-                kybResult?.available && kybResult.confidence >= 0.8 ? 'text-emerald-500' : 'text-amber-500'
+                !kybResult?.available ? 'text-slate-400'
+                  : kybResult.confidence >= 0.8 ? 'text-emerald-500'
+                  : 'text-amber-500'
               }`}>
-                {kybResult?.confidence || 0}%
+                {kybResult?.available
+                  ? `${Math.round((kybResult.confidence ?? 0) * 100)}%`
+                  : 'Not checked'}
               </p>
             </div>
             <div className="space-y-1">
-              <p className="text-[10px] font-black uppercase text-slate-400">Audit Note</p>
+              <p className="text-[10px] font-black uppercase text-slate-400">Screening Note</p>
               <p className="text-sm font-medium text-slate-700 italic">
-                "{kybResult?.note || 'Verification complete.'}"
+                {kybResult?.note
+                  ? `"${kybResult.note}"`
+                  : 'The screening service could not be reached, so nothing was checked automatically.'}
               </p>
             </div>
             {kybResult?.riskFactors && kybResult.riskFactors.length > 0 && (
@@ -292,7 +299,7 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel }) =>
 
           <div className="bg-emerald-50 p-6 rounded-3xl border border-emerald-100">
             <p className="text-[10px] font-bold text-emerald-700 uppercase leading-relaxed text-center">
-              ✓ Beta accounts are automatically approved and funded. Click below to complete setup.
+              ✓ Beta accounts are approved automatically. Click below to finish setting up your store.
             </p>
           </div>
         </div>

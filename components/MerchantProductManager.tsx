@@ -87,7 +87,7 @@ export const MerchantProductManager: React.FC<Props> = ({ merchant, products, on
             <header className="flex justify-between items-start">
                <div>
                   <h3 className="text-3xl font-black italic uppercase tracking-tighter">New Asset Node.</h3>
-                  <p className="text-slate-400 text-xs font-medium">Assets are audited by Sentinel AI for MSRP/COGS transparency.</p>
+                  <p className="text-slate-400 text-xs font-medium">Listed prices are compared with the median for their category; outliers are flagged for review.</p>
                </div>
                <button type="button" onClick={() => setIsAdding(false)} className="text-slate-300 hover:text-black transition-colors">
                   <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M6 18L18 6M6 6l12 12" /></svg>

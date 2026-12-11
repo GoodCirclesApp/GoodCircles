@@ -55,7 +55,7 @@ export const ReferralCenter: React.FC<Props> = ({ user, onReferralSubmit }) => {
             <div className="py-10 text-center space-y-6 animate-in zoom-in duration-500">
                <div className="w-20 h-20 bg-emerald-500 text-white rounded-full flex items-center justify-center mx-auto shadow-2xl"><svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="4" d="M5 13l4 4L19 7" /></svg></div>
                <h4 className="text-2xl font-black italic uppercase tracking-tighter">Referral Captured</h4>
-               <p className="text-slate-400 text-sm font-medium">Sentinel AI has added this entity to the prospect queue.</p>
+               <p className="text-slate-400 text-sm font-medium">We have added them to the outreach list.</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">

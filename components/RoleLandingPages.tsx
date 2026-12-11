@@ -283,7 +283,7 @@ export const CdfiLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp }) =>
           <motion.div {...fadeUp()}>
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-8" style={{ background: `${BRAND.gold}14` }}>
               <Landmark size={13} style={{ color: BRAND.gold }} />
-              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: '#9a7d3a' }}>CDFI Fund Treasury-Certified Partners</span>
+              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: '#9a7d3a' }}>For CDFI Fund-Certified Lenders</span>
             </div>
             <h1 className="text-5xl md:text-6xl font-black text-[#1A1A1A] tracking-tight leading-[0.95]">
               Deploy Capital<br />

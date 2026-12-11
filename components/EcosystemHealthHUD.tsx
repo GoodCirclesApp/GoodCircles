@@ -63,7 +63,8 @@ export const EcosystemHealthHUD: React.FC<Props> = ({ totalFeesSaved, activeNode
                <p className="text-xs font-bold text-slate-300 uppercase">Verified</p>
             </div>
             <p className="text-xs text-slate-400 font-medium italic leading-relaxed">
-              Real-time MSRP/COGS variance across all regional ledgers. 0.00% critical drift detected.
+              Share of listings currently carrying a price flag: {anomalyRate.toFixed(2)}%.
+              Based on listings present now — not a statement about any listing that has not been checked.
             </p>
          </div>
          <button className="w-full mt-8 py-4 bg-white border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-black hover:text-white transition-all">View Audit Logs</button>

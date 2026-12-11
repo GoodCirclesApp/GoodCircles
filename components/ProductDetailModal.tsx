@@ -264,7 +264,7 @@ export const ProductDetailModal: React.FC<Props> = ({
              <div className="flex items-center gap-4">
                <BrandSubmark size={40} color="#7851A9" />
                <div>
-                 <p className="text-[10px] font-black text-[#7851A9] uppercase tracking-widest">Impact Certified Listing</p>
+                 <p className="text-[10px] font-black text-[#7851A9] uppercase tracking-widest">Nonprofit Share On Every Sale</p>
                  <p className="text-[10px] font-black text-black">10% Profit Disbursed to Community</p>
                </div>
              </div>

@@ -56,7 +56,7 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
         <div className="space-y-12">
           <header className="max-w-2xl">
             <h2 className="text-5xl font-black italic uppercase tracking-tighter">Network Overseer.</h2>
-            <p className="text-slate-500 font-medium mt-4">Real-time macro-economic monitoring of all Metropolitan Statistical Area (MSA) nodes.</p>
+            <p className="text-slate-500 font-medium mt-4">Platform totals compiled from recorded transactions.</p>
           </header>
           <EcosystemHealthHUD 
             totalFeesSaved={globalStats.totalFeesSaved} 

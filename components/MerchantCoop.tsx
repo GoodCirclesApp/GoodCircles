@@ -155,8 +155,12 @@ export const MerchantCoop: React.FC = () => {
           <div className="bg-black p-10 rounded-[4rem] text-white shadow-2xl flex flex-col justify-center text-center space-y-6 relative overflow-hidden">
             <div className="relative z-10">
               <p className="text-[10px] font-black text-[#7851A9] uppercase tracking-widest">Total Co-op Savings</p>
-              <h4 className="text-5xl font-black italic tracking-tighter uppercase mt-2">$1,245.70</h4>
-              <p className="text-xs text-slate-400 font-medium mt-6 italic">By leveraging collective volume, you have increased your net profit margin by 4.2% this year.</p>
+              <h4 className="text-5xl font-black italic tracking-tighter uppercase mt-2">—</h4>
+              <p className="text-xs text-slate-400 font-medium mt-6 italic">
+                Co-op savings appear here once group purchasing is running and your
+                orders have been recorded. We will not estimate a figure before there
+                is one.
+              </p>
             </div>
             <div className="absolute -right-20 -bottom-20 opacity-10">
               <TrendingDown size={300} />

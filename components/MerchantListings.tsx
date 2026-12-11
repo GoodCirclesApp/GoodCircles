@@ -202,7 +202,7 @@ export const MerchantListings: React.FC = () => {
               <header className="flex justify-between items-start">
                  <div>
                     <h3 className="text-3xl font-black italic uppercase tracking-tighter">{editingId ? 'Refine Asset.' : 'New Asset Node.'}</h3>
-                    <p className="text-slate-400 text-xs font-medium">Assets are audited by Sentinel AI for MSRP/COGS transparency.</p>
+                    <p className="text-slate-400 text-xs font-medium">Listed prices are compared with the median for their category; outliers are flagged for review.</p>
                  </div>
                  <button type="button" onClick={() => { setIsAdding(false); setEditingId(null); }} className="text-slate-300 hover:text-black transition-colors">
                     <X size={24} />

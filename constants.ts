@@ -321,7 +321,7 @@ const FAQ_FEATURES_CORE: FAQItem[] = [
     id: 'feat-core-4',
     category: 'CORE',
     question: 'What does the donation amount shown on each product card mean?',
-    answer: 'Instead of a generic "10% Reward" badge, every product card now shows the exact dollar amount that will be donated to your elected nonprofit if you buy that item — for example "$4.50 → CFB" (where "CFB" is the abbreviation of Community Food Bank). This amount is calculated automatically: sale price × nonprofit donation rate. The badge updates in real time if you change your elected nonprofit. It gives you a concrete, honest view of your impact before you even click.',
+    answer: 'Every product card shows the actual dollar amount that will go to your elected nonprofit if you buy that item — shown as a figure and your nonprofit\'s abbreviation, for example "$1.50 → RFP". That figure is 10% of the net profit on the item, meaning what is left after the merchant\'s cost of goods is covered, not 10% of the sticker price. So the amount depends on the margin of the particular item, and two items at the same price can send different amounts. The badge updates as soon as you change your elected nonprofit. We show the real number rather than a percentage badge so you can see what your purchase actually moves.',
   },
   {
     id: 'feat-core-5',
