@@ -443,7 +443,13 @@ const App: React.FC = () => {
                   <MenuBtn active={store.activeView === 'SUPPLY_CHAIN'} onClick={() => { store.setActiveView('SUPPLY_CHAIN'); setIsMenuOpen(false); }} label="Supply Chain" />
                   <MenuBtn active={store.activeView === 'MERCHANT_INCENTIVES'} onClick={() => { store.setActiveView('MERCHANT_INCENTIVES'); setIsMenuOpen(false); }} label="Incentives" />
                   <MenuBtn active={store.activeView === 'TAX_CENTER'} onClick={() => { store.setActiveView('TAX_CENTER'); setIsMenuOpen(false); }} label="Tax Center" />
-                  <MenuBtn active={store.activeView === 'CATALOG_UPLOAD'} onClick={() => { store.setActiveView('CATALOG_UPLOAD'); setIsMenuOpen(false); }} label="Catalog Upload" />
+                  {/* Catalog Upload is deliberately NOT linked. The flow charges
+                      $75-$500 through Stripe Checkout before a merchant has made a
+                      sale, and Stripe is still on placeholder keys -- a merchant
+                      reaching it today would either hit an error after choosing a
+                      tier, or get billed for real the moment live keys land.
+                      The route below still renders, so restoring this is one line
+                      once the feature is ready to take money. */}
                 </>
               )}
 
