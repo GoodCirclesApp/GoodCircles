@@ -91,7 +91,12 @@ async function startServer() {
   // status only, never values.
   try {
     const imageCfg = describeImageStorageConfig();
-    logger.info('[imageStorage] variable status', imageCfg);
+    // Flattened into the message: structured metadata is not rendered by the log
+    // viewer, so a second argument here is invisible where it is actually read.
+    const summary = Object.entries(imageCfg)
+      .map(([k, v]) => `${k}=${v}`)
+      .join(' | ');
+    logger.info(`[imageStorage] ${summary}`);
   } catch (e) {
     logger.warn('[imageStorage] could not describe config');
   }
