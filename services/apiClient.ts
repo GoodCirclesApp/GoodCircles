@@ -54,7 +54,15 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  if (init.body && !(init.body instanceof FormData)) {
+  // Only JSON bodies get the JSON content type. A raw binary body (an image file
+  // being uploaded) carries its own type, and FormData must be left alone so the
+  // browser can set its multipart boundary. Respect a caller-set type either way.
+  const isRawBody =
+    init.body instanceof FormData ||
+    init.body instanceof Blob ||
+    init.body instanceof ArrayBuffer ||
+    ArrayBuffer.isView(init.body as any);
+  if (init.body && !isRawBody && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -109,6 +117,19 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
 export const apiClient = {
   get: <T>(endpoint: string, params?: Record<string, any>): Promise<T> => {
     return request<T>(endpoint, { method: 'GET', params });
+  },
+
+  /**
+   * Send a file as the raw request body, with its own Content-Type.
+   * Goes through `request` so it inherits the Authorization header and the 401
+   * refresh handling rather than reimplementing them.
+   */
+  postRaw: <T>(endpoint: string, file: Blob): Promise<T> => {
+    return request<T>(endpoint, {
+      method: 'POST',
+      body: file,
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    });
   },
 
   post: <T>(endpoint: string, body: any): Promise<T> => {

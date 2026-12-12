@@ -121,6 +121,15 @@ export const merchantService = {
     return apiClient.put<any>(`/merchant/bookings/${id}/status`, { status });
   },
 
+  /**
+   * Upload a product photograph. Returns the app-relative URL to store on the
+   * listing. The server decides the file type from the bytes themselves and
+   * rejects anything that is not a real image, so a renamed file will not pass.
+   */
+  uploadProductImage: async (file: File): Promise<{ url: string; deduped: boolean }> => {
+    return apiClient.postRaw<{ url: string; deduped: boolean }>('/images/products', file);
+  },
+
   getCoopDeals: async (): Promise<any[]> => {
     return apiClient.get<any[]>('/merchant/coop/deals');
   },

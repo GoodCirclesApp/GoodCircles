@@ -1,6 +1,7 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef} from 'react';
 import { ImagePlaceholder } from './ImagePlaceholder';
+import { showToast } from '../hooks/toast';
 import { Product, User } from '../types';
 import { PRODUCT_CATEGORIES } from '../constants';
 import { merchantService } from '../services/merchantService';
@@ -38,6 +39,30 @@ export const MerchantListings: React.FC = () => {
       console.error('Failed to fetch listings', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const handleImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    // Mirror the server's cap so the merchant hears about it before the upload.
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('That image is over 5 MB. Please choose a smaller one.', 'error');
+      e.target.value = '';
+      return;
+    }
+    setUploadingImage(true);
+    try {
+      const { url } = await merchantService.uploadProductImage(file);
+      setFormData(prev => ({ ...prev, imageUrl: url }));
+    } catch (err: any) {
+      showToast(err?.message || 'That image could not be uploaded.', 'error');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
     }
   };
 
@@ -267,18 +292,56 @@ export const MerchantListings: React.FC = () => {
                  <div className="space-y-2">
                     <label className="text-[10px] font-black text-slate-400 uppercase ml-2">Image Asset</label>
                     <div className="relative group">
-                      {/* Now persisted: ProductService.imageUrl exists as of the
-                          add_product_image migration. https only -- the server
-                          rejects anything else, so say so here rather than letting
-                          the save fail. Upload-to-bucket is still a separate job;
-                          until then this is a link to a photo the merchant hosts. */}
+                      {/* Real upload to our own storage. A merchant-hosted link
+                          would break the day they move or delete the file, and we
+                          would be showing a blank frame for a product that has a
+                          photo. The server validates by magic bytes, so renaming a
+                          PDF to .jpg will be refused. */}
                       <input
-                        type="url" value={formData.imageUrl}
-                        onChange={e => setFormData({...formData, imageUrl: e.target.value})}
-                        className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none pr-12"
-                        placeholder="https://… link to a photo of your product"
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        className="hidden"
+                        onChange={handleImageFile}
                       />
-                      <Upload size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300" />
+                      <div className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl flex items-center gap-4">
+                        {formData.imageUrl ? (
+                          <img src={formData.imageUrl} alt="" className="w-12 h-12 rounded-xl object-cover" />
+                        ) : (
+                          <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center">
+                            <Upload size={16} className="text-slate-300" />
+                          </div>
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                            {uploadingImage
+                              ? 'Uploading…'
+                              : formData.imageUrl
+                                ? 'Photo attached'
+                                : 'No photo yet'}
+                          </p>
+                          <p className="text-[10px] font-medium text-slate-400 truncate">
+                            JPEG, PNG, WebP or GIF, up to 5 MB
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={uploadingImage}
+                          onClick={() => fileInputRef.current?.click()}
+                          className="px-4 py-2 bg-black text-white rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-40"
+                        >
+                          {formData.imageUrl ? 'Replace' : 'Choose photo'}
+                        </button>
+                        {formData.imageUrl && !uploadingImage && (
+                          <button
+                            type="button"
+                            onClick={() => setFormData({ ...formData, imageUrl: '' })}
+                            className="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-black"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
                     </div>
                  </div>
               </div>

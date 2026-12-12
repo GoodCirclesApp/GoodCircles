@@ -35,6 +35,7 @@ import betaRoutes from './server/src/routes/betaRoutes';
 import catalogRoutes from './server/src/routes/catalogRoutes';
 import affiliateRoutes from './server/src/routes/affiliateRoutes';
 import governanceRoutes from './server/src/routes/governanceRoutes';
+import imageRoutes from './server/src/routes/imageRoutes';
 import refundRoutes from './server/src/routes/refundRoutes';
 import dmsRoutes from './server/src/routes/dmsRoutes';
 import searchRoutes from './server/src/routes/searchRoutes';
@@ -223,6 +224,8 @@ async function startServer() {
   app.use('/api/catalog', catalogRoutes);
   app.use('/api/affiliate', affiliateRoutes);
   app.use('/api/governance', governanceRoutes);
+  // Product images: public GET, merchant-only POST (raw body handled inside).
+  app.use('/api/images', imageRoutes);
   app.use('/api/transactions', refundRoutes);
   app.use('/api/dms', dmsRoutes);
   app.use('/api/search', searchRoutes);
