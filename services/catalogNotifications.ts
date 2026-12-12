@@ -20,8 +20,15 @@ import { generatePaymentReceipt, generateCompletionReceipt } from './catalogRece
 
 // Resend (existing GoodCircles email service)
 const RESEND_API_KEY = process.env.RESEND_API_KEY!;
-const FROM_EMAIL = 'GoodCircles <noreply@goodcircles.app>';
-const APP_BASE_URL = process.env.APP_BASE_URL || 'https://goodcircles-production.up.railway.app';
+// Sender must be a domain we actually own and have DKIM/SPF for. This read
+// noreply@goodcircles.app -- the wrong TLD -- which would have failed
+// authentication and bounced or landed in spam. Every other sender in the
+// codebase comes from FROM_ADDRESSES in server/src/services/emailLayoutService.ts;
+// when this module moves server-side (see the note in catalogMonitor.ts) it
+// should import that instead of keeping its own literal.
+const FROM_EMAIL = 'Good Circles <notifications@goodcircles.org>';
+// Fallback was the old Railway hostname; the app lives at app.goodcircles.org.
+const APP_BASE_URL = process.env.APP_BASE_URL || 'https://app.goodcircles.org';
 
 // ---------------------------------------------------------------------------
 // Email Helper
