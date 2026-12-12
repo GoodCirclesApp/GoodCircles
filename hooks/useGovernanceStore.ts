@@ -1,97 +1,109 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { GovernanceProposal, User, ConsensusVote, WaivedFundLog } from '../types';
 import { showToast } from './toast';
+import { governanceService } from '../services/governanceService';
 
 export function useGovernanceStore(currentUser: User | null, onUpdateUser: (u: User) => void) {
   const [proposals, setProposals] = useState<GovernanceProposal[]>([]);
   const [waivedFundsLog, setWaivedFundsLog] = useState<WaivedFundLog[]>([]);
 
-  useEffect(() => {
-    // Clean launch: governance starts EMPTY — no fabricated proposals or vote counts.
-    // One-time purge of the legacy seeded proposals earlier builds wrote to localStorage.
-    const GOV_SEED = 'clean-v1';
-    if (localStorage.getItem('gc_governance_seed') !== GOV_SEED) {
-      localStorage.removeItem('gc_governance_proposals');
-      localStorage.setItem('gc_governance_seed', GOV_SEED);
-    }
+  const [loadingProposals, setLoadingProposals] = useState(false);
+  const [policyId, setPolicyId] = useState<string | null>(null);
 
-    const savedProposals = localStorage.getItem('gc_governance_proposals');
-    if (savedProposals) setProposals(JSON.parse(savedProposals));
+  /**
+   * Proposals and votes come from the server now.
+   *
+   * They used to live in localStorage, which meant governance was private to one
+   * browser: a proposal one neighbour created was invisible to everyone else, and
+   * clearing site data erased it. The server already had the tables, the
+   * double-vote protection, the expiry check and the quorum handling -- the client
+   * simply never called any of it.
+   *
+   * The legacy localStorage keys are cleared on load so stale browser-only
+   * proposals cannot linger beside the real ones and look equally valid.
+   */
+  const refreshProposals = useCallback(async () => {
+    if (!currentUser) {
+      setProposals([]);
+      return;
+    }
+    setLoadingProposals(true);
+    try {
+      const rows = await governanceService.listProposals();
+      setProposals(rows);
+    } catch (err) {
+      console.error('Failed to load governance proposals', err);
+      showToast('Could not load proposals. Check your connection and try again.', 'error');
+    } finally {
+      setLoadingProposals(false);
+    }
+  }, [currentUser]);
+
+  useEffect(() => {
+    localStorage.removeItem('gc_governance_proposals');
+    localStorage.removeItem('gc_governance_seed');
 
     const savedLog = localStorage.getItem('gc_waived_funds_log');
     if (savedLog) setWaivedFundsLog(JSON.parse(savedLog));
   }, []);
 
-  const castVote = (proposalId: string, direction: 'FOR' | 'AGAINST') => {
+  useEffect(() => {
+    void refreshProposals();
+  }, [refreshProposals]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!currentUser) { setPolicyId(null); return; }
+    governanceService
+      .getPolicy()
+      .then((p) => { if (!cancelled) setPolicyId(p.id); })
+      .catch(() => { /* surfaced when a proposal is actually submitted */ });
+    return () => { cancelled = true; };
+  }, [currentUser]);
+
+  const castVote = async (proposalId: string, direction: 'FOR' | 'AGAINST') => {
     if (!currentUser) return;
-    
-    // Weighted Voting Logic: Weight = Impact Score
-    const weight = currentUser.impactScore || 10;
-
-    setProposals(prev => {
-      const updated = prev.map(p => {
-        if (p.id === proposalId) {
-          const alreadyVoted = p.votes?.some(v => v.userId === currentUser.id);
-          if (alreadyVoted) return p;
-
-          const newVote: ConsensusVote = {
-            userId: currentUser.id,
-            weight,
-            vote: direction,
-            timestamp: new Date().toISOString()
-          };
-
-          return {
-            ...p,
-            votesFor: direction === 'FOR' ? p.votesFor + weight : p.votesFor,
-            votesAgainst: direction === 'AGAINST' ? p.votesAgainst + weight : p.votesAgainst,
-            votes: [...(p.votes || []), newVote]
-          };
-        }
-        return p;
-      });
-      localStorage.setItem('gc_governance_proposals', JSON.stringify(updated));
-      return updated;
-    });
+    try {
+      await governanceService.castVote(proposalId, direction);
+      // Re-read rather than guess: the server may have just closed the proposal on
+      // reaching quorum, and it owns the tallies.
+      await refreshProposals();
+    } catch (err: any) {
+      // The server rejects a second vote, a closed proposal and an expired one, each
+      // with a specific reason. Show that reason instead of failing silently.
+      showToast(err?.message || 'Your vote could not be recorded.', 'error');
+    }
   };
 
-  const createProposal = (data: Partial<GovernanceProposal>) => {
+  const createProposal = async (data: Partial<GovernanceProposal>) => {
     if (!currentUser) return;
-    const stake = data.stakeAmount || 100;
-    
-    if ((currentUser.impactPoints || 0) < stake) {
-      showToast('Insufficient Impact Points to stake this proposal.', 'error');
+    if (!policyId) {
+      showToast('Governance is still loading. Try again in a moment.', 'error');
       return;
     }
-
-    const newProposal: GovernanceProposal = {
-      id: `prop-${Date.now()}`,
-      type: data.type || 'STREET_INITIATIVE',
-      title: data.title || 'Untitled Proposal',
-      description: data.description || '',
-      proposerId: currentUser.id,
-      proposerName: currentUser.name,
-      stakeAmount: stake,
-      votesFor: 0,
-      votesAgainst: 0,
-      status: 'VOTING',
-      expiryDate: new Date(Date.now() + 86400000 * 7).toISOString(),
-      consensusThreshold: 0.51,
-      votes: []
-    };
-
-    // Subtract stake from user
-    onUpdateUser({
-      ...currentUser,
-      impactPoints: (currentUser.impactPoints || 0) - stake
-    });
-
-    setProposals(prev => {
-      const updated = [newProposal, ...prev];
-      localStorage.setItem('gc_governance_proposals', JSON.stringify(updated));
-      return updated;
-    });
+    if (!data.title || data.title.trim().length < 5) {
+      showToast('Give the proposal a title of at least 5 characters.', 'error');
+      return;
+    }
+    if (!data.description || data.description.trim().length < 10) {
+      showToast('Describe the proposal in at least 10 characters.', 'error');
+      return;
+    }
+    try {
+      await governanceService.createProposal({
+        policyId,
+        title: data.title.trim(),
+        description: data.description.trim(),
+        // Rate-change proposals carry their deltas; a community initiative carries none.
+        proposedChanges: {},
+        stakeAmount: data.stakeAmount ?? 0,
+      });
+      await refreshProposals();
+      showToast('Proposal submitted.', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Your proposal could not be submitted.', 'error');
+    }
   };
 
   const logWaivedFunds = (log: Omit<WaivedFundLog, 'id' | 'timestamp'>) => {
@@ -109,6 +121,8 @@ export function useGovernanceStore(currentUser: User | null, onUpdateUser: (u: U
 
   return {
     proposals,
+    loadingProposals,
+    refreshProposals,
     waivedFundsLog,
     castVote,
     createProposal,

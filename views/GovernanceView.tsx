@@ -285,7 +285,9 @@ const ProposalCard: React.FC<{
        <div className="space-y-3 mb-10 relative z-10">
           <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
              <span className="text-emerald-600">For: {forPercent.toFixed(0)}% ({prop.votesFor})</span>
-             <span className="text-[10px] text-slate-300">Goal: {prop.consensusThreshold * 100}%</span>
+             <span className="text-[10px] text-slate-300">
+               Goal: majority of {prop.quorumVotes ?? '\u2014'} votes
+             </span>
              <span className="text-red-400">Against: {againstPercent.toFixed(0)}% ({prop.votesAgainst})</span>
           </div>
           <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-100 shadow-inner flex">

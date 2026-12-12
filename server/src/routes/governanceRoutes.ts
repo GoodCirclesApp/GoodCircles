@@ -18,11 +18,11 @@ router.get('/policy', async (req, res) => {
 });
 
 // List proposals
-router.get('/proposals', async (req, res) => {
+router.get('/proposals', async (req: AuthRequest, res: Response) => {
   try {
     const policyId = req.query.policyId as string | undefined;
     const status = req.query.status as string | undefined;
-    res.json(await GovernanceService.getProposals(policyId, status));
+    res.json(await GovernanceService.getProposals(policyId, status, req.user?.id));
   } catch (err: any) { res.status(500).json({ error: err.message }); }
 });
 

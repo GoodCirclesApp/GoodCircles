@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { useState, useEffect, useCallback } from 'react';
+import { apiClient } from '../services/apiClient';
 import { motion } from 'framer-motion';
 import {
   Activity, TrendingUp, DollarSign, AlertTriangle,
@@ -217,6 +218,8 @@ function AlertsPanel({
             </div>
             <button
               onClick={() => onResolve(alert.importId)}
+              disabled
+              title="Dismissing an alert needs a stored flag on the import (migration not yet raised)"
               className="px-3 py-1 text-xs font-medium text-red-700 bg-red-100 rounded-lg hover:bg-red-200 transition-colors"
             >
               Resolve
@@ -239,12 +242,12 @@ export function CatalogMonitorDashboard() {
 
   const fetchMetrics = useCallback(async () => {
     try {
-      const response = await fetch('/api/admin/catalog/metrics');
-      if (response.ok) {
-        const data = await response.json();
-        setMetrics(data);
-        setLastRefresh(new Date());
-      }
+      // apiClient, not bare fetch: /admin/* requires a Bearer token and this
+      // screen used a raw fetch with no Authorization header, so every call would
+      // have come back 401 and the dashboard would have sat on its loading state.
+      const data = await apiClient.get<MonitoringMetrics>('/admin/catalog/metrics');
+      setMetrics(data);
+      setLastRefresh(new Date());
     } catch (err) {
       console.error('[CatalogMonitorDashboard] Failed to fetch metrics:', err);
     } finally {
@@ -258,10 +261,14 @@ export function CatalogMonitorDashboard() {
     return () => clearInterval(interval);
   }, [fetchMetrics]);
 
-  const handleResolveAlert = useCallback(async (importId: string) => {
-    await fetch(`/api/admin/catalog/alerts/${importId}/resolve`, { method: 'POST' });
-    fetchMetrics();
-  }, [fetchMetrics]);
+  // Dismissing an alert needs somewhere to record that it was dismissed, and
+  // CatalogImport has no such column -- that is a migration, and it has not been
+  // raised. There is deliberately no /alerts/:id/resolve endpoint, so this used to
+  // POST to a route that would 404 and then silently refetch. The control is
+  // disabled in AlertsPanel until the flag exists.
+  const handleResolveAlert = useCallback((_importId: string) => {
+    /* intentionally inert; the button that called this is disabled */
+  }, []);
 
   if (isLoading || !metrics) {
     return (

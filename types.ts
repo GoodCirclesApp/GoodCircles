@@ -282,7 +282,10 @@ export interface GovernanceProposal {
   votesAgainst: number;
   status: 'VOTING' | 'PASSED' | 'REJECTED';
   expiryDate: string;
+  /** Display ratio for the majority rule (server: majority once quorum is met). */
   consensusThreshold: number;
+  /** Vote COUNT the server requires before it decides. Not a ratio. */
+  quorumVotes?: number;
   votes?: ConsensusVote[];
 }
 

@@ -6,6 +6,7 @@ import { useLedgerStore } from '../hooks/useLedgerStore';
 import { useRegionalStore } from '../hooks/useRegionalStore';
 import { EcosystemHealthHUD } from './EcosystemHealthHUD';
 import { IntegrityTestSuite } from './IntegrityTestSuite';
+import { CatalogMonitorDashboard } from './CatalogMonitorDashboard';
 import { SentinelSecurity } from './SentinelSecurity';
 import { GovernanceNotes } from './GovernanceNotes';
 import { MerchantApprovals } from './MerchantApprovals';
@@ -29,7 +30,7 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
   ).length;
   const flaggedListingRate = products.length > 0 ? (flaggedListings / products.length) * 100 : 0;
 
-  const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'LEDGER' | 'INTEGRITY' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'NOTES' | 'REGIONS' | 'TREASURY' | 'MEDIATION'>('HEALTH');
+  const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'LEDGER' | 'INTEGRITY' | 'CATALOG' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'NOTES' | 'REGIONS' | 'TREASURY' | 'MEDIATION'>('HEALTH');
   
   const { batches, treasuryStats, resolveDispute } = useLedgerStore();
   const { allRegions, updateCommunityPolicy } = useRegionalStore();
@@ -53,6 +54,7 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
           <TabButton active={governanceTab === 'APPROVALS'} onClick={() => setGovernanceTab('APPROVALS')} label="Approvals" />
           <TabButton active={governanceTab === 'COMPLIANCE'} onClick={() => setGovernanceTab('COMPLIANCE')} label="Compliance" highlight="red" />
           <TabButton active={governanceTab === 'SECURITY'} onClick={() => setGovernanceTab('SECURITY')} label="Security" highlight="red" />
+          <TabButton active={governanceTab === 'CATALOG'} onClick={() => setGovernanceTab('CATALOG')} label="Catalog COGS" />
           <TabButton active={governanceTab === 'NOTES'} onClick={() => setGovernanceTab('NOTES')} label="Notes" />
         </div>
       )}
@@ -127,6 +129,9 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
       {governanceTab === 'COMPLIANCE' && <ComplianceAudit products={products} onUpdateProduct={onUpdateProduct} />}
       {governanceTab === 'NOTES' && <GovernanceNotes />}
       {governanceTab === 'INTEGRITY' && <IntegrityTestSuite />}
+      {/* Reads real CatalogImport / CatalogBilling rows via /admin/catalog/metrics.
+          Shows zeros until imports exist, which is the honest state. */}
+      {governanceTab === 'CATALOG' && <CatalogMonitorDashboard />}
       {governanceTab === 'SECURITY' && <SentinelSecurity />}
       {governanceTab === 'LEDGER' && <GlobalLedger orders={orders} batches={batches} />}
       {governanceTab === 'REGIONS' && <RegionalGovernance communities={allRegions} onUpdatePolicy={updateCommunityPolicy} />}

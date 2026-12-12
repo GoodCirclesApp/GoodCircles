@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as adminController from '../controllers/adminController';
+import * as catalogMetricsController from '../controllers/catalogMetricsController';
 import { authenticateToken, authorizeRole, blockViewOnly, AuthRequest } from '../middleware/authMiddleware';
 import { Response, NextFunction } from 'express';
 
@@ -82,6 +83,10 @@ router.get('/cdfi', adminController.getCdfiApplicants);
 router.post('/cdfi/:cdfiId/activate', adminController.activateCdfiPartner);
 router.post('/cdfi/:cdfiId/deactivate', adminController.deactivateCdfiPartner);
 
-// Mock data management
+// Catalog import COGS monitoring (feeds CatalogMonitorDashboard). Read-only:
+// dismissing an alert needs a persisted flag on CatalogImport, which is a
+// migration that has not been raised yet, so there is no resolve endpoint and the
+// dashboard's resolve control is disabled.
+router.get('/catalog/metrics', catalogMetricsController.getCatalogMetrics);
 
 export default router;

@@ -111,6 +111,33 @@ export class GovernanceService {
       policyUpdate.categoryOverrides = existing;
     }
 
+    // Conservation guard. splitRates.ts refuses to load if the three profit shares
+    // do not total 1, precisely so the split can never silently stop adding up.
+    // This path wrote discountRate / nonprofitRate / platformRate straight onto
+    // FiscalPolicy with no such check, so a proposal that reached quorum could set
+    // nonprofitRate to 0.5 and nothing would object. Validate the RESULTING policy,
+    // not just the delta, because a proposal may change only one of the three.
+    const resulting = {
+      discountRate: Number(policyUpdate.discountRate ?? proposal.policy.discountRate),
+      nonprofitRate: Number(policyUpdate.nonprofitRate ?? proposal.policy.nonprofitRate),
+      platformRate: Number(policyUpdate.platformRate ?? proposal.policy.platformRate),
+    };
+    for (const [key, value] of Object.entries(resulting)) {
+      if (!Number.isFinite(value) || value < 0 || value > 1) {
+        throw new Error(
+          `Proposal ${proposalId} rejected: ${key} of ${value} is outside 0..1`
+        );
+      }
+    }
+    // nonprofit + platform must leave the merchant a positive share of net profit.
+    const claimed = resulting.nonprofitRate + resulting.platformRate;
+    if (claimed >= 1) {
+      throw new Error(
+        `Proposal ${proposalId} rejected: nonprofitRate + platformRate = ${claimed}, ` +
+        'which leaves the merchant nothing. The three profit shares must total 1.'
+      );
+    }
+
     await prisma.$transaction([
       prisma.fiscalPolicy.update({ where: { id: proposal.policyId }, data: policyUpdate }),
       prisma.governanceProposal.update({
@@ -128,7 +155,13 @@ export class GovernanceService {
     });
   }
 
-  static async getProposals(policyId?: string, status?: string) {
+  /**
+   * viewerId, when given, includes only that user's own vote on each proposal, so
+   * the client can tell whether the signed-in user has already voted without
+   * leaking the whole ballot. Without it the UI cannot know, would offer the vote
+   * button again, and the user would meet "You have already voted" as an error.
+   */
+  static async getProposals(policyId?: string, status?: string, viewerId?: string) {
     return prisma.governanceProposal.findMany({
       where: {
         ...(policyId ? { policyId } : {}),
@@ -137,6 +170,9 @@ export class GovernanceService {
       include: {
         proposer: { select: { firstName: true, lastName: true, role: true } },
         _count: { select: { votes: true } },
+        ...(viewerId
+          ? { votes: { where: { voterId: viewerId }, select: { voterId: true, inFavor: true, voteWeight: true, createdAt: true } } }
+          : {}),
       },
       orderBy: { createdAt: 'desc' },
     });
