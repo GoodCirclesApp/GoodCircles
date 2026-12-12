@@ -36,6 +36,7 @@ import catalogRoutes from './server/src/routes/catalogRoutes';
 import affiliateRoutes from './server/src/routes/affiliateRoutes';
 import governanceRoutes from './server/src/routes/governanceRoutes';
 import imageRoutes from './server/src/routes/imageRoutes';
+import { describeImageStorageConfig } from './server/src/services/imageStorageService';
 import refundRoutes from './server/src/routes/refundRoutes';
 import dmsRoutes from './server/src/routes/dmsRoutes';
 import searchRoutes from './server/src/routes/searchRoutes';
@@ -85,6 +86,15 @@ async function startServer() {
   // set under a different capitalization (e.g. Stripe_Webhook_Secret vs
   // STRIPE_WEBHOOK_SECRET). Non-fatal; logs at error level in production only.
   auditEnvAtBoot();
+  // One-off diagnostic for the image bucket binding: reports which IMAGES_S3_*
+  // variables arrived, and whether an unresolved reference is the reason. Names and
+  // status only, never values.
+  try {
+    const imageCfg = describeImageStorageConfig();
+    logger.info('[imageStorage] variable status', imageCfg);
+  } catch (e) {
+    logger.warn('[imageStorage] could not describe config');
+  }
 
   const app = express();
   const PORT = config.port;

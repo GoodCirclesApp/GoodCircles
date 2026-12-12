@@ -83,6 +83,33 @@ export function imageStorageConfigured(): boolean {
   return config() !== null;
 }
 
+/**
+ * Per-variable status for the boot log. Reports NAMES and a status only -- never a
+ * value, so this is safe to log in production.
+ *
+ * The distinction matters for diagnosis:
+ *   "unresolved reference" -> the variable still literally contains "${{...}}",
+ *       so Railway stored the reference text but did not substitute it.
+ *   "empty"                -> the reference resolved, but to nothing, which means
+ *       the variable name after the dot does not exist on the bucket.
+ *   "set"                  -> a real value arrived.
+ */
+export function describeImageStorageConfig(): Record<string, 'set' | 'empty' | 'unresolved reference'> {
+  const names = [
+    'IMAGES_S3_ENDPOINT',
+    'IMAGES_S3_BUCKET',
+    'IMAGES_S3_REGION',
+    'IMAGES_S3_ACCESS_KEY_ID',
+    'IMAGES_S3_SECRET_ACCESS_KEY',
+  ];
+  const out: Record<string, 'set' | 'empty' | 'unresolved reference'> = {};
+  for (const n of names) {
+    const v = process.env[n];
+    out[n] = !v ? 'empty' : v.includes('${{') ? 'unresolved reference' : 'set';
+  }
+  return out;
+}
+
 let cached: S3Client | null = null;
 function client(): { s3: S3Client; bucket: string } {
   const cfg = config();
