@@ -96,5 +96,8 @@ router.get('/catalog/metrics', catalogMetricsController.getCatalogMetrics);
 router.get('/email/suppressions', emailDiagnosticsController.getSuppressions);
 router.get('/email/deliverability', emailDiagnosticsController.getDeliverability);
 router.delete('/email/suppressions/:address', emailDiagnosticsController.deleteSuppression);
+// Recover webhook events that failed while the service was unreachable.
+// Dry run by default; pass confirm: true in the body to actually replay.
+router.post('/email/replay-failed', emailDiagnosticsController.replayFailedWebhookEvents);
 
 export default router;

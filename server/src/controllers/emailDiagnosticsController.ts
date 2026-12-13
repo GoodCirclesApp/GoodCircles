@@ -131,3 +131,162 @@ export async function deleteSuppression(req: AuthRequest, res: Response) {
       'If the original bounce was genuine, mail to this address will bounce again and harm sender reputation. Confirm the mailbox exists before relying on it.',
   });
 }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Webhook backlog recovery.
+
+   When the service is unreachable — a suspended deployment, a bad deploy —
+   Resend retries each webhook on a backoff schedule and then DISABLES the
+   endpoint after repeated failures. Re-enabling it does not backfill: every
+   event that failed in the meantime stays undelivered, so inbound email simply
+   never arrives and nothing says so.
+
+   Resend's dashboard replays one message at a time, which is not a serious
+   option for weeks of backlog. These two endpoints list what failed and replay
+   it in bulk. Replay is safe to repeat: the inbound handler dedupes on the
+   Resend message id.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+const RESEND_API = 'https://api.resend.com';
+
+interface ResendEvent {
+  id: string;
+  type: string;
+  created_at: string;
+  status: 'success' | 'failed' | 'attempting' | 'pending';
+}
+
+function resendKey(): string {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) throw Object.assign(new Error('RESEND_API_KEY is not configured.'), { statusCode: 503 });
+  return key;
+}
+
+/** Walk the event list newest-first, stopping once older than `since`. */
+async function collectEvents(webhookId: string, since: Date, hardCap = 1000): Promise<ResendEvent[]> {
+  const key = resendKey();
+  const out: ResendEvent[] = [];
+  let after: string | undefined;
+
+  while (out.length < hardCap) {
+    const url = new URL(`${RESEND_API}/webhooks/${encodeURIComponent(webhookId)}/events`);
+    url.searchParams.set('limit', '100');
+    if (after) url.searchParams.set('after', after);
+
+    const r = await fetch(url, { headers: { Authorization: `Bearer ${key}` } });
+    if (!r.ok) {
+      const text = await r.text().catch(() => '');
+      throw Object.assign(
+        new Error(`Resend returned ${r.status} listing events: ${text.slice(0, 300)}`),
+        { statusCode: r.status === 404 ? 404 : 502 },
+      );
+    }
+    const body = (await r.json()) as { data?: ResendEvent[]; has_more?: boolean };
+    const page = body.data ?? [];
+    if (page.length === 0) break;
+
+    let reachedCutoff = false;
+    for (const ev of page) {
+      if (new Date(ev.created_at) < since) { reachedCutoff = true; break; }
+      out.push(ev);
+    }
+    if (reachedCutoff || !body.has_more) break;
+    after = page[page.length - 1].id;
+  }
+  return out;
+}
+
+/**
+ * POST /api/admin/email/replay-failed
+ * Body: { webhookId, since?, type?, confirm? }
+ *
+ * Defaults to a DRY RUN: it reports what it would replay and changes nothing.
+ * Pass confirm: true to actually replay.
+ */
+export async function replayFailedWebhookEvents(req: AuthRequest, res: Response) {
+  const webhookId = String(req.body?.webhookId || '').trim();
+  if (!webhookId) {
+    return res.status(400).json({
+      error: 'webhookId is required. It is in the Resend dashboard URL for the endpoint.',
+    });
+  }
+
+  // Default window: 45 days, comfortably covering a long unnoticed outage.
+  const since = req.body?.since ? new Date(req.body.since) : new Date(Date.now() - 45 * 24 * 3600 * 1000);
+  if (Number.isNaN(since.getTime())) {
+    return res.status(400).json({ error: 'since must be a valid date.' });
+  }
+  const typeFilter = req.body?.type ? String(req.body.type) : null;
+  const confirm = req.body?.confirm === true;
+
+  let events: ResendEvent[];
+  try {
+    events = await collectEvents(webhookId, since);
+  } catch (err: any) {
+    return res.status(err.statusCode || 502).json({ error: err.message });
+  }
+
+  const failed = events.filter(
+    (e) => e.status === 'failed' && (!typeFilter || e.type === typeFilter),
+  );
+
+  const summary = {
+    webhookId,
+    since: since.toISOString(),
+    typeFilter,
+    eventsInspected: events.length,
+    failedFound: failed.length,
+    byType: failed.reduce<Record<string, number>>((acc, e) => {
+      acc[e.type] = (acc[e.type] || 0) + 1;
+      return acc;
+    }, {}),
+    oldestFailed: failed.length ? failed[failed.length - 1].created_at : null,
+    newestFailed: failed.length ? failed[0].created_at : null,
+  };
+
+  if (!confirm) {
+    return res.json({
+      ...summary,
+      dryRun: true,
+      note: 'Nothing was replayed. Send the same request with confirm: true to replay these.',
+    });
+  }
+
+  // Replay oldest first so the inbox rebuilds in chronological order, and pace
+  // the calls so a long backlog does not trip Resend's rate limits.
+  const key = resendKey();
+  const ordered = [...failed].reverse();
+  const replayed: string[] = [];
+  const errors: { eventId: string; error: string }[] = [];
+
+  for (const ev of ordered) {
+    try {
+      const r = await fetch(
+        `${RESEND_API}/webhooks/${encodeURIComponent(webhookId)}/events/${encodeURIComponent(ev.id)}/replay`,
+        { method: 'POST', headers: { Authorization: `Bearer ${key}` } },
+      );
+      if (r.ok) replayed.push(ev.id);
+      else errors.push({ eventId: ev.id, error: `HTTP ${r.status} ${(await r.text().catch(() => '')).slice(0, 160)}` });
+    } catch (err: any) {
+      errors.push({ eventId: ev.id, error: err?.message ?? 'request failed' });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 120));
+  }
+
+  logger.warn('[EmailAdmin] webhook backlog replayed', {
+    webhookId,
+    requested: ordered.length,
+    replayed: replayed.length,
+    failed: errors.length,
+    by: req.user?.id ?? 'unknown',
+  });
+
+  res.json({
+    ...summary,
+    dryRun: false,
+    replayedCount: replayed.length,
+    errorCount: errors.length,
+    errors: errors.slice(0, 20),
+    note: 'Replays are queued by Resend and arrive shortly. Duplicates are ignored by the inbound handler, so this is safe to run again.',
+  });
+}

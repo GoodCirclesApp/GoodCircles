@@ -74,6 +74,21 @@ export async function receiveWebhook(req: Request, res: Response) {
       }
     }
 
+    // Dedupe on the Resend message id. Replaying a webhook event re-POSTs the
+    // same message, and without this every replay would create ANOTHER copy of
+    // an email already in the inbox. Recovering a backlog after an outage is
+    // exactly when replays happen in bulk, so this has to hold.
+    if (email_id) {
+      const already = await prisma.inboundEmail.findFirst({
+        where: { resendId: email_id },
+        select: { id: true },
+      });
+      if (already) {
+        console.log(`[InboundEmail] duplicate ignored — already stored: ${email_id}`);
+        return res.status(200).json({ ok: true, duplicate: true });
+      }
+    }
+
     const created = await prisma.inboundEmail.create({
       data: {
         resendId:    email_id ?? null,
