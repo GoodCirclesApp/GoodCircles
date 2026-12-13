@@ -100,5 +100,8 @@ router.delete('/email/suppressions/:address', emailDiagnosticsController.deleteS
 // Dry run by default; pass confirm: true in the body to actually replay.
 router.get('/email/webhooks', emailDiagnosticsController.getWebhooks);
 router.post('/email/replay-failed', emailDiagnosticsController.replayFailedWebhookEvents);
+// Reconcile our inbound table against Resend's own record of received mail.
+// Recovers a whole outage, including mail that never got a webhook attempt.
+router.post('/email/backfill-inbound', emailDiagnosticsController.backfillInbound);
 
 export default router;

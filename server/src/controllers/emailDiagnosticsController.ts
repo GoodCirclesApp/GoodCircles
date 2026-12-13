@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { logger } from '../utils/logger';
+import { linkInboundReply } from '../services/emailCampaignService';
 
 /**
  * Email deliverability diagnostics.
@@ -362,5 +363,148 @@ export async function replayFailedWebhookEvents(req: AuthRequest, res: Response)
     errorCount: errors.length,
     errors: errors.slice(0, 20),
     note: 'Replays are queued by Resend and arrive shortly. Duplicates are ignored by the inbound handler, so this is safe to run again.',
+  });
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Inbound backfill — the authoritative recovery path.
+
+   Webhook replay can only recover events that still exist, and once an
+   endpoint is disabled Resend stops attempting delivery to it, so no event is
+   recorded at all for mail that arrived afterwards. Replay therefore recovers
+   part of an outage, not all of it.
+
+   Resend stores every received email regardless of webhook state, and exposes
+   it: GET /emails/receiving lists them, GET /emails/receiving/:id returns the
+   body. Reconciling our table against that list recovers the whole gap and is
+   idempotent, because anything already stored is skipped by resendId.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+interface ReceivedRef { id: string; created_at?: string; subject?: string; from?: string; to?: string | string[] }
+
+function splitFrom(raw: string): { name: string | null; address: string } {
+  const m = (raw || '').match(/^(.*?)\s*<([^>]+)>$/);
+  if (m) return { name: m[1].replace(/^"|"$/g, '').trim() || null, address: m[2].trim() };
+  return { name: null, address: (raw || '').trim() };
+}
+
+/**
+ * POST /api/admin/email/backfill-inbound
+ * Body: { since?, confirm?, max? }
+ *
+ * Dry run by default: reports which received emails are missing locally.
+ */
+export async function backfillInbound(req: AuthRequest, res: Response) {
+  let key: string;
+  try { key = resendKey(); } catch (err: any) { return res.status(503).json({ error: err.message }); }
+
+  const since = req.body?.since ? new Date(req.body.since) : new Date(Date.now() - 60 * 24 * 3600 * 1000);
+  if (Number.isNaN(since.getTime())) return res.status(400).json({ error: 'since must be a valid date.' });
+  const confirm = req.body?.confirm === true;
+  const max = Math.min(Number(req.body?.max) || 500, 1000);
+
+  // 1. Enumerate what Resend holds, newest first, back to `since`.
+  const refs: ReceivedRef[] = [];
+  let after: string | undefined;
+  try {
+    while (refs.length < max) {
+      const url = new URL(`${RESEND_API}/emails/receiving`);
+      url.searchParams.set('limit', '100');
+      if (after) url.searchParams.set('after', after);
+      const r = await fetch(url, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } });
+      if (!r.ok) {
+        const text = await r.text().catch(() => '');
+        return res.status(502).json({ error: `Resend returned ${r.status} listing received emails: ${text.slice(0, 300)}` });
+      }
+      const body = (await r.json()) as { data?: ReceivedRef[]; has_more?: boolean };
+      const page = body.data ?? [];
+      if (!page.length) break;
+
+      let cutoff = false;
+      for (const ref of page) {
+        if (ref.created_at && new Date(ref.created_at) < since) { cutoff = true; break; }
+        refs.push(ref);
+      }
+      if (cutoff || !body.has_more) break;
+      after = page[page.length - 1].id;
+    }
+  } catch (err: any) {
+    return res.status(502).json({ error: `Could not list received emails: ${err?.message ?? 'request failed'}` });
+  }
+
+  // 2. Which of those are missing from our table?
+  const ids = refs.map((r) => r.id);
+  const present = ids.length
+    ? await prisma.inboundEmail.findMany({ where: { resendId: { in: ids } }, select: { resendId: true } })
+    : [];
+  const have = new Set(present.map((p) => p.resendId));
+  const missing = refs.filter((r) => !have.has(r.id));
+
+  const summary = {
+    since: since.toISOString(),
+    resendHolds: refs.length,
+    alreadyStored: refs.length - missing.length,
+    missingLocally: missing.length,
+    oldestMissing: missing.length ? missing[missing.length - 1].created_at ?? null : null,
+    newestMissing: missing.length ? missing[0].created_at ?? null : null,
+  };
+
+  if (!confirm) {
+    return res.json({
+      ...summary,
+      dryRun: true,
+      preview: missing.slice(0, 25).map((m) => ({ id: m.id, at: m.created_at ?? null, subject: m.subject ?? null, from: m.from ?? null })),
+      note: 'Nothing was written. Send the same request with confirm: true to import these.',
+    });
+  }
+
+  // 3. Fetch each missing email's content and store it.
+  const imported: string[] = []; const errors: { id: string; error: string }[] = [];
+  for (const ref of [...missing].reverse()) {   // oldest first
+    try {
+      const r = await fetch(`${RESEND_API}/emails/receiving/${encodeURIComponent(ref.id)}`, {
+        headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+      });
+      if (!r.ok) { errors.push({ id: ref.id, error: `HTTP ${r.status}` }); continue; }
+      const full = (await r.json()) as any;
+
+      const rawFrom = full?.headers?.from || full?.from || ref.from || '';
+      const { name: fromName, address: fromAddress } = splitFrom(String(rawFrom));
+      const toRaw = full?.to ?? ref.to ?? 'support@goodcircles.org';
+      const toAddress = Array.isArray(toRaw) ? toRaw[0] : String(toRaw);
+
+      // Re-check immediately before writing: a live webhook may have delivered
+      // this same message while the backfill was running.
+      const race = await prisma.inboundEmail.findFirst({ where: { resendId: ref.id }, select: { id: true } });
+      if (race) continue;
+
+      const created = await prisma.inboundEmail.create({
+        data: {
+          resendId: ref.id,
+          fromAddress: fromAddress || 'unknown@unknown.invalid',
+          fromName,
+          toAddress,
+          subject: full?.subject ?? ref.subject ?? '(no subject)',
+          textBody: full?.text ?? null,
+          htmlBody: full?.html ?? null,
+        },
+      });
+      await linkInboundReply(created.id, fromAddress).catch(() => undefined);
+      imported.push(ref.id);
+    } catch (err: any) {
+      errors.push({ id: ref.id, error: err?.message ?? 'failed' });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 120));
+  }
+
+  logger.warn('[EmailAdmin] inbound backfill run', {
+    since: since.toISOString(), missing: missing.length, imported: imported.length,
+    errors: errors.length, by: req.user?.id ?? 'unknown',
+  });
+
+  res.json({
+    ...summary, dryRun: false, importedCount: imported.length,
+    errorCount: errors.length, errors: errors.slice(0, 20),
+    note: 'Safe to run again: anything already stored is skipped.',
   });
 }
