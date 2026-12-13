@@ -5,196 +5,25 @@ import { z } from 'zod';
 import { generateTokens } from '../utils/tokenUtils';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { FeatureFlagService } from '../services/featureFlagService';
+import { decideNonprofitVerification } from '../services/nonprofitVerificationService';
 
-// ─── Beta Registration ────────────────────────────────────────────────
-// Special registration that auto-verifies merchants/nonprofits and funds
-// consumer wallets with $5000 test balance.
-
-const betaRegisterSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8),
-  role: z.enum(['NEIGHBOR', 'MERCHANT', 'NONPROFIT', 'CDFI']),
-  firstName: z.string().min(1),
-  lastName: z.string().min(1),
-  // Merchant fields
-  businessName: z.string().optional(),
-  businessType: z.enum(['GOODS', 'SERVICES', 'BOTH']).optional(),
-  // Nonprofit fields
-  orgName: z.string().optional(),
-  ein: z.string().optional(),
-  missionStatement: z.string().optional(),
-  // Religious-entity election (self-declared at onboarding).
-  isReligiousOrganization: z.boolean().optional(),
-  groupExemptionNumber: z.string().trim().max(16).optional(),
-  parentOrganizationEin: z.string().trim().max(16).optional(),
-  // CDFI fields
-  cdfiOrgName: z.string().optional(),
-  cdfiCertificationNumber: z.string().optional(),
-  lendingRegions: z.array(z.string()).optional(),
-  // Neighbor fields
-  electedNonprofitId: z.string().optional(),
-  // Terms/Privacy acceptance recorded at signup (consent record).
-  acceptedTermsVersion: z.string().optional(),
-});
-
-export const betaRegister = async (req: Request, res: Response) => {
-  try {
-    const data = betaRegisterSchema.parse(req.body);
-    const passwordHash = await bcrypt.hash(data.password, 12);
-
-    const result = await prisma.$transaction(async (tx) => {
-      // 1. Create user
-      const user = await tx.user.create({
-        data: {
-          email: data.email,
-          passwordHash,
-          role: data.role,
-          firstName: data.firstName,
-          lastName: data.lastName,
-          ...(data.acceptedTermsVersion
-            ? { acceptedTermsVersion: data.acceptedTermsVersion, termsAcceptedAt: new Date() }
-            : {}),
-        },
-      });
-
-      // 2. Create role-specific record (AUTO-VERIFIED for beta)
-      if (data.role === 'MERCHANT') {
-        if (!data.businessName || !data.businessType) {
-          throw new Error('Business name and type required for merchants');
-        }
-        await tx.merchant.create({
-          data: {
-            userId: user.id,
-            businessName: data.businessName,
-            businessType: data.businessType,
-            isVerified: true,       // Auto-verified for beta
-            onboardedAt: new Date(), // Auto-onboarded
-          },
-        });
-      } else if (data.role === 'NONPROFIT') {
-        if (!data.orgName || !data.ein) {
-          throw new Error('Organization name and EIN required for nonprofits');
-        }
-        const isReligious = data.isReligiousOrganization === true;
-
-        // Group-exemption fast path. A denomination holding a group ruling
-        // generally IS in the IRS file, so once one congregation under a given
-        // GEN has been reviewed and approved, the rest inherit that decision.
-        // This turns per-congregation review into per-denomination review,
-        // which is the difference between this being sustainable and not.
-        let inheritedFromGroup = false;
-        if (isReligious && data.groupExemptionNumber) {
-          const sibling = await tx.nonprofit.findFirst({
-            where: { groupExemptionNumber: data.groupExemptionNumber, isVerified: true },
-            select: { id: true },
-          });
-          inheritedFromGroup = !!sibling;
-        }
-
-        // A self-declared church pends for admin review rather than being
-        // auto-approved: absence from the IRS Exempt Organizations file is the
-        // EXPECTED state for an automatically-exempt church, so an automatic
-        // pass here would mean no verification of religious entities at all.
-        // Non-religious nonprofits keep the existing beta behaviour unchanged.
-        const verified = isReligious ? inheritedFromGroup : true;
-
-        await tx.nonprofit.create({
-          data: {
-            userId: user.id,
-            orgName: data.orgName,
-            ein: data.ein,
-            missionStatement: data.missionStatement,
-            isReligiousOrganization: isReligious,
-            groupExemptionNumber: data.groupExemptionNumber || null,
-            parentOrganizationEin: data.parentOrganizationEin || null,
-            isVerified: verified,
-            verifiedAt: verified ? new Date() : null,
-            referralCode: `BETA-${data.orgName.replace(/\s/g, '').slice(0, 6).toUpperCase()}-${Date.now().toString(36).slice(-4)}`,
-          },
-        });
-      } else if (data.role === 'CDFI') {
-        if (!data.cdfiOrgName || !data.cdfiCertificationNumber) {
-          throw new Error('Organization name and certification number required for CDFI registration');
-        }
-        await tx.cDFIPartner.create({
-          data: {
-            userId: user.id,
-            orgName: data.cdfiOrgName,
-            cdfiCertificationNumber: data.cdfiCertificationNumber,
-            lendingRegions: JSON.stringify(data.lendingRegions || []),
-            partnershipStatus: 'applied', // requires admin activation
-          },
-        });
-      }
-
-      // 3. Create wallet with $5000 test balance for all roles
-      await tx.wallet.create({
-        data: {
-          userId: user.id,
-          balance: 5000.00,
-        },
-      });
-
-      // 4. Create a ledger entry for the initial balance
-      const wallet = await tx.wallet.findUnique({ where: { userId: user.id } });
-      if (wallet) {
-        await tx.ledgerEntry.create({
-          data: {
-            walletId: wallet.id,
-            entryType: 'CREDIT',
-            amount: 5000.00,
-            balanceAfter: 5000.00,
-            description: 'Beta test initial funding',
-          },
-        });
-      }
-
-      // 5. Elect nonprofit — use user's choice if provided, otherwise pick first verified
-      if (data.role === 'NEIGHBOR') {
-        let nonprofitId = data.electedNonprofitId;
-        if (!nonprofitId) {
-          const defaultNonprofit = await tx.nonprofit.findFirst({
-            where: { isVerified: true },
-          });
-          nonprofitId = defaultNonprofit?.id;
-        }
-        if (nonprofitId) {
-          await tx.user.update({
-            where: { id: user.id },
-            data: { electedNonprofitId: nonprofitId },
-          });
-        }
-      }
-
-      return user;
-    });
-
-    const tokens = generateTokens(result);
-    res.status(201).json({
-      message: 'Beta account created successfully! Your wallet has been funded with $5,000.00 for testing.',
-      user: {
-        id: result.id,
-        email: result.email,
-        role: result.role,
-        firstName: result.firstName,
-        lastName: result.lastName,
-      },
-      wallet: { balance: 5000.00, currency: 'USD' },
-      ...tokens,
-    });
-  } catch (err: any) {
-    if (err instanceof z.ZodError) {
-      return res.status(400).json({ error: err.issues });
-    }
-    if (err.code === 'P2002') {
-      return res.status(400).json({ error: 'Email already registered' });
-    }
-    res.status(500).json({ error: err.message });
-  }
-};
+// ─── Beta Registration: REMOVED ──────────────────────────────────────
+// This handler used to auto-verify merchants and nonprofits and credit every
+// new account with a $5,000 wallet balance. The signup UI posted here, so the
+// IRS verification the product claims was never applied to real signups, and
+// anyone who registered received $5,000 of spendable balance.
+//
+// Registration now goes through authController.register for every role, which
+// checks nonprofits against the IRS Exempt Organizations file via
+// decideNonprofitVerification, leaves merchants unverified until an admin
+// approves them, and creates no balance. Wallets are created on demand at zero
+// by walletService.
+//
+// Do not reintroduce a parallel registration path. Two handlers with different
+// rules is what caused this.
 
 // ─── Admin: Reset Beta Transactions ──────────────────────────────────
-// Clears all transactions, resets wallets to $5000, clears netting history.
+// Clears all transactions, zeroes wallets, clears netting history.
 // Does NOT delete user accounts, listings, or nonprofits.
 export const resetBetaTransactions = async (req: AuthRequest, res: Response) => {
   if (!req.user || req.user.role !== 'PLATFORM') {
@@ -228,21 +57,26 @@ export const resetBetaTransactions = async (req: AuthRequest, res: Response) => 
       // 10. Clear transactions
       const transactions = await tx.transaction.deleteMany();
 
-      // 11. Reset all wallets to $5000
+      // 11. Zero all wallets. This used to reset them to $5,000, which handed
+      //     out spendable balance every time an admin cleared test data.
+      const priorBalances = await tx.wallet.findMany({ select: { id: true, balance: true } });
       await tx.wallet.updateMany({
-        data: { balance: 5000.00 },
+        data: { balance: 0 },
       });
 
-      // 12. Create fresh ledger entries for reset balances
-      const wallets = await tx.wallet.findMany();
-      for (const wallet of wallets) {
+      // 12. Record the zeroing as DEBITs so the ledger still reconciles against
+      //     the balances it describes. Writing CREDITs for money nobody paid in
+      //     is what the old reset did, and it left the ledger asserting funds
+      //     that had no source.
+      for (const wallet of priorBalances) {
+        if (Number(wallet.balance) === 0) continue;
         await tx.ledgerEntry.create({
           data: {
             walletId: wallet.id,
-            entryType: 'CREDIT',
-            amount: 5000.00,
-            balanceAfter: 5000.00,
-            description: 'Beta reset — wallet refunded to $5,000',
+            entryType: 'DEBIT',
+            amount: wallet.balance,
+            balanceAfter: 0,
+            description: 'Test data reset — wallet zeroed',
           },
         });
       }
@@ -264,12 +98,12 @@ export const resetBetaTransactions = async (req: AuthRequest, res: Response) => 
         creditsCleared: credits.count,
         nettingBatchesCleared: batches.count,
         obligationsCleared: obligations.count,
-        walletsReset: wallets.length,
+        walletsZeroed: priorBalances.length,
       };
     });
 
     res.json({
-      message: 'Beta data reset complete. All wallets restored to $5,000. Accounts and listings preserved.',
+      message: 'Test data reset complete. All wallets zeroed. Accounts and listings preserved.',
       ...counts,
     });
   } catch (err: any) {

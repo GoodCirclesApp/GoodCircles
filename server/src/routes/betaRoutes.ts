@@ -4,8 +4,8 @@ import * as betaController from '../controllers/betaController';
 
 const router = Router();
 
-// Public — special beta registration (auto-verify, auto-fund)
-router.post('/register', betaController.betaRegister);
+// Registration lives in authController.register for every role. The former
+// /beta/register auto-verified organizations and granted $5,000; it is gone.
 
 // Admin-only — reset beta transaction data
 router.post('/reset-transactions', authenticateToken, betaController.resetBetaTransactions);

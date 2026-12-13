@@ -42,7 +42,7 @@ export const authService = {
     const firstName = nameParts[0] || 'Beta';
     const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : firstName;
 
-    return apiClient.post<AuthResponse>('/beta/register', {
+    return apiClient.post<AuthResponse>('/auth/register', {
       email: userData.email,
       password: userData.password,
       role: userData.role,

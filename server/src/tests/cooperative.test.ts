@@ -116,7 +116,14 @@ describe('Cooperative Ownership Structure', () => {
   });
 
   it('should calculate patronage dividends correctly', async () => {
-    const coop = await prisma.cooperative.findFirst({ include: { members: true } });
+    // Order members explicitly: Postgres returns related rows in arbitrary
+    // order, so these indices — three founders, then the later joiner — only
+    // mean what they say if the ordering is pinned. Unordered, the 10-share
+    // member added by an earlier test landed at index 0 about one run in three
+    // and the founder assertions read 110 instead of 200.
+    const coop = await prisma.cooperative.findFirst({
+      include: { members: { orderBy: { joinedAt: 'asc' } } },
+    });
     const fiscalYear = 2025;
     const surplus = 1000;
 
@@ -162,7 +169,14 @@ describe('Cooperative Ownership Structure', () => {
   });
 
   it('should handle member withdrawal', async () => {
-    const coop = await prisma.cooperative.findFirst({ include: { members: true } });
+    // Order members explicitly: Postgres returns related rows in arbitrary
+    // order, so these indices — three founders, then the later joiner — only
+    // mean what they say if the ordering is pinned. Unordered, the 10-share
+    // member added by an earlier test landed at index 0 about one run in three
+    // and the founder assertions read 110 instead of 200.
+    const coop = await prisma.cooperative.findFirst({
+      include: { members: { orderBy: { joinedAt: 'asc' } } },
+    });
     const memberToWithdraw = coop.members[0];
 
     const updated = await CooperativeService.withdrawMember(coop.id, memberToWithdraw.merchantId);
