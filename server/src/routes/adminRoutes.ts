@@ -74,6 +74,11 @@ router.post('/sentinel-flags/:flagId/resolve', adminController.resolveSentinelFl
 // Nonprofits
 router.get('/nonprofits/pending', adminController.getPendingNonprofits);
 router.post('/nonprofits/:nonprofitId/verify', adminController.verifyNonprofitOverride);
+
+// Merchant review. An unapproved merchant is invisible in the marketplace and
+// cannot take payment, so this queue is the only path to trading.
+router.get('/merchants/pending', adminController.getPendingMerchants);
+router.post('/merchants/:merchantId/approve', adminController.approveMerchant);
 router.post('/nonprofits/:nonprofitId/revoke-verification', adminController.revokeNonprofitVerification);
 
 // IRS data

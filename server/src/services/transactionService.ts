@@ -200,6 +200,19 @@ export class TransactionService {
         throw new Error('Product does not belong to the specified merchant');
       }
 
+      // Eligibility gate, mirroring the nonprofit one below. A merchant who has
+      // not been approved by review may not accept payment, no matter how the
+      // sale was reached — a stale link, a cached page, or a direct API call.
+      // This is the authoritative check: the storefront filters are for display
+      // and cannot be the only thing standing between an unreviewed business
+      // and a shopper's money.
+      if (!product.merchant?.isVerified) {
+        throw new Error(
+          'MERCHANT_NOT_APPROVED: This business is still being reviewed and cannot ' +
+          'accept payments yet. No charge was made.'
+        );
+      }
+
       const nonprofit = await tx.nonprofit.findUnique({
         where: { id: nonprofitId }
       });

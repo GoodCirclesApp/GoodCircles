@@ -1,5 +1,6 @@
 
 import { Response } from 'express';
+import { logger } from '../utils/logger';
 import { IrsVerificationService } from '../services/irsVerificationService';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
@@ -344,6 +345,85 @@ export const getPendingNonprofits = async (req: AuthRequest, res: Response) => {
   );
 
   res.json(enriched);
+};
+
+/**
+ * GET /api/admin/merchants/pending — businesses awaiting review.
+ *
+ * An unapproved merchant cannot appear in the marketplace or accept payment
+ * (marketplaceController filters every public surface; transactionService
+ * refuses the sale), so this queue is the only route to trading. It therefore
+ * needs to carry enough to decide on, not just a name.
+ */
+export const getPendingMerchants = async (req: AuthRequest, res: Response) => {
+  if (!req.user || req.user.role !== 'PLATFORM') {
+    return res.status(403).json({ error: 'Unauthorized' });
+  }
+
+  const pending = await prisma.merchant.findMany({
+    where: { isVerified: false },
+    orderBy: { createdAt: 'asc' },   // oldest first: nobody waits indefinitely
+    select: {
+      id: true,
+      businessName: true,
+      businessType: true,
+      createdAt: true,
+      physicalCity: true,
+      physicalState: true,
+      stripeAccountId: true,
+      user: { select: { id: true, email: true, firstName: true, lastName: true } },
+      _count: { select: { listings: true } },
+    },
+  });
+
+  res.json({
+    pending: pending.map((m) => ({
+      ...m,
+      // Deliberately reported as a boolean, not a value: a tax identifier is
+      // encrypted at rest and has no business being read to decide a queue item.
+      hasTaxId: undefined,
+      waitingDays: Math.floor((Date.now() - m.createdAt.getTime()) / 86_400_000),
+      listingsPrepared: m._count.listings,
+      stripeConnected: !!m.stripeAccountId,
+    })),
+    reviewGuidance: [
+      'Confirm the business exists and the applicant is connected to it.',
+      'Check the business name against state registration where one is required.',
+      'A merchant with listings prepared is waiting to trade — treat a long wait as a cost.',
+      'Approving allows public listings AND taking payment. There is no partial approval.',
+    ],
+  });
+};
+
+/**
+ * POST /api/admin/merchants/:merchantId/approve
+ *
+ * Approval is what lets a business list publicly and take money, so it is one
+ * explicit action with one owner, recorded.
+ */
+export const approveMerchant = async (req: AuthRequest, res: Response) => {
+  if (!req.user || req.user.role !== 'PLATFORM') {
+    return res.status(403).json({ error: 'Unauthorized' });
+  }
+  const merchantId = req.params.merchantId as string;
+  const merchant = await prisma.merchant.findUnique({ where: { id: merchantId } });
+  if (!merchant) return res.status(404).json({ error: 'Merchant not found' });
+  if (merchant.isVerified) {
+    return res.json({ success: true, alreadyApproved: true, merchant });
+  }
+
+  const updated = await prisma.merchant.update({
+    where: { id: merchantId },
+    data: { isVerified: true, onboardedAt: merchant.onboardedAt ?? new Date() },
+  });
+
+  logger.warn('[Admin] merchant approved — may now list publicly and accept payment', {
+    merchantId,
+    businessName: updated.businessName,
+    by: req.user.id,
+  });
+
+  res.json({ success: true, merchant: updated });
 };
 
 export const verifyNonprofitOverride = async (req: AuthRequest, res: Response) => {

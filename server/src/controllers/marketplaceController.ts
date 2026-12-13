@@ -29,7 +29,11 @@ export const searchMarketplace = async (req: Request, res: Response) => {
   const skip = (Number(page) - 1) * Number(limit);
 
   try {
-    const where: any = { isActive: true };
+    // Only approved merchants are publicly visible. Until this filter existed,
+    // an unverified merchant's listings were searchable the moment they were
+    // created, so "we verify the businesses you buy from" was not true of the
+    // storefront. `isVerified` is set only by the admin review endpoint.
+    const where: any = { isActive: true, merchant: { isVerified: true } };
 
     if (q) {
       const searchTerm = String(q);
@@ -43,6 +47,7 @@ export const searchMarketplace = async (req: Request, res: Response) => {
 
     if (type) where.type = String(type);
     if (category) where.category = String(category);
+    // Spread preserves the isVerified gate above — do not replace this object.
     if (region) where.merchant = { ...where.merchant, regionId: String(region) };
 
     if (price_min || price_max) {
@@ -134,6 +139,9 @@ export const searchMarketplace = async (req: Request, res: Response) => {
 export const getCategories = async (req: Request, res: Response) => {
   try {
     const categories = await prisma.productService.findMany({
+      // Match the storefront: a category that exists only on unapproved or
+      // inactive listings would lead the shopper to an empty results page.
+      where: { isActive: true, merchant: { isVerified: true } },
       select: { category: true },
       distinct: ['category']
     });
@@ -201,8 +209,12 @@ export const listOrders = async (req: AuthRequest, res: Response) => {
 export const getListingDetail = async (req: Request, res: Response) => {
   const { id } = req.params;
   try {
-    const listing = await prisma.productService.findUnique({
-      where: { id: id as string },
+    const listing = await prisma.productService.findFirst({
+      // findFirst, not findUnique: the merchant must be approved for this
+      // listing to be publicly readable, and findUnique cannot filter on a
+      // relation. An unapproved merchant's listing is indistinguishable from
+      // one that does not exist.
+      where: { id: id as string, merchant: { isVerified: true } },
       include: {
         merchant: {
           select: {
@@ -269,6 +281,17 @@ export const getAvailability = async (req: Request, res: Response) => {
   try {
     const listingId: string = id as string;
     const dateStr: string = date as string;
+
+    // Same gate as the detail endpoint: no slots for a merchant who has not
+    // been approved, or a booking could be taken against one.
+    const bookable = await prisma.productService.findFirst({
+      where: { id: listingId, isActive: true, merchant: { isVerified: true } },
+      select: { id: true },
+    });
+    if (!bookable) {
+      return res.status(404).json({ error: 'Listing not found' });
+    }
+
     const slots = await AvailabilityService.getAvailableSlots(listingId, dateStr);
     res.json({ date: dateStr, slots });
   } catch (err: any) {
