@@ -23,6 +23,7 @@ export type CriticalKind =
   | 'CONSERVATION_VIOLATION'
   | 'WEBHOOK_FAILURE'
   | 'TRANSFER_FAILURE'
+  | 'PIPELINE_SILENT'
   | 'OTHER';
 
 export interface CriticalAlert {
@@ -54,6 +55,7 @@ const SUBJECTS: Record<CriticalKind, string> = {
   CONSERVATION_VIOLATION: 'A transaction split did not balance',
   WEBHOOK_FAILURE: 'A payment webhook failed to process',
   TRANSFER_FAILURE: 'A payout transfer failed',
+  PIPELINE_SILENT: 'Inbound email has gone quiet',
   OTHER: 'Critical platform alert',
 };
 
@@ -64,6 +66,8 @@ const EXPLANATIONS: Record<CriticalKind, string> = {
     'A Stripe webhook threw while processing. The event was deliberately not marked processed, so Stripe will retry it. If this repeats, payments are not being confirmed: transactions stay PENDING, merchants and nonprofits are not credited, and the figures on the platform will quietly fall behind reality.',
   TRANSFER_FAILURE:
     'A transfer to a connected account failed. The money is still in the platform balance and the recipient has not been paid.',
+  PIPELINE_SILENT:
+    'No inbound email has been received for longer than the configured window. Either nobody has written, or the pipeline is broken and mail is being dropped. This alert exists because exactly that happened once and went unnoticed for three weeks: a disabled Resend webhook endpoint stopped delivering, nothing reported it, and the warning Resend sent was addressed into the very inbox that had stopped working. Check Resend > Webhooks first: an endpoint that has been auto-disabled after repeated failures does not re-enable itself and does not backfill.',
   OTHER: 'A condition marked critical by the application was reported.',
 };
 

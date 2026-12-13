@@ -63,6 +63,7 @@ import { FfiecGeocodingService } from './server/src/services/ffiecGeocodingServi
 import { FeatureFlagService } from './server/src/services/featureFlagService';
 import { sendNonprofitDailyDigest } from './server/src/services/emailService';
 import { prisma } from './server/src/lib/prisma';
+import { checkInboundSilence, auditAlertRecipient } from './server/src/services/pipelineHealthService';
 import accountRoutes from './server/src/routes/accountRoutes';
 import { config, validateConfig } from './server/src/config';
 import { auditEnvAtBoot } from './server/src/utils/envAudit';
@@ -378,6 +379,19 @@ async function startServer() {
 
     // Run background tasks after server starts
     console.log('[Server] Starting background tasks...');
+
+    // Watch for SILENCE, not just errors. Inbound mail stopped on 25 November
+    // and nothing noticed for three weeks, because a pipeline that delivers
+    // nothing looks exactly like a quiet week. Checked at boot and then daily.
+    auditAlertRecipient();
+    checkInboundSilence().catch(err =>
+      console.error('[Server] inbound silence check error:', err)
+    );
+    setInterval(() => {
+      checkInboundSilence().catch(err =>
+        console.error('[Server] inbound silence check error:', err)
+      );
+    }, 6 * 60 * 60 * 1000);
 
     ReferralService.seedTiers().then(() => {
       console.log('[Server] Referral tiers seeded successfully.');
