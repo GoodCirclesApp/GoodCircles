@@ -49,7 +49,31 @@ export class WalletService {
     return account;
   }
 
+  /**
+   * Credit a custodial wallet balance.
+   *
+   * Gated on the same flag as settlement, and for the same reason. A balance
+   * this platform holds for someone else is stored value, which is the
+   * money-transmitter exposure `enable_internal_banking` exists to avoid.
+   * processInternalTransaction already refused to SPEND custodial funds while
+   * the flag is off; this refused nothing, so credits could still accrue —
+   * referral bonuses were being paid into nonprofit wallets that the same flag
+   * forbids withdrawing from. That is an obligation with no way out, recorded
+   * as though it had been settled.
+   *
+   * Callers that represent a real obligation should record that obligation in
+   * its own table (as referralService does with ReferralBonusPayout) and pay it
+   * through Stripe once payouts are live, rather than parking it here.
+   */
   static async fundWallet(userId: string, amount: number, description: string = 'Wallet funding', tx?: Prisma.TransactionClient) {
+    if (!FeatureFlagService.isEnabled('enable_internal_banking')) {
+      throw new Error(
+        'WALLET_CREDIT_DISABLED: custodial wallet balances are not in use. ' +
+        'Internal banking is off, so a credit here could never be withdrawn. ' +
+        'Record the obligation and pay it through Stripe once Connect payouts are live.'
+      );
+    }
+
     const execute = async (client: Prisma.TransactionClient) => {
       const wallet = await this.getOrCreateWallet(userId, client);
       const newBalance = wallet.balance.add(new Decimal(amount));

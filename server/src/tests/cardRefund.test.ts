@@ -208,6 +208,20 @@ describe('Card refund — what cannot be refunded', () => {
     expect(refundsCreate).not.toHaveBeenCalled();
   });
 
+  it('refuses a wallet-settled sale rather than moving custodial balances', async () => {
+    // Every refund goes through Stripe now. A sale settled from an internal
+    // balance has no Stripe charge to reverse, and shuffling custodial balances
+    // is the stored-value exposure the platform is arranged to avoid.
+    const sale = await seedCardSale({ paymentMethod: 'INTERNAL', stripePaymentIntentId: null });
+    await expect(
+      RefundService.refundTransaction(sale.id, ids.neighbor, 'NEIGHBOR'),
+    ).rejects.toThrow(/every refund goes through Stripe|internal wallet balance/i);
+    expect(refundsCreate).not.toHaveBeenCalled();
+
+    const row = await prisma.transactionRefund.findFirst({ where: { transactionId: sale.id } });
+    expect(row).toBeNull();
+  });
+
   it('still refuses a stranger', async () => {
     const sale = await seedCardSale();
     await expect(

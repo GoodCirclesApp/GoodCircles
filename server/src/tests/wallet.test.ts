@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { PrismaClient } from '@prisma/client';
 import { WalletService } from '../services/walletService';
+import { FeatureFlagService } from '../services/featureFlagService';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -12,6 +13,14 @@ describe('Wallet & Ledger Integrity', () => {
   let walletId: string;
 
   beforeAll(async () => {
+    // These tests exercise the custodial wallet machinery — balances, ledger
+    // entries, withdrawal — which only operates when internal banking is on.
+    // It is OFF in production for money-transmitter reasons, and fundWallet now
+    // refuses while it is off, so the flag has to be enabled here to test the
+    // mechanics at all. Restored in afterAll; files run sequentially, so this
+    // cannot leak into another test file.
+    await FeatureFlagService.setFlag('enable_internal_banking', true);
+
     const passwordHash = await bcrypt.hash('password123', 12);
 
     // Create consumer with wallet
@@ -39,6 +48,7 @@ describe('Wallet & Ledger Integrity', () => {
   });
 
   afterAll(async () => {
+    await FeatureFlagService.setFlag('enable_internal_banking', false);
     await prisma.$disconnect();
   });
 
@@ -147,4 +157,20 @@ describe('Wallet & Ledger Integrity', () => {
       expect(Number(wallet!.balance)).toBeGreaterThan(1000000);
     });
   });
+
+  describe('Custodial credits are refused while internal banking is off', () => {
+    it('refuses to credit a wallet that could never be withdrawn from', async () => {
+      // The money-transmitter gate. processInternalTransaction already refused
+      // to SPEND custodial funds while the flag is off; fundWallet refused
+      // nothing, so referral bonuses were being credited into nonprofit wallets
+      // that the same flag forbids withdrawing from — an obligation recorded as
+      // though it had been settled.
+      await FeatureFlagService.setFlag('enable_internal_banking', false);
+      await expect(
+        WalletService.fundWallet(consumerId, 10, 'should be refused'),
+      ).rejects.toThrow(/WALLET_CREDIT_DISABLED/);
+      await FeatureFlagService.setFlag('enable_internal_banking', true);
+    });
+  });
+
 });

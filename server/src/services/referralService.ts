@@ -1,4 +1,6 @@
 import { Prisma, PrismaClient } from '@prisma/client';
+import { logger } from '../utils/logger';
+import { FeatureFlagService } from './featureFlagService';
 import { prisma } from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
 import { WalletService } from './walletService';
@@ -136,13 +138,31 @@ export class ReferralService {
               }
             });
 
-            // Credit nonprofit's wallet
-            await WalletService.fundWallet(
-              referral.referringNonprofit.userId,
-              Number(tier.bonusAmount),
-              `Referral Bonus: ${tier.tierName} tier reached by ${referral.merchantId}`,
-              txClient
-            );
+            // The ReferralBonusPayout row above IS the obligation, and it is
+            // what the nonprofit is owed. Crediting a custodial wallet as well
+            // was recording the money as settled when it was not: internal
+            // banking is off, so that balance could never be withdrawn.
+            //
+            // While custodial balances are off, the payout row stands alone and
+            // is paid through Stripe once Connect payouts are live. Nothing is
+            // lost — the obligation is recorded either way.
+            if (FeatureFlagService.isEnabled('enable_internal_banking')) {
+              await WalletService.fundWallet(
+                referral.referringNonprofit.userId,
+                Number(tier.bonusAmount),
+                `Referral Bonus: ${tier.tierName} tier reached by ${referral.merchantId}`,
+                txClient
+              );
+            } else {
+              logger.info(
+                '[ReferralService] bonus recorded as an obligation, not credited to a wallet — custodial balances are off',
+                {
+                  nonprofitId: referral.referringNonprofitId,
+                  tier: tier.tierName,
+                  amount: String(tier.bonusAmount),
+                },
+              );
+            }
           };
 
           if (tx) {
