@@ -162,6 +162,72 @@ function resendKey(): string {
   return key;
 }
 
+interface ResendWebhook {
+  id: string;
+  endpoint: string;
+  events?: string[];
+  status?: string;
+}
+
+async function listWebhooks(): Promise<ResendWebhook[]> {
+  const key = resendKey();
+  const r = await fetch(`${RESEND_API}/webhooks?limit=100`, {
+    headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+  });
+  if (!r.ok) {
+    const text = await r.text().catch(() => '');
+    throw Object.assign(
+      new Error(`Resend returned ${r.status} listing webhooks: ${text.slice(0, 300)}`),
+      { statusCode: 502 },
+    );
+  }
+  const body = (await r.json()) as { data?: ResendWebhook[] };
+  return body.data ?? [];
+}
+
+/**
+ * Accept either a webhook id or the endpoint URL as configured in Resend, so
+ * the caller never has to dig an opaque id out of a dashboard URL. Matching
+ * ignores a trailing slash and is case-insensitive on the host.
+ */
+async function resolveWebhookId(webhookId: string, endpointUrl: string): Promise<string> {
+  if (webhookId) return webhookId;
+  const want = endpointUrl.trim().replace(/\/+$/, '').toLowerCase();
+  const hooks = await listWebhooks();
+  const hit = hooks.find((h) => (h.endpoint || '').trim().replace(/\/+$/, '').toLowerCase() === want);
+  if (!hit) {
+    throw Object.assign(
+      new Error(
+        `No Resend webhook matches ${endpointUrl}. Configured endpoints: ${
+          hooks.map((h) => h.endpoint).join(', ') || '(none)'
+        }`,
+      ),
+      { statusCode: 404 },
+    );
+  }
+  return hit.id;
+}
+
+/** GET /api/admin/email/webhooks — the endpoints Resend has, and their state. */
+export async function getWebhooks(req: AuthRequest, res: Response) {
+  try {
+    const hooks = await listWebhooks();
+    res.json({
+      webhooks: hooks.map((h) => ({
+        id: h.id,
+        endpoint: h.endpoint,
+        status: h.status ?? null,
+        events: h.events ?? [],
+        looksInbound: (h.events ?? []).includes('email.received'),
+      })),
+      note:
+        'A disabled endpoint silently drops every event until re-enabled, and does not backfill. Use replay-failed to recover what was missed.',
+    });
+  } catch (err: any) {
+    res.status(err.statusCode || 502).json({ error: err.message });
+  }
+}
+
 /** Walk the event list newest-first, stopping once older than `since`. */
 async function collectEvents(webhookId: string, since: Date, hardCap = 1000): Promise<ResendEvent[]> {
   const key = resendKey();
@@ -204,11 +270,19 @@ async function collectEvents(webhookId: string, since: Date, hardCap = 1000): Pr
  * Pass confirm: true to actually replay.
  */
 export async function replayFailedWebhookEvents(req: AuthRequest, res: Response) {
-  const webhookId = String(req.body?.webhookId || '').trim();
-  if (!webhookId) {
+  const webhookIdInput = String(req.body?.webhookId || '').trim();
+  const endpointUrl = String(req.body?.endpointUrl || '').trim();
+  if (!webhookIdInput && !endpointUrl) {
     return res.status(400).json({
-      error: 'webhookId is required. It is in the Resend dashboard URL for the endpoint.',
+      error: 'Pass either webhookId or endpointUrl (the endpoint URL as configured in Resend).',
     });
+  }
+
+  let webhookId: string;
+  try {
+    webhookId = await resolveWebhookId(webhookIdInput, endpointUrl);
+  } catch (err: any) {
+    return res.status(err.statusCode || 502).json({ error: err.message });
   }
 
   // Default window: 45 days, comfortably covering a long unnoticed outage.
