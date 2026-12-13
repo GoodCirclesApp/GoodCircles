@@ -29,6 +29,18 @@ export const adminService = {
     apiClient.post<any>(`/admin/sentinel-flags/${flagId}/resolve`, { approve }),
   getDiskUsage: () => apiClient.get<any>('/admin/disk-usage'),
   clearIrsData: () => apiClient.post<any>('/admin/irs/clear', {}),
+  // Email deliverability. These were API-only, which is no use to an operator
+  // who does not run commands — the suppression list is invisible and permanent
+  // without them, and a backfill is the only way to recover a webhook outage.
+  getSuppressions: () => apiClient.get<any>('/admin/email/suppressions'),
+  getDeliverability: (address: string) =>
+    apiClient.get<any>(`/admin/email/deliverability?address=${encodeURIComponent(address)}`),
+  clearSuppression: (address: string) =>
+    apiClient.delete<any>(`/admin/email/suppressions/${encodeURIComponent(address)}`),
+  listEmailWebhooks: () => apiClient.get<any>('/admin/email/webhooks'),
+  backfillInbound: (since: string, confirm: boolean) =>
+    apiClient.post<any>('/admin/email/backfill-inbound', { since, confirm }),
+
   // Merchant review. An unapproved merchant is invisible in the marketplace and
   // cannot take payment, so this queue is the only route to trading.
   getPendingMerchants: () => apiClient.get<any>('/admin/merchants/pending'),

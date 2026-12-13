@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { showToast } from '../hooks/toast';
 import {
   LayoutDashboard,
   Users,
@@ -515,6 +516,206 @@ const STATUS_STYLES: Record<string, string> = {
   active:    'bg-emerald-50 text-emerald-700',
   suspended: 'bg-red-50 text-red-500',
   inactive:  'bg-slate-100 text-slate-500',
+};
+
+/**
+ * Email deliverability.
+ *
+ * Built because these controls were API-only, which is useless to an operator
+ * who does not run commands. The suppression list matters more than it looks: a
+ * single hard bounce or spam complaint blocks an address permanently, every
+ * later send to it is skipped, and sendEmail still returns true — so mail stops
+ * with nothing anywhere reporting it.
+ *
+ * The backfill is here for the same reason. When a Resend webhook endpoint is
+ * auto-disabled after repeated failures it does not re-enable itself and does
+ * not backfill, so inbound mail is silently dropped until someone notices. That
+ * happened for three weeks.
+ */
+const EmailDelivery = ({ isViewer }: { isViewer?: boolean }) => {
+  const [suppressions, setSuppressions] = useState<any[]>([]);
+  const [globalUnsubs, setGlobalUnsubs] = useState<any[]>([]);
+  const [hooks, setHooks] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [working, setWorking] = useState<string | null>(null);
+  const [lookup, setLookup] = useState('');
+  const [lookupResult, setLookupResult] = useState<any>(null);
+  const [backfill, setBackfill] = useState<any>(null);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [s, w] = await Promise.all([
+        adminService.getSuppressions().catch(() => null),
+        adminService.listEmailWebhooks().catch(() => null),
+      ]);
+      setSuppressions(s?.suppressions ?? []);
+      setGlobalUnsubs(s?.globalUnsubscribes ?? []);
+      setHooks(w?.webhooks ?? []);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const check = async () => {
+    if (!lookup.includes('@')) { showToast('Enter a full email address.', 'error'); return; }
+    setWorking('lookup');
+    try { setLookupResult(await adminService.getDeliverability(lookup.trim())); }
+    catch (err: any) { showToast(err?.message ?? 'Lookup failed.', 'error'); }
+    finally { setWorking(null); }
+  };
+
+  const unblock = async (address: string) => {
+    if (!window.confirm(
+      `Unblock ${address}?\n\nIf the original bounce was real, mail to this address will bounce again and harm sender reputation. Confirm the mailbox exists first.`
+    )) return;
+    setWorking(address);
+    try { await adminService.clearSuppression(address); await load(); setLookupResult(null); showToast('Address unblocked.', 'success'); }
+    catch (err: any) { showToast(err?.message ?? 'Could not unblock.', 'error'); }
+    finally { setWorking(null); }
+  };
+
+  const runBackfill = async (confirm: boolean) => {
+    const since = window.prompt('Recover inbound mail received since (YYYY-MM-DD):', '2026-11-20');
+    if (!since) return;
+    setWorking('backfill');
+    try {
+      const res = await adminService.backfillInbound(new Date(since).toISOString(), confirm);
+      setBackfill(res);
+      if (confirm) showToast(`Imported ${res.importedCount ?? 0} message(s).`, 'success');
+    } catch (err: any) { showToast(err?.message ?? 'Backfill failed.', 'error'); }
+    finally { setWorking(null); }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h3 className="text-xl font-black italic uppercase tracking-tighter">Email Delivery</h3>
+          <p className="text-xs text-slate-400 font-medium mt-1">
+            Who is blocked and why, what happened to mail for one address, and recovery when a webhook outage drops inbound mail.
+          </p>
+        </div>
+        <button onClick={load} className="p-2 hover:bg-slate-100 rounded-xl transition-colors">
+          <RefreshCw className={`w-4 h-4 text-slate-400 ${loading ? 'animate-spin' : ''}`} />
+        </button>
+      </div>
+
+      <div className="p-5 border border-slate-100 rounded-2xl space-y-3">
+        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Check one address</p>
+        <div className="flex gap-2">
+          <input
+            value={lookup}
+            onChange={e => setLookup(e.target.value)}
+            placeholder="someone@example.com"
+            className="flex-grow px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-medium outline-none focus:ring-4 focus:ring-emerald-600/10"
+          />
+          <button onClick={check} disabled={working === 'lookup'} className="px-5 py-3 rounded-xl bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest hover:bg-slate-700 transition-colors disabled:opacity-50">
+            {working === 'lookup' ? '…' : 'Check'}
+          </button>
+        </div>
+
+        {lookupResult && (
+          <div className="pt-2 space-y-2">
+            <p className={`text-xs font-black ${lookupResult.blocked ? 'text-rose-600' : 'text-emerald-700'}`}>
+              {lookupResult.blocked ? `BLOCKED — ${lookupResult.blockedBecause}` : 'Not blocked'}
+            </p>
+            <p className="text-[11px] text-slate-400 font-medium">{lookupResult.howToRead}</p>
+            {(lookupResult.recentSends ?? []).length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-[11px]">
+                  <thead><tr className="text-slate-400"><th className="py-1 pr-3 font-black uppercase tracking-widest">Sent</th><th className="py-1 pr-3 font-black uppercase tracking-widest">Status</th><th className="py-1 font-black uppercase tracking-widest">Subject</th></tr></thead>
+                  <tbody>
+                    {lookupResult.recentSends.slice(0, 10).map((r: any, i: number) => (
+                      <tr key={i} className="border-t border-slate-100">
+                        <td className="py-1.5 pr-3 text-slate-500">{r.sentAt ? new Date(r.sentAt).toLocaleDateString() : '—'}</td>
+                        <td className="py-1.5 pr-3 font-bold text-slate-600">{r.status}{r.deliveredAt ? '' : r.status === 'SENT' ? ' (never confirmed)' : ''}</td>
+                        <td className="py-1.5 text-slate-500 truncate max-w-xs">{r.subject}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {!isViewer && lookupResult.blocked && (
+              <button onClick={() => unblock(lookupResult.address)} disabled={working === lookupResult.address} className="px-4 py-2 rounded-xl bg-white border border-rose-200 text-rose-600 text-[10px] font-black uppercase tracking-widest hover:bg-rose-50 transition-colors disabled:opacity-50">
+                Unblock this address
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="p-5 border border-slate-100 rounded-2xl">
+        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">
+          Blocked addresses ({suppressions.length + globalUnsubs.length})
+        </p>
+        {loading ? (
+          <p className="text-sm text-slate-400 font-medium">Loading…</p>
+        ) : suppressions.length === 0 && globalUnsubs.length === 0 ? (
+          <p className="text-sm font-bold text-slate-500">Nobody is blocked.</p>
+        ) : (
+          <div className="space-y-2">
+            {[...suppressions.map((x: any) => ({ ...x, kind: x.reason })), ...globalUnsubs.map((x: any) => ({ ...x, kind: 'UNSUBSCRIBED' }))].map((row: any, i: number) => (
+              <div key={i} className="flex items-center justify-between gap-3 py-2 border-b border-slate-50 last:border-0">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold truncate">{row.emailAddress}</p>
+                  <p className="text-[10px] text-slate-400 font-medium">{row.kind} · {new Date(row.createdAt).toLocaleDateString()}</p>
+                </div>
+                {!isViewer && (
+                  <button onClick={() => unblock(row.emailAddress)} disabled={working === row.emailAddress} className="shrink-0 text-[10px] font-black uppercase tracking-widest text-rose-600 hover:underline disabled:opacity-50">
+                    Unblock
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="p-5 border border-slate-100 rounded-2xl space-y-3">
+        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Webhook endpoints</p>
+        {hooks.length === 0 ? (
+          <p className="text-xs text-slate-400 font-medium">Could not read them from Resend.</p>
+        ) : hooks.map((w: any) => (
+          <div key={w.id} className="text-[11px]">
+            <span className={`font-black uppercase tracking-widest ${w.status === 'enabled' ? 'text-emerald-700' : 'text-rose-600'}`}>{w.status}</span>
+            <span className="text-slate-500 font-medium"> — {w.endpoint}</span>
+            {w.looksInbound && <span className="text-slate-400"> · receives inbound</span>}
+          </div>
+        ))}
+        <p className="text-[10px] font-bold text-slate-400 leading-relaxed">
+          A disabled endpoint drops every event until re-enabled and never backfills. If one shows disabled, re-enable it in Resend, then recover what was missed below.
+        </p>
+      </div>
+
+      {!isViewer && (
+        <div className="p-5 border border-slate-100 rounded-2xl space-y-3">
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Recover missed inbound mail</p>
+          <div className="flex gap-2 flex-wrap">
+            <button onClick={() => runBackfill(false)} disabled={working === 'backfill'} className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-[10px] font-black uppercase tracking-widest hover:bg-slate-200 transition-colors disabled:opacity-50">
+              {working === 'backfill' ? '…' : 'Check what is missing'}
+            </button>
+            {backfill && backfill.dryRun && (backfill.missingLocally ?? 0) > 0 && (
+              <button onClick={() => runBackfill(true)} disabled={working === 'backfill'} className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-[10px] font-black uppercase tracking-widest hover:bg-emerald-700 transition-colors disabled:opacity-50">
+                Import {backfill.missingLocally} message{backfill.missingLocally === 1 ? '' : 's'}
+              </button>
+            )}
+          </div>
+          {backfill && (
+            <p className="text-[11px] text-slate-500 font-medium">
+              Resend holds {backfill.resendHolds}; {backfill.alreadyStored} already here; <strong>{backfill.missingLocally} missing</strong>
+              {backfill.oldestMissing ? ` (${new Date(backfill.oldestMissing).toLocaleDateString()} onward)` : ''}.
+              {backfill.dryRun ? ' Nothing was written.' : ` Imported ${backfill.importedCount}.`}
+              {' '}Safe to run again — duplicates are ignored.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
 };
 
 /**
@@ -1921,7 +2122,7 @@ const WaitlistManagement = () => {
 type AdminSubView =
   | 'DASHBOARD' | 'USERS' | 'TRANSACTIONS' | 'FINANCIALS'
   | 'COOPS' | 'FUND' | 'MUNICIPAL' | 'DATA' | 'HEALTH'
-  | 'DEMO' | 'AFFILIATE' | 'SENTINEL' | 'COMPLIANCE' | 'CDFI_MGMT' | 'MERCHANT_REVIEW'
+  | 'DEMO' | 'AFFILIATE' | 'SENTINEL' | 'COMPLIANCE' | 'CDFI_MGMT' | 'MERCHANT_REVIEW' | 'EMAIL_DELIVERY'
   | 'AUDIT_LOG' | 'SETTINGS' | 'INTEGRITY' | 'WAITLIST' | 'BRIEFINGS' | 'INBOX' | 'EMAIL' | 'ERRORS' | 'LDG'
   | 'MERIDIAN';
 
@@ -1953,6 +2154,7 @@ export const AdminPortalView: React.FC = () => {
     { id: 'BRIEFINGS',  label: 'Briefing Requests',  icon: ClipboardList },
     { id: 'INBOX',      label: 'Support Inbox',      icon: Inbox },
     { id: 'EMAIL',      label: 'Email Campaigns',    icon: Send },
+    { id: 'EMAIL_DELIVERY', label: 'Email Delivery',  icon: AlertTriangle },
     { id: 'AUDIT_LOG', label: 'Audit Log', icon: ClipboardList },
     { id: 'ERRORS', label: 'Error Monitor', icon: AlertTriangle },
     { id: 'SETTINGS', label: 'Admin Settings', icon: Settings },
@@ -1981,6 +2183,7 @@ export const AdminPortalView: React.FC = () => {
       case 'BRIEFINGS':  return <BriefingRequests isViewer={isViewer} />;
       case 'INBOX':      return <SupportInbox isViewer={isViewer} />;
       case 'EMAIL':      return <EmailCampaignsManager isViewer={isViewer} />;
+      case 'EMAIL_DELIVERY': return <EmailDelivery isViewer={isViewer} />;
       case 'AUDIT_LOG': return <AuditLogPanel />;
       case 'ERRORS': return <ErrorMonitor />;
       case 'LDG': return <LocalDollarGraphView />;
