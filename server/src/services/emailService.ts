@@ -13,6 +13,7 @@ import {
   recordSuppressedSkip,
 } from './emailCampaignService';
 import { transport, withLogo, type EmailAttachment } from './emailTransport';
+import { logger } from '../utils/logger';
 
 export type { EmailAttachment };
 
@@ -62,7 +63,16 @@ export async function sendEmail(options: {
   // Path A — tracked send (automated triggers / anything passing meta).
   if (options.meta) {
     if (await isSuppressed(options.to)) {
-      console.log(`[Email] Skipped suppressed address: ${options.to}`);
+      // A suppressed address is skipped and this function still returns true, so
+      // nothing upstream can tell that no mail was sent. One bounce or spam
+      // complaint suppresses an address permanently, with no expiry. Log it at
+      // WARN with the trigger so a silent stop is findable in the logs, and see
+      // GET /api/admin/email/suppressions to inspect or clear the list.
+      logger.warn('[Email] send SKIPPED — address is suppressed; no mail was sent', {
+        to: options.to,
+        triggerSource: options.meta?.triggerSource ?? 'unknown',
+        subject: options.subject,
+      });
       const ids = await recordSend({
         ...metaToRecord(options, from),
       });

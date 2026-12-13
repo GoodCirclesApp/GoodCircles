@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as adminController from '../controllers/adminController';
 import * as catalogMetricsController from '../controllers/catalogMetricsController';
+import * as emailDiagnosticsController from '../controllers/emailDiagnosticsController';
 import { authenticateToken, authorizeRole, blockViewOnly, AuthRequest } from '../middleware/authMiddleware';
 import { Response, NextFunction } from 'express';
 
@@ -88,5 +89,12 @@ router.post('/cdfi/:cdfiId/deactivate', adminController.deactivateCdfiPartner);
 // migration that has not been raised yet, so there is no resolve endpoint and the
 // dashboard's resolve control is disabled.
 router.get('/catalog/metrics', catalogMetricsController.getCatalogMetrics);
+
+// Email deliverability: see who is blocked and why, and clear a block.
+// A hard bounce or spam complaint suppresses an address permanently and
+// silently, so without these there is no way to find out why mail stopped.
+router.get('/email/suppressions', emailDiagnosticsController.getSuppressions);
+router.get('/email/deliverability', emailDiagnosticsController.getDeliverability);
+router.delete('/email/suppressions/:address', emailDiagnosticsController.deleteSuppression);
 
 export default router;

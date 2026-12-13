@@ -29,7 +29,12 @@ export async function isSuppressed(emailAddress: string): Promise<boolean> {
   try {
     const [supp, unsub] = await Promise.all([
       prisma.emailSuppression.findUnique({ where: { emailAddress } }),
-      prisma.emailUnsubscribe.findUnique({ where: { emailAddress_category: { emailAddress, category: null as any } } }).catch(() => null),
+      // findFirst, not findUnique: `category` is nullable and a compound unique
+      // cannot be queried with a null member. The previous findUnique threw on
+      // EVERY call ("Argument `category` must not be null"), the .catch swallowed
+      // it, and the result was that a GLOBAL unsubscribe was silently ignored —
+      // the recipient kept receiving mail. Verified against a real database.
+      prisma.emailUnsubscribe.findFirst({ where: { emailAddress, category: null } }),
     ]);
     return !!supp || !!unsub;
   } catch {
@@ -187,11 +192,17 @@ export async function handleDeliveryEvent(parsed: any): Promise<void> {
       create: { emailAddress: recipient.emailAddress, reason: 'COMPLAINED' },
       update: {},
     });
-    await prisma.emailUnsubscribe.upsert({
-      where: { emailAddress_category: { emailAddress: recipient.emailAddress, category: null as any } },
-      create: { emailAddress: recipient.emailAddress, category: null, reason: 'complaint' },
-      update: {},
+    // Not an upsert: the compound unique cannot be addressed with a null
+    // category, so the previous upsert threw and the global unsubscribe was
+    // never recorded at all. Check then create.
+    const existingGlobal = await prisma.emailUnsubscribe.findFirst({
+      where: { emailAddress: recipient.emailAddress, category: null },
     });
+    if (!existingGlobal) {
+      await prisma.emailUnsubscribe.create({
+        data: { emailAddress: recipient.emailAddress, category: null, reason: 'complaint' },
+      });
+    }
   }
 }
 

@@ -23,7 +23,17 @@ vi.mock('../lib/prisma', () => ({
       }),
     },
     emailSuppression: { upsert: vi.fn(async ({ create }: any) => { state.suppressions.push(create); }) },
-    emailUnsubscribe: { upsert: vi.fn(async ({ create }: any) => { state.unsubs.push(create); }) },
+    // findFirst + create, matching the real code path. The previous mock only
+    // offered upsert, which let the suite pass while real Prisma REJECTED that
+    // call ("Argument `category` must not be null") — so the global unsubscribe
+    // was never recorded in production. Model the query honestly instead.
+    emailUnsubscribe: {
+      findFirst: vi.fn(async ({ where }: any) =>
+        state.unsubs.find(
+          (u) => u.emailAddress === where.emailAddress && (u.category ?? null) === (where.category ?? null),
+        ) ?? null),
+      create: vi.fn(async ({ data }: any) => { state.unsubs.push(data); return data; }),
+    },
   },
 }));
 
@@ -69,7 +79,15 @@ describe('Email delivery webhook handler', () => {
     await handleDeliveryEvent({ type: 'email.complained', data: { email_id: RID } });
     expect(state.campaign.complainedCount).toBe(1);
     expect(state.suppressions[0]).toMatchObject({ reason: 'COMPLAINED' });
-    expect(state.unsubs[0]).toMatchObject({ emailAddress: 'x@y.com' });
+    // The unsubscribe must be GLOBAL (null category), which is what makes
+    // isSuppressed() block every category of mail to this address.
+    expect(state.unsubs[0]).toMatchObject({ emailAddress: 'x@y.com', category: null });
+  });
+
+  it('does not duplicate the global unsubscribe on a repeated complaint', async () => {
+    await handleDeliveryEvent({ type: 'email.complained', data: { email_id: RID } });
+    await handleDeliveryEvent({ type: 'email.complained', data: { email_id: RID } });
+    expect(state.unsubs.filter((u) => u.category === null)).toHaveLength(1);
   });
 
   it('is idempotent on a duplicate opened event', async () => {
