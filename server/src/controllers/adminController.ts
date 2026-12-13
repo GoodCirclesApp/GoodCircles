@@ -1,5 +1,6 @@
 
 import { Response } from 'express';
+import { IrsVerificationService } from '../services/irsVerificationService';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { PriceSentinelService } from '../services/priceSentinelService';
@@ -283,14 +284,6 @@ export const resolveSentinelFlag = async (req: AuthRequest, res: Response) => {
   }
 };
 
-const SEED_NONPROFITS = [
-  { email: 'info@communityfoodbank.org', firstName: 'Community', lastName: 'Food Bank', orgName: 'Community Food Bank', ein: '12-3456789', missionStatement: 'We eliminate hunger in our community by connecting people with nutritious food and creating pathways to self-sufficiency.' },
-  { email: 'info@youthempowerment.org', firstName: 'Youth', lastName: 'Empowerment Alliance', orgName: 'Youth Empowerment Alliance', ein: '23-4567890', missionStatement: 'We provide mentorship, education, and opportunity to young people in underserved neighborhoods so every child can reach their full potential.' },
-  { email: 'info@greencityfund.org', firstName: 'Green', lastName: 'City Fund', orgName: 'Green City Environmental Fund', ein: '34-5678901', missionStatement: 'We protect urban green spaces, champion sustainability, and build a cleaner, healthier city for current and future generations.' },
-  { email: 'info@neighborhoodarts.org', firstName: 'Neighborhood', lastName: 'Arts Collective', orgName: 'Neighborhood Arts Collective', ein: '45-6789012', missionStatement: 'We make art accessible to everyone by funding free community programs, public murals, and creative education in local schools.' },
-  { email: 'info@housingforward.org', firstName: 'Housing', lastName: 'Forward', orgName: 'Housing Forward', ein: '56-7890123', missionStatement: 'We work to end homelessness and housing insecurity through emergency shelter, transitional housing, and long-term support services.' },
-];
-
 export const getPendingNonprofits = async (req: AuthRequest, res: Response) => {
   if (!req.user || req.user.role !== 'PLATFORM') {
     return res.status(403).json({ error: 'Unauthorized' });
@@ -300,7 +293,57 @@ export const getPendingNonprofits = async (req: AuthRequest, res: Response) => {
     include: { user: { select: { email: true, createdAt: true } } },
     orderBy: { createdAt: 'desc' },
   });
-  res.json(pending);
+
+  // Enrich religious applicants with the evidence a reviewer would otherwise have
+  // to go and find. These organizations are legitimately absent from the IRS
+  // Exempt Organizations file, so "not found" is the expected result rather than
+  // a red flag — what actually decides the review is the parent body and whether
+  // the group exemption has been cleared before.
+  const enriched = await Promise.all(
+    pending.map(async (np) => {
+      if (!np.isReligiousOrganization) return { ...np, religiousReview: null };
+
+      const [parent, genSibling] = await Promise.all([
+        np.parentOrganizationEin
+          ? IrsVerificationService.checkNonprofit(np.parentOrganizationEin)
+          : Promise.resolve(null),
+        np.groupExemptionNumber
+          ? prisma.nonprofit.findFirst({
+              where: {
+                groupExemptionNumber: np.groupExemptionNumber,
+                isVerified: true,
+                id: { not: np.id },
+              },
+              select: { id: true, orgName: true, verifiedAt: true },
+            })
+          : Promise.resolve(null),
+      ]);
+
+      return {
+        ...np,
+        religiousReview: {
+          // Expected, not suspicious. Stated so a reviewer does not read it as one.
+          absenceFromIrsFileIsExpected: true,
+          parentOrganizationEin: np.parentOrganizationEin ?? null,
+          parentLookup: parent
+            ? { verified: parent.verified, isRevoked: parent.isRevoked, legalName: parent.legalName, note: parent.note }
+            : null,
+          groupExemptionNumber: np.groupExemptionNumber ?? null,
+          groupExemptionAlreadyApprovedFor: genSibling,
+          // What to ask for when neither route is available.
+          evidenceChecklist: [
+            'IRS EIN assignment letter (CP 575) in the organization\'s legal name',
+            'Articles of incorporation, charter or trust instrument',
+            'Bylaws or governing document',
+            'Address of the established place of worship and the regular service schedule',
+            'Where applicable, a letter from the parent body confirming inclusion in its group exemption',
+          ],
+        },
+      };
+    })
+  );
+
+  res.json(enriched);
 };
 
 export const verifyNonprofitOverride = async (req: AuthRequest, res: Response) => {

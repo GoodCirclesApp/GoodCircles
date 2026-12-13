@@ -23,6 +23,10 @@ const betaRegisterSchema = z.object({
   orgName: z.string().optional(),
   ein: z.string().optional(),
   missionStatement: z.string().optional(),
+  // Religious-entity election (self-declared at onboarding).
+  isReligiousOrganization: z.boolean().optional(),
+  groupExemptionNumber: z.string().trim().max(16).optional(),
+  parentOrganizationEin: z.string().trim().max(16).optional(),
   // CDFI fields
   cdfiOrgName: z.string().optional(),
   cdfiCertificationNumber: z.string().optional(),
@@ -71,14 +75,40 @@ export const betaRegister = async (req: Request, res: Response) => {
         if (!data.orgName || !data.ein) {
           throw new Error('Organization name and EIN required for nonprofits');
         }
+        const isReligious = data.isReligiousOrganization === true;
+
+        // Group-exemption fast path. A denomination holding a group ruling
+        // generally IS in the IRS file, so once one congregation under a given
+        // GEN has been reviewed and approved, the rest inherit that decision.
+        // This turns per-congregation review into per-denomination review,
+        // which is the difference between this being sustainable and not.
+        let inheritedFromGroup = false;
+        if (isReligious && data.groupExemptionNumber) {
+          const sibling = await tx.nonprofit.findFirst({
+            where: { groupExemptionNumber: data.groupExemptionNumber, isVerified: true },
+            select: { id: true },
+          });
+          inheritedFromGroup = !!sibling;
+        }
+
+        // A self-declared church pends for admin review rather than being
+        // auto-approved: absence from the IRS Exempt Organizations file is the
+        // EXPECTED state for an automatically-exempt church, so an automatic
+        // pass here would mean no verification of religious entities at all.
+        // Non-religious nonprofits keep the existing beta behaviour unchanged.
+        const verified = isReligious ? inheritedFromGroup : true;
+
         await tx.nonprofit.create({
           data: {
             userId: user.id,
             orgName: data.orgName,
             ein: data.ein,
             missionStatement: data.missionStatement,
-            isVerified: true, // Auto-verified for beta
-            verifiedAt: new Date(),
+            isReligiousOrganization: isReligious,
+            groupExemptionNumber: data.groupExemptionNumber || null,
+            parentOrganizationEin: data.parentOrganizationEin || null,
+            isVerified: verified,
+            verifiedAt: verified ? new Date() : null,
             referralCode: `BETA-${data.orgName.replace(/\s/g, '').slice(0, 6).toUpperCase()}-${Date.now().toString(36).slice(-4)}`,
           },
         });

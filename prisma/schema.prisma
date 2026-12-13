@@ -324,6 +324,16 @@ model Nonprofit {
   missionStatement String?
   isVerified       Boolean               @default(false)
   verifiedAt       DateTime?
+    /// Self-elected at signup. Churches are automatically tax exempt and need not
+    /// file Form 1023, so most never appear in the IRS Exempt Organizations file —
+    /// and Mississippi exempts them from SOS charity registration too. This routes
+    /// them to the right evidence standard instead of failing an impossible check.
+    isReligiousOrganization Boolean          @default(false)
+    /// The denomination's IRS group exemption number, where one covers this body.
+    groupExemptionNumber    String?
+    /// Parent body's EIN. The parent generally IS in the IRS file even when the
+    /// individual congregation is not, which is what makes the fast path possible.
+    parentOrganizationEin   String?
   stripeAccountId  String?               @unique
   referralCode     String?               @unique
   createdAt        DateTime              @default(now())

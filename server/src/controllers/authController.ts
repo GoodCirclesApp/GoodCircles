@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { logger } from '../utils/logger';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../lib/prisma';
 import { z } from 'zod';
@@ -22,6 +23,10 @@ const registerSchema = z.object({
   ein: z.string().optional(),
   missionStatement: z.string().optional(),
   referralCode: z.string().optional(),
+  // Religious entities: self-elected, because no registry can confirm them.
+  isReligiousOrganization: z.boolean().optional(),
+  groupExemptionNumber: z.string().trim().max(32).optional(),
+  parentOrganizationEin: z.string().trim().max(32).optional(),
   // CDFI specific
   cdfiOrgName: z.string().optional(),
   cdfiCertificationNumber: z.string().optional(),
@@ -54,18 +59,87 @@ export const register = async (req: Request, res: Response) => {
       }
     }
 
-    // IRS verification gate for nonprofit registrations
+    // ── Verification gate for nonprofit registrations ──────────────────────
+    //
+    // Non-religious organizations are unchanged: found in the IRS Exempt
+    // Organizations file and not revoked means verified immediately; revoked is
+    // rejected; absent means an admin override is needed.
+    //
+    // Religious entities cannot be held to that standard, because the registries
+    // are structurally blind to them. A church is automatically tax exempt under
+    // IRC 508(c)(1)(A) and need not file Form 1023, so most never appear in the
+    // EO file at all; Mississippi exempts bona fide religious organizations from
+    // Secretary of State charity registration, so they are missing from the state
+    // register too. Neither absence says anything bad about the organization.
+    //
+    // Two further consequences handled below. The IRS notes that some genuine
+    // churches appear on the Auto-Revocation list because IRS records classify
+    // them as a non-church type that DID have a filing requirement — so a flat
+    // rejection would turn away a legitimate congregation on a filing-code
+    // artefact. And a denomination's group exemption gives us a fast path,
+    // because the PARENT body generally is in the EO file.
     let irsVerified = false;
     let irsNote: string | undefined;
+    const isReligious = data.role === 'NONPROFIT' && data.isReligiousOrganization === true;
+
     if (data.role === 'NONPROFIT' && data.ein) {
       const irsResult = await IrsVerificationService.checkNonprofit(data.ein);
-      if (irsResult.isRevoked) {
+
+      if (irsResult.isRevoked && !isReligious) {
         return res.status(400).json({
           error: 'Registration rejected: This organization\'s IRS tax-exempt status has been revoked. Contact admin@goodcircles.org if you believe this is an error.',
         });
       }
-      irsVerified = irsResult.verified;
-      irsNote = irsResult.note;
+
+      if (irsResult.isRevoked && isReligious) {
+        // Route to review rather than reject. Mis-classification is documented.
+        irsVerified = false;
+        irsNote =
+          'Listed as revoked in IRS records. For a religious organization this is ' +
+          'frequently a classification artefact rather than an actual revocation — ' +
+          'the IRS notes that churches sometimes appear on the Auto-Revocation list ' +
+          'because their records classify them as another type of organization that ' +
+          'did have a filing requirement. Held for manual review; request the EIN ' +
+          'assignment letter and governing documents before deciding.';
+        logger.warn('religious applicant listed as revoked — routed to review, not rejected', {
+          ein: data.ein,
+          orgName: data.orgName,
+        });
+      } else {
+        irsVerified = irsResult.verified;
+        irsNote = irsResult.note;
+      }
+    }
+
+    // Group-exemption fast path. If an admin has already verified another
+    // organization under the same group exemption number, the denomination itself
+    // has been checked once and later congregations citing it clear automatically.
+    // This is what turns per-church review into per-denomination review.
+    if (isReligious && !irsVerified && data.groupExemptionNumber) {
+      const gen = data.groupExemptionNumber.trim();
+      if (gen) {
+        const sibling = await prisma.nonprofit.findFirst({
+          where: { groupExemptionNumber: gen, isVerified: true },
+          select: { id: true, orgName: true },
+        });
+        if (sibling) {
+          irsVerified = true;
+          irsNote =
+            `Verified via group exemption ${gen}, already approved for ` +
+            `${sibling.orgName}. The parent body was checked when that approval was made.`;
+          logger.info('religious applicant auto-verified via approved group exemption', {
+            gen,
+            orgName: data.orgName,
+          });
+        }
+      }
+    }
+
+    if (isReligious && !irsVerified && !irsNote) {
+      irsNote =
+        'Religious organization not found in IRS records. This is expected: churches ' +
+        'are automatically exempt and need not file Form 1023, so most are absent ' +
+        'from the Exempt Organizations file. Held for manual review.';
     }
 
     const result = await prisma.$transaction(async (tx) => {
@@ -125,6 +199,9 @@ export const register = async (req: Request, res: Response) => {
             missionStatement: data.missionStatement,
             isVerified: irsVerified,
             verifiedAt: irsVerified ? new Date() : null,
+            isReligiousOrganization: isReligious,
+            groupExemptionNumber: data.groupExemptionNumber?.trim() || null,
+            parentOrganizationEin: data.parentOrganizationEin?.trim() || null,
           },
         });
       } else if (data.role === 'CDFI') {

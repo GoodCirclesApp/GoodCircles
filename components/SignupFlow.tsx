@@ -81,6 +81,13 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [taxId, setTaxId] = useState('');
+  // Religious-entity election. A church is automatically exempt under IRC
+  // 508(c)(1)(A) and need not file Form 1023, so most never appear in the IRS
+  // Exempt Organizations file our verification reads. Self-declaring routes the
+  // application to admin review instead of failing a lookup it cannot pass.
+  const [isReligiousOrganization, setIsReligiousOrganization] = useState(false);
+  const [groupExemptionNumber, setGroupExemptionNumber] = useState('');
+  const [parentOrganizationEin, setParentOrganizationEin] = useState('');
   // CDFI-specific
   const [missionStatement, setMissionStatement] = useState('');
   const [cdfiCertNumber, setCdfiCertNumber] = useState('');
@@ -133,7 +140,11 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
       // owns the scale normalization and the blocking decision so the two
       // onboarding flows cannot drift apart again.
       const screen = await screenEntity(name, taxId, role);
-      if (screen.shouldBlock) {
+      // A confident "not found" is the EXPECTED answer for a legitimate church:
+      // automatic exemption means it was never required to appear in the file
+      // being searched. Blocking here would turn away the organizations this
+      // election exists to admit. The server pends these for admin review.
+      if (screen.shouldBlock && !isReligiousOrganization) {
         setError(`Verification failed: ${screen.note}`);
         setIsLoading(false);
         return;
@@ -161,6 +172,13 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
           orgName: name,
           ein: taxId,
           ...(missionStatement.trim() && { missionStatement: missionStatement.trim() }),
+          isReligiousOrganization,
+          ...(isReligiousOrganization && groupExemptionNumber.trim() && {
+            groupExemptionNumber: groupExemptionNumber.trim(),
+          }),
+          ...(isReligiousOrganization && parentOrganizationEin.trim() && {
+            parentOrganizationEin: parentOrganizationEin.trim(),
+          }),
         }),
         ...(role === 'CDFI' && {
           cdfiOrgName: name,
@@ -349,6 +367,51 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
             placeholder="XX-XXXXXXX"
             helper="Checked against the IRS Exempt Organizations file"
           />
+        )}
+
+        {role === 'NONPROFIT' && (
+          <div className="space-y-3">
+            <label className="flex items-start gap-3 px-5 py-4 rounded-2xl border border-slate-100 bg-slate-50 cursor-pointer hover:bg-white transition-all">
+              <input
+                type="checkbox"
+                checked={isReligiousOrganization}
+                onChange={(e) => setIsReligiousOrganization(e.target.checked)}
+                className="mt-0.5 w-4 h-4 rounded accent-[#7851A9] shrink-0"
+              />
+              <span className="text-xs font-bold text-slate-600 leading-relaxed">
+                We are a church or religious organization
+                <span className="block font-medium text-slate-400 mt-1">
+                  Churches are automatically tax exempt and are not required to file
+                  Form 1023, so most do not appear in the IRS file we check. Telling us
+                  here sends your application to a person for review instead of failing
+                  a lookup it was never going to pass.
+                </span>
+              </span>
+            </label>
+
+            {isReligiousOrganization && (
+              <div className="space-y-3 pl-2 border-l-2 border-[#7851A9]/20">
+                <SignupInput
+                  label="Group Exemption Number (optional)"
+                  value={groupExemptionNumber}
+                  onChange={setGroupExemptionNumber}
+                  placeholder="4-digit GEN"
+                  helper="If your denomination holds a group ruling. Speeds up review considerably."
+                />
+                <SignupInput
+                  label="Parent Organization EIN (optional)"
+                  value={parentOrganizationEin}
+                  onChange={setParentOrganizationEin}
+                  placeholder="XX-XXXXXXX"
+                  helper="Your denomination or convention. Parent bodies usually do appear in the IRS file."
+                />
+                <p className="text-[10px] font-bold text-slate-400 ml-2 leading-relaxed">
+                  Neither is required. Providing either lets us verify once at the
+                  denomination level rather than reviewing each congregation separately.
+                </p>
+              </div>
+            )}
+          </div>
         )}
 
         {role === 'NONPROFIT' && (

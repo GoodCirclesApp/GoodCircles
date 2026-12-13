@@ -22,6 +22,9 @@ export const authService = {
     ein?: string;
     orgName?: string;
     missionStatement?: string;
+    isReligiousOrganization?: boolean;
+    groupExemptionNumber?: string;
+    parentOrganizationEin?: string;
     // Merchant fields
     businessName?: string;
     businessType?: 'GOODS' | 'SERVICES' | 'BOTH';
@@ -51,6 +54,9 @@ export const authService = {
       orgName: userData.orgName,
       ein: userData.ein,
       missionStatement: userData.missionStatement,
+      isReligiousOrganization: userData.isReligiousOrganization,
+      groupExemptionNumber: userData.groupExemptionNumber,
+      parentOrganizationEin: userData.parentOrganizationEin,
       cdfiOrgName: userData.cdfiOrgName,
       cdfiCertificationNumber: userData.cdfiCertificationNumber,
       lendingRegions: userData.lendingRegions,
