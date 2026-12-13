@@ -13,4 +13,8 @@ router.get('/export', accountController.exportMyData);
 // { confirm: true }. Retains de-identified financial/tax records per law.
 router.post('/delete', accountController.deleteMyAccount);
 
+// POST /api/account/change-password — the account owner changes their own
+// password. Rate-limited by the global /api/ limiter.
+router.post('/change-password', accountController.changeMyPassword);
+
 export default router;

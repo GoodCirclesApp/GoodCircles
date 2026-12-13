@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { merchantService } from '../services/merchantService';
+import { accountService } from '../services/accountService';
 import { Settings, User, CreditCard, Shield, Check, AlertCircle, ExternalLink, Zap, Lock, Globe } from 'lucide-react';
 import { showToast } from '../hooks/toast';
 import { StripeOnboardingCard } from './StripeOnboardingCard';
@@ -9,6 +10,26 @@ export const MerchantSettings: React.FC = () => {
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [showPwd, setShowPwd] = useState(false);
+  const [currentPwd, setCurrentPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [confirmPwd, setConfirmPwd] = useState('');
+  const [changingPwd, setChangingPwd] = useState(false);
+
+  const changePassword = async () => {
+    if (newPwd !== confirmPwd) { showToast('The new passwords do not match.', 'error'); return; }
+    if (newPwd.length < 10) { showToast('Use at least 10 characters.', 'error'); return; }
+    setChangingPwd(true);
+    try {
+      const res = await accountService.changePassword(currentPwd, newPwd);
+      showToast(res?.note ?? 'Your password has been changed.', 'success');
+      setCurrentPwd(''); setNewPwd(''); setConfirmPwd(''); setShowPwd(false);
+    } catch (err: any) {
+      showToast(err?.message ?? 'The password could not be changed.', 'error');
+    } finally {
+      setChangingPwd(false);
+    }
+  };
 
   useEffect(() => {
     fetchProfile();
@@ -208,7 +229,54 @@ export const MerchantSettings: React.FC = () => {
               <Lock size={16} className="text-slate-400" /> Security Node
             </h4>
             <div className="space-y-4">
-              <button className="w-full py-3 text-left px-4 hover:bg-slate-50 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Change Password</button>
+              <button
+                onClick={() => setShowPwd(v => !v)}
+                className="w-full py-3 text-left px-4 hover:bg-slate-50 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 transition-all"
+              >
+                Change Password
+              </button>
+
+              {showPwd && (
+                <div className="space-y-3 p-4 bg-slate-50 rounded-2xl">
+                  <input
+                    type="password"
+                    value={currentPwd}
+                    onChange={e => setCurrentPwd(e.target.value)}
+                    placeholder="Current password"
+                    autoComplete="current-password"
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-medium outline-none focus:ring-4 focus:ring-[#7851A9]/10"
+                  />
+                  <input
+                    type="password"
+                    value={newPwd}
+                    onChange={e => setNewPwd(e.target.value)}
+                    placeholder="New password (10 characters or more)"
+                    autoComplete="new-password"
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-medium outline-none focus:ring-4 focus:ring-[#7851A9]/10"
+                  />
+                  <input
+                    type="password"
+                    value={confirmPwd}
+                    onChange={e => setConfirmPwd(e.target.value)}
+                    placeholder="Confirm new password"
+                    autoComplete="new-password"
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-medium outline-none focus:ring-4 focus:ring-[#7851A9]/10"
+                  />
+                  <button
+                    onClick={changePassword}
+                    disabled={changingPwd || !currentPwd || !newPwd || !confirmPwd}
+                    className="w-full py-3 bg-black text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all disabled:opacity-50"
+                  >
+                    {changingPwd ? 'Updating…' : 'Update Password'}
+                  </button>
+                  {/* Said here rather than discovered later: changing the password
+                      stops a new sign-in with the old one, but does not evict a
+                      session that is already open. */}
+                  <p className="text-[10px] font-bold text-slate-400 leading-relaxed">
+                    A session already signed in on another device can stay active for up to seven days. Contact support if you believe someone else has access.
+                  </p>
+                </div>
+              )}
               <button className="w-full py-3 text-left px-4 hover:bg-slate-50 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Two-Factor Auth</button>
               <button className="w-full py-3 text-left px-4 hover:bg-red-50 rounded-xl text-[10px] font-black uppercase tracking-widest text-red-500 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Deactivate Merchant Node</button>
             </div>

@@ -2,6 +2,8 @@ import { Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
+import bcrypt from 'bcryptjs';
+import { z } from 'zod';
 
 // DSAR / data-portability: returns the authenticated user's own data as a JSON
 // download. Read-only and self-scoped (always keyed by req.user.id) — never
@@ -154,5 +156,75 @@ export const deleteMyAccount = async (req: AuthRequest, res: Response) => {
   } catch (err: any) {
     logger.error('[account] account deletion failed', { requestId: (req as any).id, error: err?.message });
     return res.status(500).json({ error: 'Could not delete your account. Please try again or contact support.' });
+  }
+};
+
+/**
+ * POST /api/account/change-password
+ *
+ * Only admins could change a password; everyone else had no way at all, and the
+ * button in merchant settings was disabled. An account the owner cannot secure
+ * is a hard thing to explain after an incident.
+ *
+ * KNOWN LIMITATION, deliberately not hidden: refresh tokens are stateless JWTs
+ * with a 7-day life and there is no store or token version to check, so a
+ * session opened before the change keeps working until its refresh token
+ * expires. Changing the password stops anyone from signing in again with the old
+ * one, but does not evict a session already open. Closing that needs one
+ * nullable column (User.passwordChangedAt) compared against the token's iat in
+ * refresh; it is written up for approval rather than applied unreviewed.
+ */
+export const changeMyPassword = async (req: AuthRequest, res: Response) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+
+  const schema = z.object({
+    currentPassword: z.string().min(1, 'Your current password is required.'),
+    // Matches the admin endpoint rather than the 8 used at signup: a deliberate
+    // change is the right moment to ask for a little more.
+    newPassword: z.string().min(10, 'Use at least 10 characters.'),
+  });
+
+  try {
+    const { currentPassword, newPassword } = schema.parse(req.body);
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { id: true, passwordHash: true, email: true },
+    });
+    if (!user) return res.status(404).json({ error: 'Account not found' });
+
+    const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!valid) {
+      // Logged because repeated failures here are worth seeing; the response
+      // stays generic.
+      logger.warn('[Account] password change refused — current password did not match', {
+        userId: user.id,
+      });
+      return res.status(403).json({ error: 'Your current password is not correct.' });
+    }
+
+    if (await bcrypt.compare(newPassword, user.passwordHash)) {
+      return res.status(400).json({ error: 'That is already your password.' });
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await bcrypt.hash(newPassword, 12) },
+    });
+
+    logger.warn('[Account] password changed', { userId: user.id });
+
+    res.json({
+      success: true,
+      note:
+        'Your password is changed. Sessions already signed in elsewhere may stay active for up to ' +
+        'seven days — contact support if you believe someone else has access.',
+    });
+  } catch (err: any) {
+    if (err instanceof z.ZodError) {
+      return res.status(400).json({ error: err.issues[0]?.message ?? 'Invalid request.' });
+    }
+    logger.error('[Account] password change failed', { message: err?.message });
+    res.status(500).json({ error: 'The password could not be changed.' });
   }
 };
