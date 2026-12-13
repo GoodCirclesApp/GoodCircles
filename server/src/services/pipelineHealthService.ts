@@ -26,10 +26,22 @@ function silenceWindowMs(): number {
   return hours * 60 * 60 * 1000;
 }
 
+/**
+ * Pull the domain out of either a bare address or a "Name <addr>" header.
+ *
+ * The first version of this took everything after the last '@', which on
+ * FROM_ADDRESSES.transactional ('Good Circles <notifications@goodcircles.org>')
+ * yielded 'goodcircles.org>' — trailing bracket and all. It therefore never
+ * matched, and the check below silently did nothing: the same defect it exists
+ * to catch, in the code meant to catch it.
+ */
 function domainOf(address: string | undefined): string | null {
   if (!address) return null;
-  const at = address.lastIndexOf('@');
-  return at === -1 ? null : address.slice(at + 1).toLowerCase();
+  const angled = address.match(/<([^>]+)>/);
+  const bare = (angled ? angled[1] : address).trim();
+  const at = bare.lastIndexOf('@');
+  if (at === -1) return null;
+  return bare.slice(at + 1).replace(/[>\s]+$/, '').toLowerCase() || null;
 }
 
 /**
