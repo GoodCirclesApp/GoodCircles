@@ -119,6 +119,59 @@ describe('Merchant approval gate — storefront visibility', () => {
   });
 });
 
+describe('Merchant review decisions', () => {
+  it('records the decision alongside the gate when approving', async () => {
+    await prisma.merchant.update({
+      where: { id: ids.pending },
+      data: { isVerified: true, verificationStatus: 'APPROVED', reviewedAt: new Date() },
+    });
+    const m = await prisma.merchant.findUnique({ where: { id: ids.pending } });
+    expect(m?.isVerified).toBe(true);
+    expect(m?.verificationStatus).toBe('APPROVED');
+    expect(m?.reviewedAt).not.toBeNull();
+
+    await prisma.merchant.update({
+      where: { id: ids.pending },
+      data: { isVerified: false, verificationStatus: 'PENDING', reviewedAt: null },
+    });
+  });
+
+  it('declining revokes trading and keeps the reason', async () => {
+    await prisma.merchant.update({
+      where: { id: ids.pending },
+      data: {
+        isVerified: false,
+        verificationStatus: 'DECLINED',
+        reviewedAt: new Date(),
+        reviewNote: 'Could not confirm the business exists at the stated address.',
+      },
+    });
+    const m = await prisma.merchant.findUnique({ where: { id: ids.pending } });
+    expect(m?.isVerified).toBe(false);
+    expect(m?.reviewNote).toMatch(/could not confirm/i);
+
+    // And the listing stays private.
+    const visible = await prisma.productService.findFirst({
+      where: { id: ids.pendingProduct, ...PUBLIC_LISTING_FILTER },
+      select: { id: true },
+    });
+    expect(visible).toBeNull();
+  });
+
+  it('a declined merchant does not come back in the pending queue', async () => {
+    const queue = await prisma.merchant.findMany({
+      where: { isVerified: false, verificationStatus: { not: 'DECLINED' } },
+      select: { id: true },
+    });
+    expect(queue.map((q) => q.id)).not.toContain(ids.pending);
+
+    await prisma.merchant.update({
+      where: { id: ids.pending },
+      data: { verificationStatus: 'PENDING', reviewNote: null, reviewedAt: null },
+    });
+  });
+});
+
 describe('Merchant approval gate — the money path', () => {
   it('refuses payment to an unapproved merchant', async () => {
     // The authoritative check: this holds even when the storefront is bypassed.

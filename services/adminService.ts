@@ -29,6 +29,14 @@ export const adminService = {
     apiClient.post<any>(`/admin/sentinel-flags/${flagId}/resolve`, { approve }),
   getDiskUsage: () => apiClient.get<any>('/admin/disk-usage'),
   clearIrsData: () => apiClient.post<any>('/admin/irs/clear', {}),
+  // Merchant review. An unapproved merchant is invisible in the marketplace and
+  // cannot take payment, so this queue is the only route to trading.
+  getPendingMerchants: () => apiClient.get<any>('/admin/merchants/pending'),
+  approveMerchant: (merchantId: string, note?: string) =>
+    apiClient.post<any>(`/admin/merchants/${merchantId}/approve`, note ? { note } : {}),
+  declineMerchant: (merchantId: string, note: string) =>
+    apiClient.post<any>(`/admin/merchants/${merchantId}/decline`, { note }),
+
   getCdfiApplicants: () => apiClient.get<any[]>('/admin/cdfi'),
   activateCdfi: (cdfiId: string) => apiClient.post<any>(`/admin/cdfi/${cdfiId}/activate`, {}),
   deactivateCdfi: (cdfiId: string) => apiClient.post<any>(`/admin/cdfi/${cdfiId}/deactivate`, {}),

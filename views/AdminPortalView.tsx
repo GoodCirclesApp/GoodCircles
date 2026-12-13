@@ -157,8 +157,47 @@ const UserManagement = () => {
 
 const TransactionMonitoring = ({ isViewer }: { isViewer?: boolean }) => {
   const [transactions, setTransactions] = useState<any[]>([]);
-  useEffect(() => { adminService.getTransactions().then(setTransactions); }, []);
+  const [refunding, setRefunding] = useState<string | null>(null);
+  const reload = () => adminService.getTransactions().then(setTransactions).catch(() => setTransactions([]));
+  useEffect(() => { reload(); }, []);
   const activeTxs = transactions;
+
+  /**
+   * Refunds work now: refundService issues a real Stripe refund for a card sale
+   * and reverses the merchant's transfer. This button was disabled while that
+   * path returned 501.
+   *
+   * The donation is NOT refunded, so the buyer gets back less than they paid.
+   * Say that in the confirmation rather than letting an admin discover it from
+   * a customer complaint.
+   */
+  const refund = async (tx: any) => {
+    const gross = Number(tx.grossAmount ?? 0).toFixed(2);
+    const donation = Number(tx.nonprofitShare ?? 0).toFixed(2);
+    if (!window.confirm(
+      `Refund this ${gross} transaction?\n\n` +
+      `The $${donation} nonprofit donation is NOT returned — it has already been given, and the ` +
+      `buyer's refund is reduced by exactly that amount. This cannot be undone.`
+    )) return;
+
+    setRefunding(tx.id);
+    try {
+      const res: any = await adminService.refundTransaction(tx.id);
+      if (res?.merchantReversalFailed) {
+        // The buyer is whole but the platform is short. Do not let this pass quietly.
+        alert(
+          'The buyer has been refunded, but recovering the money from the merchant FAILED:\n\n' +
+          (res.merchantReversalError ?? 'unknown error') +
+          '\n\nThe platform is short by the merchant amount until this is resolved with them.'
+        );
+      }
+      await reload();
+    } catch (err: any) {
+      alert(err?.message ?? 'The refund could not be completed.');
+    } finally {
+      setRefunding(null);
+    }
+  };
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
@@ -174,7 +213,9 @@ const TransactionMonitoring = ({ isViewer }: { isViewer?: boolean }) => {
                   : st === 'ABANDONED' ? 'bg-slate-200 text-slate-600'
                   : 'bg-rose-100 text-rose-700';
                 return <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${tone}`}>{st}</span>;
-              })()}</td><td className="px-6 py-4 text-sm text-slate-500">{new Date(tx.createdAt).toLocaleString()}</td><td className="px-6 py-4 text-right">{!isViewer && <button className="text-xs font-bold text-rose-600 opacity-40 cursor-not-allowed" disabled title="Not available yet">REFUND</button>}</td></tr>))}</tbody>
+              })()}</td><td className="px-6 py-4 text-sm text-slate-500">{new Date(tx.createdAt).toLocaleString()}</td><td className="px-6 py-4 text-right">{!isViewer && (((tx as any).status === 'COMPLETED' && !(tx as any).refund)
+                  ? <button onClick={() => refund(tx)} disabled={refunding === tx.id} className="text-xs font-bold text-rose-600 hover:underline disabled:opacity-40">{refunding === tx.id ? 'REFUNDING…' : 'REFUND'}</button>
+                  : <span className="text-xs font-bold text-slate-300" title={(tx as any).refund ? 'Already refunded' : 'Only a completed sale can be refunded'}>REFUND</span>)}</td></tr>))}</tbody>
         </table>
       </div>
     </div>
@@ -474,6 +515,154 @@ const STATUS_STYLES: Record<string, string> = {
   active:    'bg-emerald-50 text-emerald-700',
   suspended: 'bg-red-50 text-red-500',
   inactive:  'bg-slate-100 text-slate-500',
+};
+
+/**
+ * Merchant review.
+ *
+ * This queue is the only way a business can begin trading: an unapproved
+ * merchant is filtered out of every public marketplace surface and
+ * processTransaction refuses the sale outright. So a queue nobody empties is the
+ * same thing as a closed marketplace, which is why it shows how long each
+ * applicant has been waiting rather than only who they are.
+ */
+const MerchantReview = ({ isViewer }: { isViewer?: boolean }) => {
+  const [pending, setPending] = useState<any[]>([]);
+  const [guidance, setGuidance] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [working, setWorking] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await adminService.getPendingMerchants();
+      setPending(res?.pending ?? []);
+      setGuidance(res?.reviewGuidance ?? []);
+    } catch (err: any) {
+      setError(err?.message ?? 'Could not load the review queue.');
+      setPending([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const approve = async (m: any) => {
+    if (!window.confirm(
+      `Approve ${m.businessName}?\n\nThis lets them list publicly AND take payment. There is no partial approval.`
+    )) return;
+    setWorking(m.id);
+    try { await adminService.approveMerchant(m.id); await load(); }
+    catch (err: any) { alert(err?.message ?? 'Approval failed.'); }
+    finally { setWorking(null); }
+  };
+
+  const decline = async (m: any) => {
+    // A reason is required by the endpoint, so the applicant can be told
+    // something true rather than just being left in limbo.
+    const note = window.prompt(
+      `Decline ${m.businessName}?\n\nGive the reason (at least a few words). They can be told this.`
+    );
+    if (note === null) return;
+    if (note.trim().length < 5) { alert('A reason is required to decline.'); return; }
+    setWorking(m.id);
+    try { await adminService.declineMerchant(m.id, note.trim()); await load(); }
+    catch (err: any) { alert(err?.message ?? 'Decline failed.'); }
+    finally { setWorking(null); }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h3 className="text-xl font-black italic uppercase tracking-tighter">Merchant Review</h3>
+          <p className="text-xs text-slate-400 font-medium mt-1">
+            Approval is what lets a business list publicly and accept payment. Until then they are invisible in the marketplace and cannot be paid.
+          </p>
+        </div>
+        <button onClick={load} className="p-2 hover:bg-slate-100 rounded-xl transition-colors">
+          <RefreshCw className={`w-4 h-4 text-slate-400 ${loading ? 'animate-spin' : ''}`} />
+        </button>
+      </div>
+
+      {guidance.length > 0 && (
+        <div className="p-5 bg-slate-50 border border-slate-100 rounded-2xl">
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Before you approve</p>
+          <ul className="space-y-1">
+            {guidance.map((g, i) => (
+              <li key={i} className="text-xs text-slate-500 font-medium">— {g}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {error && (
+        <div className="p-4 bg-rose-50 border border-rose-100 rounded-2xl text-xs font-bold text-rose-700">{error}</div>
+      )}
+
+      {loading ? (
+        <p className="text-sm text-slate-400 font-medium">Loading the queue…</p>
+      ) : pending.length === 0 ? (
+        <div className="p-10 text-center border border-slate-100 rounded-2xl">
+          <p className="text-sm font-bold text-slate-500">No businesses are waiting for review.</p>
+          <p className="text-xs text-slate-400 font-medium mt-1">Declined applications do not reappear here.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {pending.map((m) => (
+            <div key={m.id} className="p-5 border border-slate-100 rounded-2xl flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="flex-grow min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-black text-sm truncate">{m.businessName}</p>
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-black uppercase tracking-widest text-slate-500">
+                    {m.businessType}
+                  </span>
+                  {m.waitingDays >= 3 && (
+                    <span className="px-2 py-0.5 rounded-md bg-amber-100 text-[10px] font-black uppercase tracking-widest text-amber-700">
+                      Waiting {m.waitingDays}d
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-400 font-medium mt-1 truncate">
+                  {m.user?.email}
+                  {(m.physicalCity || m.physicalState) && ` · ${[m.physicalCity, m.physicalState].filter(Boolean).join(', ')}`}
+                </p>
+                <p className="text-[11px] text-slate-400 font-medium mt-1">
+                  {m.listingsPrepared} listing{m.listingsPrepared === 1 ? '' : 's'} prepared
+                  {' · '}
+                  {m.stripeConnected ? 'Stripe connected' : 'Stripe not connected'}
+                  {' · '}
+                  applied {new Date(m.createdAt).toLocaleDateString()}
+                </p>
+              </div>
+
+              {!isViewer && (
+                <div className="flex gap-2 shrink-0">
+                  <button
+                    onClick={() => approve(m)}
+                    disabled={working === m.id}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-[10px] font-black uppercase tracking-widest hover:bg-emerald-700 transition-colors disabled:opacity-50"
+                  >
+                    {working === m.id ? '…' : 'Approve'}
+                  </button>
+                  <button
+                    onClick={() => decline(m)}
+                    disabled={working === m.id}
+                    className="px-4 py-2 rounded-xl bg-white border border-rose-200 text-rose-600 text-[10px] font-black uppercase tracking-widest hover:bg-rose-50 transition-colors disabled:opacity-50"
+                  >
+                    Decline
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 };
 
 const CdfiManagement = ({ isViewer }: { isViewer?: boolean }) => {
@@ -1732,7 +1921,7 @@ const WaitlistManagement = () => {
 type AdminSubView =
   | 'DASHBOARD' | 'USERS' | 'TRANSACTIONS' | 'FINANCIALS'
   | 'COOPS' | 'FUND' | 'MUNICIPAL' | 'DATA' | 'HEALTH'
-  | 'DEMO' | 'AFFILIATE' | 'SENTINEL' | 'COMPLIANCE' | 'CDFI_MGMT'
+  | 'DEMO' | 'AFFILIATE' | 'SENTINEL' | 'COMPLIANCE' | 'CDFI_MGMT' | 'MERCHANT_REVIEW'
   | 'AUDIT_LOG' | 'SETTINGS' | 'INTEGRITY' | 'WAITLIST' | 'BRIEFINGS' | 'INBOX' | 'EMAIL' | 'ERRORS' | 'LDG'
   | 'MERIDIAN';
 
@@ -1745,6 +1934,7 @@ export const AdminPortalView: React.FC = () => {
   const menuItems = [
     { id: 'DASHBOARD', label: 'System Dashboard', icon: LayoutDashboard },
     { id: 'USERS', label: 'User Management', icon: Users },
+    { id: 'MERCHANT_REVIEW', label: 'Merchant Review', icon: ShieldCheck },
     { id: 'TRANSACTIONS', label: 'Transaction Monitoring', icon: History },
     { id: 'FINANCIALS', label: 'Financial Overview', icon: DollarSign },
     { id: 'COOPS', label: 'Cooperative Management', icon: Building2 },
@@ -1773,6 +1963,7 @@ export const AdminPortalView: React.FC = () => {
     switch (activeSubView) {
       case 'DASHBOARD': return <SystemDashboard isViewer={isViewer} />;
       case 'USERS': return <UserManagementEnhanced isViewer={isViewer} />;
+      case 'MERCHANT_REVIEW': return <MerchantReview isViewer={isViewer} />;
       case 'TRANSACTIONS': return <TransactionMonitoring isViewer={isViewer} />;
       case 'FINANCIALS': return <FinancialOverview />;
       case 'COOPS': return <CooperativeManagement />;

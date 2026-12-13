@@ -127,6 +127,13 @@ model Merchant {
   agreementVersion          String?
   isVerified                Boolean                @default(false)
   onboardedAt               DateTime?
+  /// Review workflow for merchant applications. `isVerified` stays the single
+  /// gate that decides whether a merchant can list publicly or take payment;
+  /// these three record the DECISION and are set together with it in one place
+  /// so the two cannot drift apart.
+  verificationStatus        String                 @default("PENDING") /// PENDING | APPROVED | DECLINED
+  reviewedAt                DateTime?
+  reviewNote                String?
   stripeAccountId           String?                @unique
   latitude                  Float?
   longitude                 Float?

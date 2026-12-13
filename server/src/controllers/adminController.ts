@@ -1,5 +1,6 @@
 
 import { Response } from 'express';
+import { RefundService } from '../services/refundService';
 import { logger } from '../utils/logger';
 import { IrsVerificationService } from '../services/irsVerificationService';
 import { prisma } from '../lib/prisma';
@@ -107,7 +108,10 @@ export const getTransactions = async (req: AuthRequest, res: Response) => {
       include: {
         neighbor: { select: { firstName: true, lastName: true } },
         merchant: { select: { businessName: true } },
-        nonprofit: { select: { orgName: true } }
+        nonprofit: { select: { orgName: true } },
+        // So the portal can tell an already-refunded sale from a refundable one
+        // rather than offering a button the server will reject.
+        refund: { select: { id: true, neighborRefund: true } }
       }
     });
     res.json(transactions);
@@ -122,8 +126,33 @@ export const refundTransaction = async (req: AuthRequest, res: Response) => {
   }
 
   const { txId } = req.params;
-  // Logic for refunding would go here (Stripe refund + database update)
-  res.json({ success: true, message: 'Refund processed' });
+
+  // This endpoint used to return { success: true, message: 'Refund processed' }
+  // without touching Stripe or the database. It reported a refund that had not
+  // happened: no money moved, nothing was recorded, and the buyer was never
+  // paid back. It is now wired to the real service, which issues the Stripe
+  // refund, reverses the merchant's transfer and writes the refund row.
+  try {
+    const result: any = await RefundService.refundTransaction(
+      txId as string,
+      req.user.id,
+      'PLATFORM',
+      typeof req.body?.reason === 'string' ? req.body.reason : undefined,
+    );
+
+    logger.warn('[Admin] refund issued', {
+      transactionId: txId,
+      by: req.user.id,
+      merchantReversalFailed: !!result?.merchantReversalFailed,
+    });
+
+    res.json({ success: true, ...result });
+  } catch (err: any) {
+    // Surface the service's own status: 409 for a sale that cannot be refunded,
+    // 502 when Stripe refused, 403 for an unauthorised caller.
+    const status = Number(err?.status || err?.statusCode) || 400;
+    res.status(status).json({ error: err?.message ?? 'The refund could not be completed.' });
+  }
 };
 
 export const getFinancialOverview = async (req: AuthRequest, res: Response) => {
@@ -348,6 +377,55 @@ export const getPendingNonprofits = async (req: AuthRequest, res: Response) => {
 };
 
 /**
+ * POST /api/admin/merchants/:merchantId/decline
+ *
+ * A decline needs a reason. Not for the file — so the applicant can be told
+ * something true, and so a later reviewer can see why rather than guessing.
+ * `isVerified` is forced false alongside the decision, because a previously
+ * approved merchant being declined must stop trading in the same write.
+ */
+export const declineMerchant = async (req: AuthRequest, res: Response) => {
+  if (!req.user || req.user.role !== 'PLATFORM') {
+    return res.status(403).json({ error: 'Unauthorized' });
+  }
+  const merchantId = req.params.merchantId as string;
+  const note = typeof req.body?.note === 'string' ? req.body.note.trim() : '';
+  if (note.length < 5) {
+    return res.status(400).json({
+      error: 'A reason is required to decline, so the applicant can be told something true.',
+    });
+  }
+
+  const merchant = await prisma.merchant.findUnique({ where: { id: merchantId } });
+  if (!merchant) return res.status(404).json({ error: 'Merchant not found' });
+
+  const updated = await prisma.merchant.update({
+    where: { id: merchantId },
+    data: {
+      isVerified: false,          // revokes trading if they had been approved
+      verificationStatus: 'DECLINED',
+      reviewedAt: new Date(),
+      reviewNote: note.slice(0, 1000),
+    },
+  });
+
+  logger.warn('[Admin] merchant declined — cannot list publicly or accept payment', {
+    merchantId,
+    businessName: updated.businessName,
+    wasApproved: merchant.isVerified,
+    by: req.user.id,
+  });
+
+  res.json({
+    success: true,
+    merchant: updated,
+    note: merchant.isVerified
+      ? 'This merchant was previously approved. Their listings are no longer public and they can no longer take payment.'
+      : 'Application declined. Nothing was public and no payment was possible.',
+  });
+};
+
+/**
  * GET /api/admin/merchants/pending — businesses awaiting review.
  *
  * An unapproved merchant cannot appear in the marketplace or accept payment
@@ -361,7 +439,9 @@ export const getPendingMerchants = async (req: AuthRequest, res: Response) => {
   }
 
   const pending = await prisma.merchant.findMany({
-    where: { isVerified: false },
+    // Awaiting a decision, not merely unapproved: a DECLINED merchant has been
+    // dealt with and should not reappear in the queue every day.
+    where: { isVerified: false, verificationStatus: { not: 'DECLINED' } },
     orderBy: { createdAt: 'asc' },   // oldest first: nobody waits indefinitely
     select: {
       id: true,
@@ -371,6 +451,9 @@ export const getPendingMerchants = async (req: AuthRequest, res: Response) => {
       physicalCity: true,
       physicalState: true,
       stripeAccountId: true,
+      verificationStatus: true,
+      reviewedAt: true,
+      reviewNote: true,
       user: { select: { id: true, email: true, firstName: true, lastName: true } },
       _count: { select: { listings: true } },
     },
@@ -414,7 +497,13 @@ export const approveMerchant = async (req: AuthRequest, res: Response) => {
 
   const updated = await prisma.merchant.update({
     where: { id: merchantId },
-    data: { isVerified: true, onboardedAt: merchant.onboardedAt ?? new Date() },
+    data: {
+      isVerified: true,
+      verificationStatus: 'APPROVED',
+      reviewedAt: new Date(),
+      reviewNote: typeof req.body?.note === 'string' ? req.body.note.slice(0, 1000) : null,
+      onboardedAt: merchant.onboardedAt ?? new Date(),
+    },
   });
 
   logger.warn('[Admin] merchant approved — may now list publicly and accept payment', {
