@@ -7,8 +7,6 @@ import { showToast } from '../hooks/toast';
 export const CommunityInitiativesView: React.FC = () => {
   const [initiatives, setInitiatives] = useState<Initiative[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [waiveAmount, setWaiveAmount] = useState<Record<string, string>>({});
-  const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchInitiatives = async () => {
@@ -24,24 +22,11 @@ export const CommunityInitiativesView: React.FC = () => {
     fetchInitiatives();
   }, []);
 
-  const handleWaive = async (id: string) => {
-    const amount = parseFloat(waiveAmount[id]);
-    if (isNaN(amount) || amount <= 0) return;
-
-    setIsProcessing(id);
-    try {
-      await neighborService.waiveDiscountToInitiative(id, amount);
-      // Refresh initiatives
-      const data = await neighborService.listInitiatives();
-      setInitiatives(data);
-      setWaiveAmount({ ...waiveAmount, [id]: '' });
-      showToast('Thank you for your contribution!', 'success');
-    } catch (err) {
-      showToast('Failed to process contribution.', 'error');
-    } finally {
-      setIsProcessing(null);
-    }
-  };
+  // handleWaive removed with the control it served. The endpoint
+  // (POST /api/neighbor/initiatives/:id/waive) returns 501 by design: it
+  // incremented an initiative's public funding total straight from the request
+  // body, with no debit, no ledger entry and no record of the contributor.
+  // Restore this handler when that endpoint moves real money through the ledger.
 
   return (
     <div className="max-w-6xl mx-auto space-y-12 animate-in fade-in duration-700">
@@ -93,27 +78,19 @@ export const CommunityInitiativesView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-4 sm:p-10 bg-slate-50 border-t border-slate-100 space-y-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 text-center">Waive your discount to this project</p>
-                  <div className="flex gap-2 sm:gap-4">
-                    <div className="relative flex-grow">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-slate-300">$</span>
-                      <input 
-                        type="number" 
-                        placeholder="0.00"
-                        value={waiveAmount[initiative.id] || ''}
-                        onChange={e => setWaiveAmount({ ...waiveAmount, [initiative.id]: e.target.value })}
-                        className="w-full p-3 sm:p-4 pl-8 bg-white border border-slate-200 rounded-xl sm:rounded-2xl font-bold outline-none focus:ring-4 focus:ring-[#7851A9]/10"
-                      />
-                    </div>
-                    <button 
-                      onClick={() => handleWaive(initiative.id)}
-                      disabled={isProcessing !== null || !waiveAmount[initiative.id]}
-                      className="bg-black text-white px-4 sm:px-8 py-3 sm:py-4 rounded-xl sm:rounded-2xl text-[10px] sm:text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all disabled:opacity-50"
-                    >
-                      {isProcessing === initiative.id ? '...' : 'Contribute'}
-                    </button>
-                  </div>
+                {/* The contribution control is not rendered: the endpoint behind it
+                    returns 501. It credited an initiative's public funding total from
+                    a request body with no debit, no ledger entry and no record of who
+                    gave, so it was disabled on the server. Showing an amount box that
+                    cannot work is worse than showing nothing — a neighbour who types a
+                    figure and clicks believes they have given. */}
+                <div className="p-4 sm:p-10 bg-slate-50 border-t border-slate-100">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 text-center">
+                    Contributions open at launch
+                  </p>
+                  <p className="text-xs font-medium text-slate-400 text-center mt-2">
+                    You will be able to direct your discount to this project once contributions are live.
+                  </p>
                 </div>
               </div>
             );

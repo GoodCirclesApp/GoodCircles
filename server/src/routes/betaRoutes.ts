@@ -10,8 +10,10 @@ const router = Router();
 // Admin-only — reset beta transaction data
 router.post('/reset-transactions', authenticateToken, betaController.resetBetaTransactions);
 
-// Public — get current feature flags
-router.get('/feature-flags', betaController.getFeatureFlags);
+// Admin-only. This was mounted without authenticateToken while its handler
+// requires role === 'PLATFORM', so req.user was always undefined and it
+// returned 403 to everyone, including admins. Not public — just unreachable.
+router.get('/feature-flags', authenticateToken, betaController.getFeatureFlags);
 
 // Admin-only — update feature flags
 router.put('/feature-flags', authenticateToken, betaController.updateFeatureFlag);

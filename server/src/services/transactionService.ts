@@ -329,10 +329,12 @@ export class TransactionService {
       if (settlementMethod === 'INTERNAL') {
         await WalletService.processInternalTransaction(transaction.id, tx);
       } else if (settlementMethod === 'STRIPE') {
-        // TODO: Stripe webhook-based wallet crediting is deferred until live-testing.
-        // When live: the webhook handler at POST /api/stripe/webhook should call
-        // WalletService.fundWallet for merchant + nonprofit after checkout.session.completed fires.
-        // Only create session if neighborPays > 0
+        // Card settlement does NOT credit internal wallets. The webhook promotes
+        // the transaction to COMPLETED and transferService pays the merchant and
+        // the nonprofit by Stripe transfer. An earlier comment here described a
+        // wallet-crediting design that was never built, which read as a gap in
+        // the money path when there is none.
+        // Only create a session if neighborPays > 0.
         if (neighborPays.greaterThan(0)) {
           if (!product.merchant.stripeAccountId) {
             throw new Error('Merchant is not yet onboarded for Stripe payments');

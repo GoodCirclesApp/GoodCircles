@@ -354,7 +354,7 @@ async function startServer() {
   // ══════════════════════════════════════════════════════════════
   // Start listening
   // ══════════════════════════════════════════════════════════════
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`\n ┌─────────────────────────────────────────────┐`);
     console.log(` │ Good Circles v1.0.0-beta                    │`);
     console.log(` │ Server running at http://0.0.0.0:${String(PORT).padEnd(10)}│`);
@@ -365,6 +365,16 @@ async function startServer() {
     FeatureFlagService.loadFromDb()
       .then(() => console.log('[Server] Feature flags loaded from DB.'))
       .catch(err => console.error('[Server] Feature flag load error:', err));
+
+    // Background jobs run IN THIS PROCESS on timers. With more than one replica
+    // every digest, sync, sweep and reconcile would run once per replica —
+    // duplicate emails, duplicate upstream fetches, duplicate ledger work. There
+    // is no leader election here, so scaling out means setting
+    // RUN_BACKGROUND_JOBS=false on every replica but one.
+    if (process.env.RUN_BACKGROUND_JOBS === 'false') {
+      console.log('[Server] RUN_BACKGROUND_JOBS=false — serving requests only, no scheduled jobs.');
+      return;
+    }
 
     // Run background tasks after server starts
     console.log('[Server] Starting background tasks...');
@@ -640,6 +650,56 @@ async function startServer() {
         console.error('[Server] LDG reconcile error:', err);
       }
     }, 24 * 60 * 60 * 1000);
+  });
+
+  // ── Shutdown and last-resort error handling ─────────────────────────────
+  //
+  // Railway sends SIGTERM on every deploy. Without a handler the process is
+  // killed mid-request, which on a money path can abandon a write between the
+  // charge and the ledger entry. Close the listener, let in-flight requests
+  // finish, release the database, then exit.
+  let shuttingDown = false;
+  const shutdown = (signal: string, code = 0) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[Server] ${signal} received — refusing new connections, finishing in-flight requests.`);
+
+    // Hard deadline: a hung request must not hold the deploy open forever.
+    const forced = setTimeout(() => {
+      console.error('[Server] in-flight requests did not finish within 15s — exiting anyway.');
+      process.exit(code || 1);
+    }, 15_000);
+    forced.unref();
+
+    server.close(async () => {
+      try {
+        await prisma.$disconnect();
+      } catch (err) {
+        console.error('[Server] error disconnecting the database:', err);
+      }
+      clearTimeout(forced);
+      console.log('[Server] shut down cleanly.');
+      process.exit(code);
+    });
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+
+  // An unhandled rejection terminates the process by default in current Node.
+  // With eighteen timers doing network work, one transient failure would take
+  // the whole server down — and railway.toml caps restarts at 3, so it could
+  // stay down. Log it loudly and keep serving; a rejection is a bug to fix, not
+  // a reason to drop every other user's request.
+  process.on('unhandledRejection', (reason) => {
+    console.error('[Server] UNHANDLED REJECTION — process kept alive deliberately:', reason);
+  });
+
+  // An uncaught exception is different: the process state is no longer known,
+  // so finish what is in flight and let the platform start a clean one.
+  process.on('uncaughtException', (err) => {
+    console.error('[Server] UNCAUGHT EXCEPTION — shutting down:', err);
+    shutdown('uncaughtException', 1);
   });
 }
 
