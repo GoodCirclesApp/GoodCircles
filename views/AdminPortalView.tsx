@@ -345,7 +345,17 @@ const CooperativeManagement = () => {
   const activeCoops = coops;
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">{activeCoops.map(coop => (<div key={coop.id} className="bg-white p-6 rounded-2xl border border-slate-100"><div className="flex justify-between items-start mb-4"><div className="w-12 h-12 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600"><Building2 className="w-6 h-6" /></div><span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${coop.dividendStatus === 'DISTRIBUTED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{coop.dividendStatus}</span></div><h4 className="font-bold text-lg">{coop.name}</h4><div className="mt-4 flex items-center gap-4 text-sm text-slate-500"><div className="flex items-center gap-1"><Users className="w-4 h-4" /> {coop.members} Members</div></div></div>))}</div>
+      {activeCoops.length === 0 ? (
+        <div className="bg-white p-10 rounded-2xl border border-slate-100 text-center">
+          <p className="font-bold text-slate-600">No cooperatives registered</p>
+          <p className="text-sm text-slate-400 mt-2 max-w-md mx-auto">
+            This panel previously listed a "Westside Merchant Coop" and an "Eastside Artisan Coop" with
+            invented member counts. Both were literals in the API. It now reads the Cooperative table.
+          </p>
+        </div>
+      ) : (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">{activeCoops.map(coop => (<div key={coop.id} className="bg-white p-6 rounded-2xl border border-slate-100"><div className="flex justify-between items-start mb-4"><div className="w-12 h-12 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600"><Building2 className="w-6 h-6" /></div><span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${coop.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>{coop.isActive ? 'Active' : 'Inactive'}</span></div><h4 className="font-bold text-lg">{coop.name}</h4><div className="text-xs text-slate-400 uppercase tracking-wider mt-1">{coop.type}</div><div className="mt-4 flex items-center gap-4 text-sm text-slate-500"><div className="flex items-center gap-1"><Users className="w-4 h-4" /> {coop.members} Members</div></div></div>))}</div>
+      )}
     </div>
   );
 };
@@ -358,7 +368,15 @@ const CommunityFundOversight = () => {
   const activeFund = fund;
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"><StatCard title="Fund Balance" value={`$${activeFund.fundBalance.toLocaleString()}`} icon={<DollarSign className="w-5 h-5" />} /><StatCard title="Deployed Capital" value={`$${activeFund.deployedCapital.toLocaleString()}`} icon={<ArrowUpRight className="w-5 h-5" />} /><StatCard title="Loan Performance" value={`${(activeFund.loanPerformance * 100).toFixed(1)}%`} icon={<CheckCircle2 className="w-5 h-5" />} /><StatCard title="Return Distributions" value={`$${activeFund.returnDistributions.toLocaleString()}`} icon={<RefreshCw className="w-5 h-5" />} /></div>
+      {/* These four were $1,250,000 / $850,000 / 98% / $42,000 — all literals in
+          adminController, never read from the database. They now report the real
+          fund tables, which is why they are zero: no capital has been raised or
+          deployed. Loan performance is "—" rather than 0.0%, because with nothing
+          deployed there is no performance, and 0% would read as nobody repaying. */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"><StatCard title="Fund Balance" value={`$${Number(activeFund.fundBalance ?? 0).toLocaleString()}`} icon={<DollarSign className="w-5 h-5" />} /><StatCard title="Deployed Capital" value={`$${Number(activeFund.deployedCapital ?? 0).toLocaleString()}`} icon={<ArrowUpRight className="w-5 h-5" />} /><StatCard title="Loan Performance" value={activeFund.loanPerformance == null ? '—' : `${(activeFund.loanPerformance * 100).toFixed(1)}%`} icon={<CheckCircle2 className="w-5 h-5" />} /><StatCard title="Return Distributions" value={`$${Number(activeFund.returnDistributions ?? 0).toLocaleString()}`} icon={<RefreshCw className="w-5 h-5" />} /></div>
+      {Number(activeFund.deployedCapital ?? 0) === 0 && (
+        <p className="text-xs text-slate-400">No capital has been contributed or deployed yet. These figures are read from the fund tables, not estimated.</p>
+      )}
     </div>
   );
 };
@@ -370,7 +388,21 @@ const MunicipalPartnerships = () => {
   const activePartners = partners;
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">{activePartners.map(p => (<div key={p.id} className="bg-white p-6 rounded-2xl border border-slate-100"><div className="flex justify-between items-center mb-4"><h4 className="font-bold text-lg">{p.name}</h4><div className="text-emerald-600 font-black">{p.impactScore} Impact</div></div><div className="text-sm text-slate-500">{p.activeUsers.toLocaleString()} Active Users</div><div className="mt-4 h-2 bg-slate-100 rounded-full overflow-hidden"><div style={{ width: `${p.impactScore}%` }} className="bg-emerald-500 h-full" /></div></div>))}</div>
+      {/* This listed "City of Portland" with 12,000 active users and "City of
+          Seattle" with 15,000 — invented, and in two cities two thousand miles
+          from Meridian. There is no source anywhere for an active-user count or
+          an impact score per partner, so those are gone rather than replaced
+          with another plausible-looking number. */}
+      {activePartners.length === 0 ? (
+        <div className="bg-white p-10 rounded-2xl border border-slate-100 text-center">
+          <p className="font-bold text-slate-600">No municipal partners</p>
+          <p className="text-sm text-slate-400 mt-2 max-w-md mx-auto">
+            No city has been onboarded yet. This panel now reads the MunicipalPartner table.
+          </p>
+        </div>
+      ) : (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">{activePartners.map(p => (<div key={p.id} className="bg-white p-6 rounded-2xl border border-slate-100"><div className="flex justify-between items-center mb-3"><h4 className="font-bold text-lg">{p.name}</h4><span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${p.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>{p.partnershipStatus}</span></div><div className="text-sm text-slate-500">{p.contactName ? `Contact: ${p.contactName}` : 'No contact recorded'}</div>{p.activatedAt && <div className="text-xs text-slate-400 mt-1">Active since {new Date(p.activatedAt).toLocaleDateString()}</div>}</div>))}</div>
+      )}
     </div>
   );
 };
@@ -383,7 +415,7 @@ const DataCooperative = () => {
   const activeData = dataCoop;
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6"><div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">Aggregation Status</h4><div className="flex items-center gap-2"><div className="w-3 h-3 bg-emerald-500 rounded-full animate-pulse" /><span className="text-2xl font-black">{activeData.aggregationStatus}</span></div></div><div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">Last Insight Log</h4><div className="text-2xl font-black">{new Date(activeData.lastInsightLog).toLocaleDateString()}</div></div><div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">Premium Revenue</h4><div className="text-2xl font-black">${activeData.premiumRevenue.toLocaleString()}</div></div></div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6"><div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">Aggregation Status</h4><div className="flex items-center gap-2"><div className={`w-3 h-3 rounded-full ${activeData.aggregationStatus === 'ACTIVE' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} /><span className="text-2xl font-black">{activeData.aggregationStatus}</span></div></div><div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">Last Insight Log</h4><div className="text-2xl font-black">{activeData.lastInsightLog ? new Date(activeData.lastInsightLog).toLocaleDateString() : '—'}</div></div><div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">Premium Revenue</h4><div className="text-2xl font-black">${activeData.premiumRevenue.toLocaleString()}</div></div></div>
     </div>
   );
 };

@@ -63,6 +63,8 @@ router.post('/demo/reset', adminController.adminResetDemo);
 
 // Cooperatives & community fund
 router.get('/cooperatives', adminController.getCooperatives);
+router.get('/wallets/audit', adminController.auditWallets);
+router.post('/wallets/zero', adminController.zeroWallets);
 router.get('/community-fund', adminController.getCommunityFundOversight);
 router.get('/municipal-partners', adminController.getMunicipalPartners);
 router.get('/data-coop', adminController.getDataCoopStatus);

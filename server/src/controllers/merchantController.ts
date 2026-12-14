@@ -705,16 +705,57 @@ export const getSupplyChainMatches = async (req: AuthRequest, res: Response) => 
 };
 
 export const getBenefitsPrograms = async (req: AuthRequest, res: Response) => {
-  // Mock benefits programs
-  res.json([
-    { id: 'ben-1', name: 'Community Health Plan', coverage: 'Full Medical/Dental', cost: '$450/mo per employee', savings: '25% vs market' },
-    { id: 'ben-2', name: 'Co-op Retirement Fund', coverage: '401k with 5% Match', cost: '1% Admin Fee', savings: 'Waived fees' }
-  ]);
+  /**
+   * This was labelled "Mock benefits programs" and showed merchants a
+   * "Community Health Plan — Full Medical/Dental — $450/mo per employee —
+   * 25% vs market" and a "Co-op Retirement Fund — 401k with 5% Match". None of
+   * it existed. Offering a business owner health coverage and a retirement plan
+   * that are literals in a controller is the most consequential invented data
+   * in this codebase: a merchant could believe their staff were covered.
+   *
+   * The BenefitProgram table exists. Read it. It is empty in production, which
+   * is the truth — no benefits have been arranged yet.
+   */
+  try {
+    const programs = await prisma.benefitProgram.findMany({
+      where: { isActive: true },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true, type: true, providerName: true, groupRateMonthly: true,
+        individualRateMonthly: true, minParticipants: true,
+      },
+    });
+    res.json(programs.map(p => ({
+      id: p.id,
+      name: p.providerName,
+      type: p.type,
+      groupRateMonthly: Number(p.groupRateMonthly),
+      individualRateMonthly: Number(p.individualRateMonthly),
+      minParticipants: p.minParticipants,
+    })));
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 };
 
 export const enrollInBenefit = async (req: AuthRequest, res: Response) => {
-  const { programId } = z.object({ programId: z.string() }).parse(req.body);
-  res.json({ message: `Enrolled in ${programId}`, status: 'ENROLLED' });
+  /**
+   * This replied { status: 'ENROLLED' } and wrote nothing. A merchant clicking
+   * enrol on a health plan was told they were enrolled, with no record created
+   * anywhere and no provider involved. Telling someone they have medical
+   * coverage when they do not is not a bug to defer.
+   *
+   * Real enrolment needs decisions this code cannot make on its own — who the
+   * carrier is, when coverage starts, who collects premiums, what happens to an
+   * employee mid-term — so this refuses plainly instead of pretending.
+   */
+  z.object({ programId: z.string() }).parse(req.body);
+  res.status(501).json({
+    error: 'BENEFITS_NOT_AVAILABLE',
+    message:
+      'Benefits enrolment is not available yet. No enrolment has been recorded and ' +
+      'you are not covered. Nothing was submitted to any provider.',
+  });
 };
 
 // ── B2B Restocking Order ───────────────────────────────────────────────────────

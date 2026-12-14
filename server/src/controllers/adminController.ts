@@ -202,10 +202,126 @@ export const getCooperatives = async (req: AuthRequest, res: Response) => {
     return res.status(403).json({ error: 'Unauthorized' });
   }
 
-  res.json([
-    { id: 'c1', name: 'Westside Merchant Coop', members: 45, dividendStatus: 'DISTRIBUTED' },
-    { id: 'c2', name: 'Eastside Artisan Coop', members: 28, dividendStatus: 'PENDING' }
-  ]);
+  // These were two invented cooperatives with invented member counts, served to
+  // the platform admin as though they were registered on the platform. The
+  // Cooperative table exists; read it.
+  try {
+    const coops = await prisma.cooperative.findMany({
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true, name: true, type: true, isActive: true, formationDate: true,
+        _count: { select: { members: true } },
+      },
+    });
+    res.json(coops.map(c => ({
+      id: c.id,
+      name: c.name,
+      type: c.type,
+      isActive: c.isActive,
+      formationDate: c.formationDate,
+      members: c._count.members,
+    })));
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+/**
+ * Wallet audit and zeroing.
+ *
+ * The Financial Overview sums every Wallet.balance row. On a platform with zero
+ * transactions and zero merchants that total should be zero, so a non-zero
+ * figure is residue rather than money: almost certainly the $5,000 that the
+ * deleted /api/beta/register handler credited to every account it created.
+ *
+ * These are deliberately narrow. resetBetaTransactions would also zero these
+ * wallets, but it deletes transactions, bookings, ledger entries, fund
+ * contributions, netting batches and referral payouts on the way past, which is
+ * far more than "set the wallet balances to zero" and not something to reach for
+ * casually against production.
+ */
+export const auditWallets = async (req: AuthRequest, res: Response) => {
+  if (!req.user || req.user.role !== 'PLATFORM') {
+    return res.status(403).json({ error: 'Unauthorized' });
+  }
+  try {
+    const wallets = await prisma.wallet.findMany({
+      orderBy: { balance: 'desc' },
+      select: {
+        id: true,
+        balance: true,
+        user: { select: { email: true, role: true, createdAt: true } },
+        ledgerEntries: {
+          orderBy: { createdAt: 'asc' },
+          take: 5,
+          select: { entryType: true, amount: true, description: true, createdAt: true },
+        },
+      },
+    });
+    const total = wallets.reduce((a, w) => a + Number(w.balance), 0);
+    res.json({
+      walletCount: wallets.length,
+      nonZeroCount: wallets.filter(w => Number(w.balance) !== 0).length,
+      aggregateBalance: total,
+      wallets: wallets.map(w => ({
+        id: w.id,
+        balance: Number(w.balance),
+        email: w.user?.email ?? null,
+        role: w.user?.role ?? null,
+        firstEntries: w.ledgerEntries.map(e => ({
+          type: e.entryType,
+          amount: Number(e.amount),
+          description: e.description,
+          at: e.createdAt,
+        })),
+      })),
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+export const zeroWallets = async (req: AuthRequest, res: Response) => {
+  if (!req.user || req.user.role !== 'PLATFORM') {
+    return res.status(403).json({ error: 'Unauthorized' });
+  }
+  // Requires an explicit acknowledgement in the body so this cannot be fired by
+  // a stray GET-turned-POST or a mis-click in a console.
+  if (req.body?.confirm !== 'ZERO_ALL_WALLETS') {
+    return res.status(400).json({
+      error: 'CONFIRMATION_REQUIRED',
+      message: 'Send { "confirm": "ZERO_ALL_WALLETS" } to proceed.',
+    });
+  }
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const prior = await tx.wallet.findMany({ select: { id: true, balance: true } });
+      const nonZero = prior.filter(w => Number(w.balance) !== 0);
+      const removed = nonZero.reduce((a, w) => a + Number(w.balance), 0);
+
+      await tx.wallet.updateMany({ data: { balance: 0 } });
+
+      // Recorded as DEBITs so the ledger still reconciles against the balances
+      // it describes, rather than the balance simply changing with no history.
+      for (const w of nonZero) {
+        await tx.ledgerEntry.create({
+          data: {
+            walletId: w.id,
+            entryType: 'DEBIT',
+            amount: w.balance,
+            balanceAfter: 0,
+            description: 'Pre-launch cleanup: balance had no funding source (beta auto-credit residue)',
+          },
+        });
+      }
+      return { walletsZeroed: nonZero.length, balanceRemoved: removed, walletsTotal: prior.length };
+    });
+
+    console.log(`[Admin] wallets zeroed by ${req.user.id}:`, result);
+    res.json({ success: true, ...result });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 };
 
 export const getCommunityFundOversight = async (req: AuthRequest, res: Response) => {
@@ -213,12 +329,35 @@ export const getCommunityFundOversight = async (req: AuthRequest, res: Response)
     return res.status(403).json({ error: 'Unauthorized' });
   }
 
-  res.json({
-    fundBalance: 1250000,
-    deployedCapital: 850000,
-    loanPerformance: 0.98,
-    returnDistributions: 42000
-  });
+  // This reported a $1,250,000 fund balance, $850,000 of deployed capital, a 98%
+  // loan performance rate and $42,000 of return distributions. Every one of those
+  // numbers was a literal in this file. Nothing was ever read from the database,
+  // so the Community Fund screen has been showing invented financials to the
+  // platform admin since it was written. If that screen were ever shown to a CDFI
+  // partner, a funder or a regulator, it would have been fabricated figures.
+  try {
+    const [funds, repayments, returns] = await Promise.all([
+      prisma.communityFund.aggregate({ _sum: { totalCapital: true, deployedCapital: true } }),
+      prisma.fundRepayment.aggregate({ _sum: { principalAmount: true } }),
+      prisma.fundReturn.aggregate({ _sum: { amount: true } }),
+    ]);
+
+    const totalCapital = Number(funds._sum.totalCapital ?? 0);
+    const deployedCapital = Number(funds._sum.deployedCapital ?? 0);
+    const principalRepaid = Number(repayments._sum.principalAmount ?? 0);
+
+    res.json({
+      fundBalance: totalCapital - deployedCapital,
+      deployedCapital,
+      // Share of deployed principal repaid so far. With nothing deployed there is
+      // no performance to report, so this is null rather than a number — 0 would
+      // read as "nobody is repaying", which is a different and worse claim.
+      loanPerformance: deployedCapital > 0 ? principalRepaid / deployedCapital : null,
+      returnDistributions: Number(returns._sum.amount ?? 0),
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 };
 
 export const getMunicipalPartners = async (req: AuthRequest, res: Response) => {
@@ -226,10 +365,30 @@ export const getMunicipalPartners = async (req: AuthRequest, res: Response) => {
     return res.status(403).json({ error: 'Unauthorized' });
   }
 
-  res.json([
-    { id: 'm1', name: 'City of Portland', activeUsers: 12000, impactScore: 88 },
-    { id: 'm2', name: 'City of Seattle', activeUsers: 15000, impactScore: 92 }
-  ]);
+  // Portland and Seattle, with 12,000 and 15,000 invented active users, on a
+  // platform launching in the Meridian corridor of Mississippi. Both were
+  // literals. The MunicipalPartner table exists; read it. There is no source
+  // anywhere for "activeUsers" or "impactScore", so those fields are gone rather
+  // than filled with something plausible.
+  try {
+    const partners = await prisma.municipalPartner.findMany({
+      orderBy: { cityName: 'asc' },
+      select: {
+        id: true, cityName: true, state: true, partnershipStatus: true,
+        isActive: true, activatedAt: true, contactName: true,
+      },
+    });
+    res.json(partners.map(p => ({
+      id: p.id,
+      name: `${p.cityName}, ${p.state}`,
+      partnershipStatus: p.partnershipStatus,
+      isActive: p.isActive,
+      activatedAt: p.activatedAt,
+      contactName: p.contactName,
+    })));
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 };
 
 export const getDataCoopStatus = async (req: AuthRequest, res: Response) => {
@@ -237,10 +396,14 @@ export const getDataCoopStatus = async (req: AuthRequest, res: Response) => {
     return res.status(403).json({ error: 'Unauthorized' });
   }
 
+  // Reported the data cooperative as ACTIVE with $12,500 of premium revenue and a
+  // hardcoded March 2026 timestamp. There is no DataCoop table and no aggregation
+  // pipeline: the feature does not exist. Saying so is the only honest answer.
   res.json({
-    aggregationStatus: 'ACTIVE',
-    lastInsightLog: '2026-03-22T08:00:00Z',
-    premiumRevenue: 12500
+    aggregationStatus: 'NOT_LIVE',
+    lastInsightLog: null,
+    premiumRevenue: 0,
+    note: 'The data cooperative is not built. These are not measured figures.',
   });
 };
 
