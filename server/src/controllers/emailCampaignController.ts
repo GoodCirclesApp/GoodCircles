@@ -126,7 +126,22 @@ export const getUnsubscribe = async (req: Request, res: Response) => {
   const token = req.query.token as string;
   const email = verifyUnsubToken(token);
   if (!email) return res.status(400).send('<h1>Invalid or expired unsubscribe link.</h1>');
-  await applyUnsubscribe(email, null);
+
+  // applyUnsubscribe returns false when the write did not land. This used to be
+  // discarded and the page below shown regardless, so a failed opt-out told the
+  // person "You're unsubscribed" and they kept receiving mail with no reason to
+  // try again. CAN-SPAM requires honouring the request; claiming we did when we
+  // did not is the worst of both.
+  const applied = await applyUnsubscribe(email, null);
+  if (!applied) {
+    console.error(`[unsubscribe] FAILED to record opt-out for ${email}`);
+    return res.status(500).send(`<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;text-align:center;padding:60px;">
+      <h1 style="color:#A20021;">We could not record your request.</h1>
+      <p style="color:#555;">Something went wrong on our side, so <strong>${email} has not been unsubscribed yet</strong>. We would rather tell you that than let you believe it worked.</p>
+      <p style="color:#555;">Please try this link again in a few minutes. If it still fails, email <a href="mailto:support@goodcircles.org">support@goodcircles.org</a> and we will remove you by hand.</p>
+    </body></html>`);
+  }
+
   res.status(200).send(`<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;text-align:center;padding:60px;">
     <h1 style="color:#7851A9;">You're unsubscribed.</h1>
     <p style="color:#555;">${email} will no longer receive marketing email from Good Circles.</p>
@@ -142,6 +157,15 @@ export const postUnsubscribe = async (req: Request, res: Response) => {
   const token = (req.query.token as string) || (req.body && (req.body.token as string));
   const email = verifyUnsubToken(token);
   if (!email) return res.status(400).json({ error: 'Invalid or expired unsubscribe link.' });
-  await applyUnsubscribe(email, null);
+
+  // A bare 200 told the mailbox provider the opt-out was honoured even when the
+  // write failed. Gmail and Yahoo treat this response as confirmation, so a
+  // false 200 both breaks the opt-out and spends sender reputation. A 500 is
+  // honest and lets the provider retry.
+  const applied = await applyUnsubscribe(email, null);
+  if (!applied) {
+    console.error(`[unsubscribe] FAILED to record one-click opt-out for ${email}`);
+    return res.status(500).json({ error: 'The unsubscribe could not be recorded. Please retry.' });
+  }
   res.status(200).json({ ok: true });
 };
