@@ -102,20 +102,38 @@ export const MerchantBenefits: React.FC = () => {
           </button>
         </div>
       ) : programs.length === 0 ? (
-        <div className="bg-white border border-slate-100 rounded-[3rem] p-12 text-center shadow-sm">
-          <div className="w-16 h-16 rounded-2xl bg-[#7851A9]/10 text-[#7851A9] flex items-center justify-center mx-auto mb-6">
+        /* Deliberately framed as what unlocks rather than what is missing: these
+           are volume-gated features and merchants seeing them is the incentive
+           to refer other merchants. The honesty line stays in regardless — a
+           merchant must never leave this screen unsure whether they are covered
+           today. No threshold number appears until there is a real one to show;
+           an invented "12 more merchants!" would be the same fabrication this
+           screen was just rescued from. */
+        <div className="bg-white border border-slate-100 rounded-[3rem] p-12 shadow-sm">
+          <div className="w-16 h-16 rounded-2xl bg-[#7851A9]/10 text-[#7851A9] flex items-center justify-center mb-6">
             <Shield className="w-8 h-8" />
           </div>
-          <h4 className="text-xl font-black italic uppercase tracking-tighter mb-3">No benefits arranged yet</h4>
-          <p className="text-slate-500 text-sm max-w-lg mx-auto">
-            Collective benefits depend on enough merchants joining to reach a group rate, so there is
-            nothing to enrol in until carriers are arranged. <strong>You have no coverage through Good
-            Circles</strong>, and nothing on this screen should be read as a plan you hold.
+          <h4 className="text-2xl font-black italic uppercase tracking-tighter mb-3">Unlocks as the circle grows</h4>
+          <p className="text-slate-600 text-sm max-w-2xl">
+            Insurers and retirement providers price by pool size. One business on its own pays retail;
+            a few hundred buying together are quoted as a group. That is the whole reason this exists:
+            as more local merchants join Good Circles, the platform can negotiate the kind of rates a
+            single shop on Front Street could never get on its own.
           </p>
-          <p className="text-slate-400 text-xs mt-6 max-w-lg mx-auto">
-            When programmes exist they will appear here with the real provider, the real rate and the
-            minimum number of participants required.
+          <p className="text-slate-600 text-sm max-w-2xl mt-4">
+            Health, dental, vision, liability, workers' comp and retirement are the categories in scope.
+            Every merchant you bring in moves this closer for all of you — which is the most direct
+            thing a referral actually buys you.
           </p>
+          <div className="mt-8 p-5 rounded-2xl bg-slate-50 border border-slate-100 max-w-2xl">
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Where this stands today</p>
+            <p className="text-slate-600 text-sm">
+              No carrier has been arranged yet, so there is nothing to enrol in and{' '}
+              <strong>you have no coverage through Good Circles</strong>. Nothing on this screen is a
+              plan you hold. When programmes do exist they will appear here with the real provider, the
+              real monthly rate and the minimum number of participants required.
+            </p>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
