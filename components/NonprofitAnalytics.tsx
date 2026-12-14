@@ -20,14 +20,22 @@ export const NonprofitAnalytics: React.FC = () => {
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [stats, setStats] = useState<StatsData | null>(null);
   const [loading, setLoading] = useState(true);
+  /**
+   * The catch was `.catch(() => {})`, leaving analytics null — and the cards
+   * below read `analytics?.x ?? 0`, so a failed load rendered "0 States" and
+   * "$0.00" average contribution as though they were measured figures. Zero is
+   * a number a nonprofit will believe. Unknown is not zero, so a failed read
+   * now says so instead of printing a total nobody computed.
+   */
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     Promise.all([
       apiClient.get<AnalyticsData>('/nonprofit/analytics'),
       apiClient.get<StatsData>('/nonprofit/stats'),
     ])
-      .then(([a, s]) => { setAnalytics(a); setStats(s); })
-      .catch(() => {})
+      .then(([a, s]) => { setAnalytics(a); setStats(s); setLoadFailed(false); })
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -46,6 +54,24 @@ export const NonprofitAnalytics: React.FC = () => {
         {[1, 2].map(i => (
           <div key={i} className="h-64 bg-slate-50 rounded-[3rem] animate-pulse" />
         ))}
+      </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="p-10 rounded-[3rem] border border-rose-200 bg-rose-50 text-center">
+        <p className="text-rose-700 font-black uppercase tracking-widest text-[11px]">Your analytics could not be loaded</p>
+        <p className="text-slate-600 text-sm mt-3 max-w-lg mx-auto">
+          This is a problem reading your figures, <strong>not</strong> a report that they are zero. Rather than show
+          you totals nobody calculated, we are showing nothing. Please try again, and contact us if it keeps happening.
+        </p>
+        <button
+          onClick={() => window.location.reload()}
+          className="mt-5 text-[10px] font-black uppercase tracking-widest text-[#7851A9] hover:underline"
+        >
+          Try again
+        </button>
       </div>
     );
   }

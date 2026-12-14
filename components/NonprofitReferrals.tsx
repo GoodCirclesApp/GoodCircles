@@ -27,11 +27,15 @@ export const NonprofitReferrals: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [info, setInfo] = useState<ReferralInfo | null>(null);
   const [loading, setLoading] = useState(true);
+  // A failed read left info null, which rendered "No referred merchants yet" —
+  // telling a nonprofit their referrals earned them nothing when we simply
+  // could not read them. Referral bonuses are money, so say which it is.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     apiClient.get<ReferralInfo>('/nonprofit/referral-info')
-      .then(setInfo)
-      .catch(() => setInfo(null))
+      .then(d => { setInfo(d); setLoadFailed(false); })
+      .catch(() => { setInfo(null); setLoadFailed(true); })
       .finally(() => setLoading(false));
   }, []);
 
@@ -130,6 +134,13 @@ export const NonprofitReferrals: React.FC = () => {
         <div className="overflow-x-auto">
           {loading ? (
             <div className="p-10 text-center text-slate-400 font-medium">Loading…</div>
+          ) : loadFailed ? (
+            <div className="p-10 text-center">
+              <p className="text-rose-600 font-black uppercase tracking-widest text-[11px]">Your referrals could not be loaded</p>
+              <p className="text-slate-500 text-sm mt-2">
+                This is a failure to read them, <strong>not</strong> a report that you have none. Please try again.
+              </p>
+            </div>
           ) : !info || info.referredMerchants.length === 0 ? (
             <div className="p-10 text-center text-slate-400 italic font-medium">No referred merchants yet. Share your referral link to get started.</div>
           ) : (

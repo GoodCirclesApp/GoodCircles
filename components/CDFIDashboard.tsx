@@ -69,6 +69,10 @@ export const CDFIDashboard: React.FC = () => {
 
   // Loan applications state
   const [applications, setApplications] = useState<Application[]>([]);
+  // "No pending applications." was shown on a failed read too, so a partner
+  // could close the tab believing there was nothing to review while real loan
+  // applications sat waiting.
+  const [applicationsFailed, setApplicationsFailed] = useState(false);
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [isEvaluating, setIsEvaluating] = useState(false);
@@ -106,8 +110,10 @@ export const CDFIDashboard: React.FC = () => {
       const res = await fetch(`/api/cdfi/${cdfiId}/applications`, { headers: authHeaders() });
       const data = await res.json();
       setApplications(Array.isArray(data) ? data : []);
+      setApplicationsFailed(false);
     } catch {
       setApplications([]);
+      setApplicationsFailed(true);
     }
   }, [cdfiId]);
 
@@ -338,7 +344,11 @@ export const CDFIDashboard: React.FC = () => {
               ))}
               {applications.filter(a => a.status === 'PENDING').length === 0 && (
                 <div className="p-12 text-center border-2 border-dashed border-slate-100 rounded-[2.5rem]">
-                  <p className="text-slate-400 font-bold italic">No pending applications.</p>
+                  <p className={applicationsFailed ? 'text-rose-600 font-bold' : 'text-slate-400 font-bold italic'}>
+                    {applicationsFailed
+                      ? 'Applications could not be loaded — this is not a confirmation that there are none pending.'
+                      : 'No pending applications.'}
+                  </p>
                 </div>
               )}
             </div>
