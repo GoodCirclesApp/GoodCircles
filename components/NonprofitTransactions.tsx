@@ -15,6 +15,13 @@ interface Txn {
 export const NonprofitTransactions: React.FC = () => {
   const [txns, setTxns] = useState<Txn[]>([]);
   const [loading, setLoading] = useState(true);
+  /**
+   * A failed load used to fall through to "No contributions yet" — telling a
+   * nonprofit that nobody had funded them, when the truth was that we could not
+   * find out. That is the worst sentence this component can say incorrectly, so
+   * a read failure now says so plainly and offers a retry instead.
+   */
+  const [loadFailed, setLoadFailed] = useState(false);
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const itemsPerPage = 10;
@@ -23,7 +30,8 @@ export const NonprofitTransactions: React.FC = () => {
     nonprofitService
       .getTransactions(1, 50)
       .then((d: any) => setTxns(Array.isArray(d) ? d : d?.items ?? []))
-      .catch(() => setTxns([]))
+      .then(() => setLoadFailed(false))
+      .catch(() => { setTxns([]); setLoadFailed(true); })
       .finally(() => setLoading(false));
   }, []);
 
@@ -63,6 +71,20 @@ export const NonprofitTransactions: React.FC = () => {
 
       {loading ? (
         <div className="py-20 text-center text-slate-400 text-xs font-black uppercase tracking-widest">Loading…</div>
+      ) : loadFailed ? (
+        <div className="py-20 px-8 text-center">
+          <p className="text-rose-600 font-black uppercase tracking-widest">Could not load your contributions</p>
+          <p className="text-slate-500 text-sm mt-2 max-w-md mx-auto">
+            This is a problem reading your ledger, <strong>not</strong> a statement that your organization has
+            received nothing. Please try again, and contact us if it keeps happening.
+          </p>
+          <button
+            onClick={() => { setLoading(true); setLoadFailed(false); window.location.reload(); }}
+            className="mt-5 text-xs font-black uppercase tracking-widest text-[#7851A9] hover:underline"
+          >
+            Try again
+          </button>
+        </div>
       ) : filtered.length === 0 ? (
         <div className="py-20 px-8 text-center">
           <p className="text-[#7851A9] font-black uppercase tracking-widest">No contributions yet</p>

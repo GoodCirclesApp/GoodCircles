@@ -159,7 +159,28 @@ const UserManagement = () => {
 const TransactionMonitoring = ({ isViewer }: { isViewer?: boolean }) => {
   const [transactions, setTransactions] = useState<any[]>([]);
   const [refunding, setRefunding] = useState<string | null>(null);
-  const reload = () => adminService.getTransactions().then(setTransactions).catch(() => setTransactions([]));
+
+  /**
+   * Loading, failed and genuinely-empty used to render the same thing: a bare
+   * header row and nothing underneath. The old reload() swallowed the error
+   * into setTransactions([]), so an admin looking at a broken endpoint saw
+   * exactly what an admin with no sales saw. On a platform whose whole job is
+   * moving other people's money, "no transactions" and "I could not find out"
+   * must never look alike.
+   */
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [loadError, setLoadError] = useState<string>('');
+
+  const reload = () => {
+    setLoadState('loading');
+    return adminService.getTransactions()
+      .then(rows => { setTransactions(Array.isArray(rows) ? rows : []); setLoadState('ready'); })
+      .catch((err: any) => {
+        setTransactions([]);
+        setLoadError(err?.message ?? 'The transaction list could not be loaded.');
+        setLoadState('error');
+      });
+  };
   useEffect(() => { reload(); }, []);
   const activeTxs = transactions;
 
@@ -216,7 +237,32 @@ const TransactionMonitoring = ({ isViewer }: { isViewer?: boolean }) => {
                 return <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${tone}`}>{st}</span>;
               })()}</td><td className="px-6 py-4 text-sm text-slate-500">{new Date(tx.createdAt).toLocaleString()}</td><td className="px-6 py-4 text-right">{!isViewer && (((tx as any).status === 'COMPLETED' && !(tx as any).refund)
                   ? <button onClick={() => refund(tx)} disabled={refunding === tx.id} className="text-xs font-bold text-rose-600 hover:underline disabled:opacity-40">{refunding === tx.id ? 'REFUNDING…' : 'REFUND'}</button>
-                  : <span className="text-xs font-bold text-slate-300" title={(tx as any).refund ? 'Already refunded' : 'Only a completed sale can be refunded'}>REFUND</span>)}</td></tr>))}</tbody>
+                  : <span className="text-xs font-bold text-slate-300" title={(tx as any).refund ? 'Already refunded' : 'Only a completed sale can be refunded'}>REFUND</span>)}</td></tr>))}
+            {activeTxs.length === 0 && (
+              <tr><td colSpan={5} className="px-6 py-16 text-center">
+                {loadState === 'loading' && (
+                  <span className="text-sm text-slate-400">Loading transactions…</span>
+                )}
+                {loadState === 'error' && (
+                  <div className="space-y-3">
+                    <div className="text-sm font-bold text-rose-600">The transaction list could not be loaded.</div>
+                    <div className="text-xs text-slate-500 max-w-md mx-auto">{loadError}</div>
+                    <div className="text-xs text-slate-400">This is a failure to read, not a confirmation that there are no transactions.</div>
+                    <button onClick={reload} className="text-xs font-bold text-emerald-700 hover:underline">TRY AGAIN</button>
+                  </div>
+                )}
+                {loadState === 'ready' && (
+                  <div className="space-y-2">
+                    <div className="text-sm font-bold text-slate-600">No transactions yet</div>
+                    <div className="text-xs text-slate-400 max-w-md mx-auto">
+                      Nothing has been sold on the platform yet. Sales appear here as soon as the first
+                      checkout completes, and this list is read live — it is empty because there is
+                      nothing to show, not because it failed to load.
+                    </div>
+                  </div>
+                )}
+              </td></tr>
+            )}</tbody>
         </table>
       </div>
     </div>
