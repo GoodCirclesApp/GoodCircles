@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useId } from 'react';
 import { BrandLogo } from './BrandAssets';
 import { generateRecoveryEmailContent } from '../services/geminiService';
 import { sendRecoveryEmail } from '../services/emailService';
@@ -63,12 +63,12 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal }) => {
     <div className="min-h-screen bg-[#FDFCFE] flex flex-col items-center justify-center p-6 relative overflow-hidden font-sans">
       <div className="absolute top-0 right-0 w-96 h-96 bg-[#7851A9]/5 rounded-full blur-[120px] -mr-48 -mt-48" />
 
-      <div className="w-full max-w-xl z-10 space-y-12">
+      <main id="main-content" className="w-full max-w-xl z-10 space-y-12">
         <div className="flex flex-col items-center text-center space-y-6">
           <BrandLogo variant="GOLD" className="transform scale-125 mb-4" />
-          <h2 className="text-4xl font-black text-black tracking-tighter italic uppercase">
+          <h1 className="text-4xl font-black text-black tracking-tighter italic uppercase">
             {viewTitle[view]}
-          </h2>
+          </h1>
         </div>
 
         <div className="bg-white rounded-[4rem] p-12 border border-[#CA9CE1]/20 shadow-2xl space-y-10 relative overflow-hidden">
@@ -185,22 +185,39 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal }) => {
             <button onClick={() => onShowLegal('cookies')} className="hover:text-[#7851A9] transition-colors">Cookies</button>
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 };
 
-const LoginInput = ({ label, value, onChange, type = 'text' }: {
-  label: string; value: string; onChange: (v: string) => void; type?: string;
-}) => (
-  <div className="space-y-2">
-    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">{label}</label>
-    <input
-      type={type}
-      required
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      className="w-full px-8 py-5 rounded-2xl border border-slate-100 bg-slate-50 focus:bg-white focus:ring-4 focus:ring-[#7851A9]/10 outline-none transition-all font-bold text-base"
-    />
-  </div>
-);
+const LoginInput = ({ label, value, onChange, type = 'text', autoComplete }: {
+  label: string; value: string; onChange: (v: string) => void; type?: string; autoComplete?: string;
+}) => {
+  /**
+   * The label here was decoration: a <label> with no htmlFor, an <input> with
+   * no id, and no nesting between them. Sighted users saw "EMAIL" and "SECURE
+   * KEY"; a screen reader announced two unnamed edit boxes on the first screen
+   * of the product. There was no autocomplete either, so password managers had
+   * nothing to fill and people were pushed toward typing credentials by hand.
+   *
+   * useId gives a stable id that survives hydration, so the association is real
+   * rather than a generated string that changes between render passes.
+   */
+  const id = useId();
+  const auto = autoComplete ?? (type === 'email' ? 'email' : type === 'password' ? 'current-password' : undefined);
+  return (
+    <div className="space-y-2">
+      <label htmlFor={id} className="block text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">{label}</label>
+      <input
+        id={id}
+        name={type === 'email' ? 'email' : type === 'password' ? 'password' : undefined}
+        type={type}
+        required
+        autoComplete={auto}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        className="w-full px-8 py-5 rounded-2xl border border-slate-100 bg-slate-50 focus:bg-white focus:ring-4 focus:ring-[#7851A9]/10 outline-none transition-all font-bold text-base"
+      />
+    </div>
+  );
+};
