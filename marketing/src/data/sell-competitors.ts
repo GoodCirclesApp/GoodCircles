@@ -25,6 +25,15 @@
 // must frame each competitor on the truthful axis. Never claim a universal
 // per-sale win.
 
+// The sentence that must accompany any competitor percentage on the site.
+//
+// Our 1% is taken from NET PROFIT; theirs is taken from the SALE. Putting "1%"
+// beside "30%" without saying so invites a merchant to compare two numbers that
+// are not the same kind of thing — and a merchant who works that out alone
+// trusts the rest of the page less.
+export const FEE_COMPARISON_CAVEAT =
+  'These platforms charge a percentage of the whole sale. Good Circles charges 1% of net profit, so the figures are not the same measure and should not be read as a like-for-like difference.';
+
 export const CONSUMER_DISCOUNT = 0.1; // ~10% the customer saves (lowers taxable revenue)
 export const NONPROFIT_RATE = 0.1; // 10% of net profit → chosen nonprofit (deductible)
 export const PLATFORM_RATE = 0.01; // 1% of net profit → Good Circles
@@ -191,6 +200,13 @@ export interface Competitor {
   /** Verified detail string for the per-page "Sources" block. */
   detail: string;
   source: string;
+  /**
+   * The platform's own fee page, as a full URL, so the figure is checkable in one
+   * click instead of being taken on faith. Official pages only — never a blog, a
+   * competitor's summary, or our own copy. Omitted where the figure is assembled
+   * from several of the platform's own pages rather than one schedule.
+   */
+  sourceUrl?: string;
   verified: string; // YYYY-MM-DD
   /** Honest margin-aware verdict for the segmentation copy. */
   verdict: Verdict;
@@ -200,8 +216,14 @@ export interface Competitor {
   pagePath?: string;
 }
 
-// All figures verified 2026-06-22 (US sellers; marketplace fees are often
-// category-dependent — ranges are stated, not collapsed into false precision).
+// US sellers; marketplace fees are often category-dependent, so ranges are
+// stated rather than collapsed into false precision.
+//
+// There is NO blanket verification date: each entry carries its own `verified`
+// day, and the pages render that day per source. A single site-wide date goes
+// stale silently and takes every figure under it down with it. Most entries were
+// checked 2026-06-22; DoorDash, Uber Eats and Amazon were re-checked 2026-12-13.
+// When you re-check one, move that entry's date and nothing else.
 export const COMPETITORS: Competitor[] = [
   {
     key: "doordash",
@@ -211,9 +233,10 @@ export const COMPETITORS: Competitor[] = [
     takeLabel: "15–30% per order",
     model: "Per-order commission by plan (Basic 15% / Plus 25% / Premier 30%); pickup 6%.",
     detail:
-      "Marketplace commission tiers Basic 15% / Plus 25% / Premier 30% (pickup 6%); payment processing is bundled into the commission on Marketplace orders. Most restaurants run Plus or Premier for visibility.",
+      "Marketplace commission tiers Basic 15% / Plus 25% / Premier 30% (pickup 6%); payment processing is bundled into the commission on Marketplace orders. Most restaurants run Plus or Premier for visibility. Partnership Plans are limited to restaurants with 75 or fewer US locations.",
     source: "merchants.doordash.com/en-us/blog/doordash-pricing-products",
-    verified: "2026-06-22",
+    sourceUrl: "https://merchants.doordash.com/en-us/pricing",
+    verified: "2026-12-13",
     verdict: "win",
     hasPage: true,
   },
@@ -225,9 +248,10 @@ export const COMPETITORS: Competitor[] = [
     takeLabel: "20–30% per order",
     model: "Per-order commission by plan (Lite 20% / Plus 25% / Premium 30%; self-delivery 15%).",
     detail:
-      "Marketplace commission Lite 20% (raised from 15% in 2026) / Plus 25% / Premium 30%; self-delivery 15%. The 2.5% + $0.29 rate applies to own-site Webshop orders, not Marketplace.",
+      "Marketplace commission Lite 20% (raised from 15% in 2026) / Plus 25% / Premium 30%; self-delivery 15%. The 2.5% + $0.29 rate applies to own-site Webshop orders, not Marketplace. Pickup is 7% on validated in-store pricing, otherwise 10%, and Uber One member orders on Plus are charged at 30%.",
     source: "merchants.ubereats.com/us/en/pricing/",
-    verified: "2026-06-22",
+    sourceUrl: "https://merchants.ubereats.com/us/en/pricing/",
+    verified: "2026-12-13",
     verdict: "win",
     hasPage: true,
   },
@@ -269,7 +293,8 @@ export const COMPETITORS: Competitor[] = [
     detail:
       "Referral fee 5–45% by category, most categories 15%, $0.30 minimum; +$39.99/mo Professional plan (or $0.99/item Individual); FBA fulfilment fees on top if Amazon ships. Processing is bundled.",
     source: "sell.amazon.com/pricing",
-    verified: "2026-06-22",
+    sourceUrl: "https://sellercentral.amazon.com/gp/help/external/200336920",
+    verified: "2026-12-13",
     verdict: "depends",
     hasPage: true,
   },

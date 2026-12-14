@@ -2,7 +2,9 @@
 // /sell/marketplace-fees-comparison — the consolidated SEO/GEO flagship.
 // Master fee table across every researched competitor + calculator + the honest
 // "where GC wins on cash vs where it wins on values" segmentation + end-state.
-// All competitor figures verified 2026-06-22; see src/data/sell-competitors.ts.
+// Competitor figures carry a PER-ENTRY verification date; see src/data/sell-competitors.ts.
+// Do not reintroduce a blanket site-wide date: it goes stale silently and takes
+// every figure under it down with it.
 import Base from "../../layouts/Base.astro";
 import Nav from "../../components/Nav.astro";
 import Footer from "../../components/Footer.astro";
@@ -12,7 +14,7 @@ import CtaBand from "../../components/CtaBand.astro";
 import WhatYouKeepCalculator from "../../components/WhatYouKeepCalculator.astro";
 import { faqJsonLd, breadcrumbJsonLd, type Faq } from "../../lib/faq";
 import { SITE_URL } from "../../data/site";
-import { COMPETITORS, goodCircles, competitor } from "../../data/sell-competitors";
+import { COMPETITORS, goodCircles, competitor, FEE_COMPARISON_CAVEAT } from "../../data/sell-competitors";
 
 const TITLE = "Marketplace Seller Fees Compared (2026) — Amazon, Etsy, DoorDash & More · Good Circles";
 const DESCRIPTION =
@@ -91,7 +93,7 @@ const FAQS: Faq[] = [
         Most marketplaces take a percentage of your whole <em>sale</em>: about 10% on Etsy, 13% on eBay, 15% on
         Amazon, 20% on Poshmark, and 15–30% on the delivery apps. <strong>Good Circles takes a 1% fee on profit</strong>
         — and instead of pocketing the rest, it routes ~10% back to your customer and 10% of your profit to a local
-        nonprofit. Here's the honest, side-by-side picture (verified June 2026).
+        nonprofit. Here's the honest, side-by-side picture, with the date we last checked each figure beside its source.
       </p>
       <Fragment slot="ctas">
         <a
@@ -143,8 +145,21 @@ const FAQS: Faq[] = [
             </tbody>
           </table>
         </div>
+        <p class="text-[11px] text-slate-500 mb-2" style="font-family:'Fira Sans',sans-serif">
+          {FEE_COMPARISON_CAVEAT}
+        </p>
         <p class="text-[11px] text-slate-400" style="font-family:'Fira Sans',sans-serif">
-          Sources (all verified June 2026): {COMPETITORS.map((c) => c.source).join(" · ")}.
+          Sources, each with the day we last checked it against the platform's own page:{" "}
+          {COMPETITORS.map((c, i) => (
+            <>
+              {i > 0 && " · "}
+              {c.sourceUrl
+                ? <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer" class="underline">{c.source}</a>
+                : c.source}
+              {" ("}{c.verified}{")"}
+            </>
+          ))}.
+          Rates change, and some are category- or plan-dependent — check your own category before relying on a figure here.
         </p>
         <p class="text-sm text-slate-600 mt-4" style="font-family:'Fira Sans',sans-serif">
           Service pro on a pay-per-lead site? Those work differently — you pay per shared lead, win or lose. See the

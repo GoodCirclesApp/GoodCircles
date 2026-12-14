@@ -148,9 +148,35 @@ export const MerchantLandingPage: React.FC<MerchantLandingProps> = ({ onSignUp, 
                   ))}
                 </div>
 
-                <div className="mt-6 p-4 bg-emerald-50 rounded-xl">
+                {/* Competitor fees are CITED, not asserted, and the comparison says
+                    plainly that it is not like for like: their percentage is taken
+                    from the SALE, ours from the PROFIT, so the two numbers are not
+                    the same kind of thing. The previous version of this block stated
+                    "DoorDash charges 15-25%" and "Uber Eats charges 15-30%" with no
+                    source. Both were wrong against the published schedules — DoorDash
+                    reaches 30% on Premier, and Uber Eats raised its Lite tier from 15%
+                    to 20% in 2026. Verified against each platform's own pricing page on
+                    13 December 2026. Re-check before changing these numbers. */}
+                <div className="mt-6 p-4 bg-emerald-50 rounded-xl space-y-2">
                   <p className="text-xs text-emerald-700 font-bold">
-                    Compare: Amazon charges 8-15%. Uber Eats charges 15-30%. DoorDash charges 15-25%. Good Circles charges <strong>1%</strong>.
+                    Good Circles charges <strong>1% of your net profit</strong>. The platforms below charge a percentage of the whole sale, which is not the same measure:
+                  </p>
+                  <ul className="text-[11px] text-emerald-700 font-medium space-y-1">
+                    <li>
+                      <strong>DoorDash</strong> — 15% / 25% / 30% on delivery depending on plan, 6% on pickup{' '}
+                      <a href="https://merchants.doordash.com/en-us/pricing" target="_blank" rel="noopener noreferrer" className="underline">(their pricing page)</a>
+                    </li>
+                    <li>
+                      <strong>Uber Eats</strong> — 20% / 25% / 30% on delivery depending on plan{' '}
+                      <a href="https://merchants.ubereats.com/us/en/pricing/" target="_blank" rel="noopener noreferrer" className="underline">(their pricing page)</a>
+                    </li>
+                    <li>
+                      <strong>Amazon</strong> — referral fee most commonly 8–15% of the sale by category, higher in some, plus the $39.99/month Professional plan{' '}
+                      <a href="https://sellercentral.amazon.com/gp/help/external/200336920" target="_blank" rel="noopener noreferrer" className="underline">(their fee schedule)</a>
+                    </li>
+                  </ul>
+                  <p className="text-[10px] text-emerald-600 font-medium">
+                    Rates as published on 13 December 2026 and subject to change; check each platform for your category and plan.
                   </p>
                 </div>
               </div>
