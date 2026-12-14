@@ -29,12 +29,22 @@ const redistribution = COMPETITORS.filter((c) => c.verdict === "redistribution")
 
 // Service-pro platforms that don't take a % of the sale (different fee models),
 // so they get their own table rather than fake numbers in the one above.
+//
+// IMPORTANT, and the reason this table is labelled differently from the one
+// above: Thumbtack and Angi publish NO rate card. Angi's pro help centre says
+// only that lead pricing "varies based on task, location, and how homeowners
+// requested their quotes", and Thumbtack has pros set their own lead prices per
+// service. So no figure here can be cited to a published schedule the way the
+// marketplace fees above can. These are contractor-reported ranges, and the
+// table says so rather than dressing them up as official. The two booking
+// platforms (StyleSeat, Booksy) DO publish their fees, and those were confirmed
+// against their own pricing pages on 2026-12-13.
 const SERVICE_PRO = [
-  { name: "Thumbtack", path: "/sell/thumbtack/", model: "Pay-per-lead (charged win or lose)", take: "~$150 in lead fees to win one job (varies by trade)" },
-  { name: "Angi", path: "/sell/angi/", model: "Pay-per-lead + membership/ads, annual contract", take: "~$225+ in lead fees per job won, plus fees" },
-  { name: "StyleSeat", path: "/sell/styleseat/", model: "Booking: ~$35/mo + processing + new-client fee", take: "30% of a new client's first visit (capped $50)" },
-  { name: "Booksy", path: "/sell/booksy/", model: "Booking: ~$29.99/mo + processing + Boost", take: "30% of a Boost new client's first visit (capped $100)" },
-  { name: "Vagaro", path: "/sell/vagaro/", model: "Booking: ~$30/mo + processing", take: "No new-client fee — but it won't bring you new clients" },
+  { name: "Thumbtack", path: "/sell/thumbtack/", model: "Pay-per-lead (charged win or lose); pros set their own lead prices", take: "Reported $25–75 per lead in most trades; each lead is shared with several pros, so cost per booked job runs far higher" },
+  { name: "Angi", path: "/sell/angi/", model: "Pay-per-lead + membership, annual contract", take: "Reported $15–85 per lead ($100+ in some trades), plus roughly $300/yr membership; leads shared with several pros" },
+  { name: "StyleSeat", path: "/sell/styleseat/", model: "Booking: $35/mo + processing + new-client fee", take: "30% of a new client's first visit, capped at $50, once per client" },
+  { name: "Booksy", path: "/sell/booksy/", model: "Booking: $29.99/mo (+$20 per extra user) + processing + optional Boost", take: "Boost: one-time 30% of a new client's first visit, capped at $100" },
+  { name: "Vagaro", path: "/sell/vagaro/", model: "Booking: $23.99/mo intro then $30, +$10 per extra calendar", take: "No commission on ordinary bookings; tiered processing ~2.2–3.5%, and its Fill My Books promotion carries a per-new-client fee" },
 ];
 
 const FAQS: Faq[] = [
@@ -202,7 +212,7 @@ const FAQS: Faq[] = [
           </table>
         </div>
         <p class="text-[11px] text-slate-400" style="font-family:'Fira Sans',sans-serif">
-          Reported terms verified 2026-06-22; lead and subscription costs vary by trade and market. Each platform's page
+          <strong>Thumbtack and Angi publish no rate card</strong> — Angi states only that lead pricing varies by task, location and how the quote was requested, and Thumbtack has pros set their own lead prices. Their figures above are contractor-reported ranges, not published rates, and should be treated as such. StyleSeat's and Booksy's fees come from their own pricing pages and were confirmed on 13 December 2026. Lead and subscription costs vary by trade and market. Each platform's page
           has the full after-tax comparison and a calculator for your own numbers.
         </p>
       </div>

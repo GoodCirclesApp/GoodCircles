@@ -58,7 +58,7 @@ export const SELL_PAGES: SellPage[] = [
     eyebrow: "Switch from the delivery apps",
     h1: "Grubhub's fees stack to ~15-30%. Good Circles takes 1% of profit.",
     answerHtml:
-      "Grubhub bundles a marketing commission (5-20%), a delivery fee (~10%), and processing into roughly <strong>15-30%</strong> of every order. Good Circles charges a <strong>1% fee on profit</strong>, so you keep about <strong>89% of your profit</strong> while your customer <strong>saves ~10%</strong> and a local nonprofit gets funded. No ad spend, no merchant card cost. Free to join.",
+      "Grubhub stacks a marketing commission set by plan (Basic 5% / Plus 15% / All-Access 20%), a delivery fee from ~10% if its drivers deliver, and 3.05% + $0.30 processing — roughly <strong>18-33%</strong> of every order. Good Circles charges a <strong>1% fee on profit</strong>, so you keep about <strong>89% of your profit</strong> while your customer <strong>saves ~10%</strong> and a local nonprofit gets funded. No ad spend, no merchant card cost. Free to join.",
     example: { price: 100, cogs: 30, mkt: 0 },
     compCustomerPays: "$100+ (markup + fees)",
     intro: {
@@ -68,7 +68,7 @@ export const SELL_PAGES: SellPage[] = [
         "Good Circles doesn't sell you back your own visibility. The platform takes 1% of profit, your customer saves about 10%, and a local nonprofit gets funded - and your customers come from local supporters, not paid placement. See <a href=\"/sell/marketplace-fees-comparison/\" class=\"font-bold underline\" style=\"color:#7851A9\">the full marketplace comparison &raquo;</a>",
     },
     faqs: [
-      { q: "What does Grubhub actually charge restaurants?", a: "Grubhub's published components are a marketing commission (5-20%) plus a delivery fee (around 10%) plus payment processing, which commonly total 15-30% of an order. Good Circles charges a 1% fee on profit, with no ad spend and no merchant card cost." },
+      { q: "What does Grubhub actually charge restaurants?", a: "Grubhub's published rate card sets the marketing commission by plan — 5% on Basic, 15% on Plus, 20% on All-Access — then adds a delivery fee starting at 10% if Grubhub's own drivers deliver, plus 3.05% + $0.30 processing on prepaid orders. Stacked, that is roughly 18-33% of an order. Good Circles charges a 1% fee on profit, with no ad spend and no merchant card cost." },
       { q: "Will I keep more than on Grubhub?", a: "In nearly every case, yes. On a $100 order with $30 of food cost you keep about $53 pre-tax (around $40 after tax) on Good Circles, and your customer saves ~10% while a local nonprofit gets funded - none of which is true on Grubhub." },
       { q: "Can I leave Grubhub and still reach customers?", a: "Yes. On Good Circles your customers come through local nonprofits and their supporters, so reach isn't something you keep paying a marketing commission for. It's free to join, with a 1% fee on profit only when you sell." },
     ],
@@ -104,17 +104,17 @@ export const SELL_PAGES: SellPage[] = [
     eyebrow: "Switch from eBay",
     h1: "eBay's fees add up. Good Circles takes 1% of profit.",
     answerHtml:
-      "eBay's final value fee is about <strong>13.25%</strong> in most categories, plus a per-order fee and an optional 1-20% for Promoted Listings to get seen. Good Circles charges a <strong>1% fee on profit</strong>, so you keep about <strong>89% of your profit</strong> while your customer <strong>saves ~10%</strong> and a local nonprofit gets funded. No ad spend, no merchant card cost.",
+      "eBay's final value fee is about <strong>13.6%</strong> in most categories, plus a per-order fee ($0.30 at $10 or less, $0.40 above) and an optional add-on rate for Promoted Listings to get seen. Good Circles charges a <strong>1% fee on profit</strong>, so you keep about <strong>89% of your profit</strong> while your customer <strong>saves ~10%</strong> and a local nonprofit gets funded. No ad spend, no merchant card cost.",
     example: { price: 100, cogs: 60, mkt: 5 },
     compCustomerPays: "$100.00",
     intro: {
       h2: "13% before you've paid to be found",
-      p1: "eBay's ~13.25% final value fee plus the $0.40 per order is the baseline, and rising in the rankings means buying Promoted Listings on top. International sales add another 1.65%. It's a real cost stack for a marketplace where you're competing largely on price.",
+      p1: "eBay's ~13.6% final value fee plus the $0.40 per order is the baseline, and rising in the rankings means buying Promoted Listings on top. International sales add another 1.65%. It's a real cost stack for a marketplace where you're competing largely on price.",
       p2Html:
         "Good Circles takes 1% of profit, your customer saves about 10%, and a local nonprofit gets funded - and you're not bidding for visibility. On a typical-margin item you come out ahead after tax, and far ahead on total local value. <strong>Check your own numbers in the calculator below.</strong>",
     },
     faqs: [
-      { q: "How do Good Circles' fees compare to eBay's?", a: "eBay charges a final value fee of about 13.25% in most categories plus $0.40 per order, an optional 1-20% for Promoted Listings, and 1.65% on international sales. Good Circles charges a 1% fee on profit, with no ad spend and no merchant card cost." },
+      { q: "How do Good Circles' fees compare to eBay's?", a: "eBay charges a final value fee of about 13.6% in most categories plus $0.40 per order (on orders over $10), an optional Promoted Listings rate, and 1.65% on international sales. Good Circles charges a 1% fee on profit, with no ad spend and no merchant card cost." },
       { q: "Will I keep more on Good Circles than eBay?", a: "On most margins, yes - your take-home after tax is a little higher and your total local value (your profit plus customer savings plus community funding) is much higher. On very high-margin items it can be close, so run your real numbers in the calculator." },
       { q: "Can I sell on both eBay and Good Circles?", a: "Yes. Many sellers keep eBay for national reach and use Good Circles to sell to their local community at better economics, with customer savings and nonprofit funding built in." },
     ],
@@ -215,21 +215,21 @@ export const SELL_PAGES: SellPage[] = [
     key: "upwork",
     title: "Upwork Fee Alternative for Freelancers (2026) · Good Circles",
     description:
-      "Upwork takes ~10-13% from freelancers and adds a client-side fee. Good Circles' fees are comparable, but it brings you LOCAL clients, your customer saves ~10%, and every sale funds a local nonprofit.",
+      "Upwork takes 0-15% per contract from freelancers — most report around 10% — and adds a client-side fee. Good Circles' fees are comparable, but it brings you LOCAL clients, your customer saves ~10%, and every sale funds a local nonprofit.",
     eyebrow: "Selling on Upwork?",
     h1: "Upwork's fees are lower now. The question is which clients you want.",
     answerHtml:
-      "Upwork's freelancer fee dropped to a variable ~10-13% in 2025, so this is an honest comparison, not a 'you'll earn far more' pitch. On Good Circles your per-job cash is comparable, but your client is <strong>local</strong> (not a global low-bid race), your customer <strong>saves ~10%</strong> instead of paying Upwork's client-side markup, a local nonprofit is funded, and the platform takes <strong>1% of profit</strong>. No ad spend, no merchant card cost.",
+      "Upwork's freelancer fee became a variable 0-15% per contract in 2025, with most freelancers reporting around 10%, so this is an honest comparison, not a 'you'll earn far more' pitch. On Good Circles your per-job cash is comparable, but your client is <strong>local</strong> (not a global low-bid race), your customer <strong>saves ~10%</strong> instead of paying Upwork's client-side markup, a local nonprofit is funded, and the platform takes <strong>1% of profit</strong>. No ad spend, no merchant card cost.",
     example: { price: 100, cogs: 15, mkt: 0 },
     compCustomerPays: "$100.00 + client fee",
     intro: {
       h2: "The honest version",
-      p1: "We won't pretend Upwork is expensive anymore - since 2025 the freelancer fee is a variable 0-15% (reported blended ~10-13%), lower than Fiverr's flat 20%. On a high-margin service, that fee plus the ~10% Good Circles passes to your customer means your per-job cash can be a little higher on Upwork.",
+      p1: "We won't pretend Upwork is expensive anymore - since 2025 the freelancer fee is a variable 0-15% per contract, with most freelancers reporting around 10%, lower than Fiverr's flat 20%. On a high-margin service, that fee plus the ~10% Good Circles passes to your customer means your per-job cash can be a little higher on Upwork.",
       p2Html:
         "The difference is the clients and the model: Upwork is a global low-bid marketplace where the client also pays a markup, while Good Circles brings you LOCAL clients who save ~10% (no client-side fee), funds a local nonprofit, and lowers your taxable income through the co-venture. You create far more total local value per job. <strong>Run your real numbers in the calculator below.</strong>",
     },
     faqs: [
-      { q: "How much does Upwork take from freelancers?", a: "Since May 2025 Upwork's freelancer service fee is variable (0-15% per contract), with a reported blended rate around 10-13%. Clients also pay a marketplace fee (~5% on the Basic plan) plus a one-time contract-initiation fee. Good Circles charges a 1% fee on profit, with no ad spend and no merchant card cost." },
+      { q: "How much does Upwork take from freelancers?", a: "Since May 2025 Upwork's freelancer service fee is variable, 0-15% per contract, shown on the proposal and fixed once the contract begins; most freelancers report around 10%. Clients also pay a marketplace fee, plus a one-time contract-initiation fee of up to $4.99 on new contracts under $100. Good Circles charges a 1% fee on profit, with no ad spend and no merchant card cost." },
       { q: "Will I keep more on Good Circles than Upwork?", a: "On a high-margin service it can be close, and Upwork's lower fee may leave slightly more per job on raw cash - because Good Circles passes ~10% to your customer. The difference is that on Good Circles your client is local and saves money (instead of paying Upwork's client markup), a local nonprofit is funded, and you create far more total local value. Run your numbers in the calculator." },
       { q: "Can I use both Upwork and Good Circles?", a: "Yes. Keep Upwork for global, remote contracts and use Good Circles to win and serve local clients at better economics - with customer savings, community funding, and no global price race. Good Circles is free to join with a 1% fee on profit." },
     ],

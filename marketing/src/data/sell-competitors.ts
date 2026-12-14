@@ -130,8 +130,8 @@ export function leadGen(
 // help.thumbtack.com/article/pay-for-leads; Angi has no official price list,
 // figures are reported). Verified 2026-06-22.
 export const LEAD_GEN_PLATFORMS = [
-  { key: "thumbtack", label: "Thumbtack", cpl: 30, close: 20, note: "pay per lead, shared with ~4–5 pros, charged win or lose (reported CPL ~$8–$200+ by trade)" },
-  { key: "angi", label: "Angi", cpl: 45, close: 20, note: "leads + membership/ads on annual contracts (reported CPL ~$15–$120)" },
+  { key: "thumbtack", label: "Thumbtack", cpl: 30, close: 20, note: "pay per lead, shared with ~4–5 pros, charged win or lose; pros set their own lead prices and Thumbtack publishes no rate card (contractor-reported CPL ~$25–75 in most trades, $8–150+ overall)" },
+  { key: "angi", label: "Angi", cpl: 45, close: 20, note: "leads + membership on annual contracts; Angi publishes no rate card (contractor-reported CPL ~$15–85, $100+ in some trades, plus ~$300/yr membership)" },
   { key: "other", label: "Other lead-gen (HomeAdvisor, etc.)", cpl: 35, close: 20, note: "pay per shared lead — set your own numbers" },
 ];
 
@@ -171,7 +171,7 @@ export function subscriptionBooking(
 // Reported terms verified 2026-06-22 (vagaro.com/pro/pricing, help.styleseat.com,
 // biz.booksy.com/en-us/pricing). New-client fees are one-time per client.
 export const SUBSCRIPTION_PLATFORMS = [
-  { key: "vagaro", label: "Vagaro", monthlySub: 30, procPct: 2.6, procFixed: 0.1, newClientPct: 0, newClientCap: 0, note: "$30/mo (+$10/employee, cap $90); 2.6% + $0.10 processing; no new-client fee" },
+  { key: "vagaro", label: "Vagaro", monthlySub: 30, procPct: 2.6, procFixed: 0.1, newClientPct: 0, newClientCap: 0, note: "$23.99/mo intro then $30 (+$10 per extra calendar); tiered processing ~2.2–3.5%; no commission on ordinary bookings, though its Fill My Books promotion carries a per-new-client fee" },
   { key: "styleseat", label: "StyleSeat", monthlySub: 35, procPct: 2.6, procFixed: 0.3, newClientPct: 30, newClientCap: 50, note: "$35/mo; 2.6% + $0.30 processing; 30% new-client fee on the first visit (capped $50)" },
   { key: "booksy", label: "Booksy", monthlySub: 29.99, procPct: 2.69, procFixed: 0.3, newClientPct: 30, newClientCap: 100, note: "$29.99/mo (+$20/team member); ~2.69% + $0.30 processing; Boost 30% new-client fee (capped $100)" },
   { key: "other", label: "Other booking app", monthlySub: 30, procPct: 2.6, procFixed: 0.3, newClientPct: 0, newClientCap: 0, note: "monthly subscription + processing — set your own numbers" },
@@ -222,8 +222,18 @@ export interface Competitor {
 // There is NO blanket verification date: each entry carries its own `verified`
 // day, and the pages render that day per source. A single site-wide date goes
 // stale silently and takes every figure under it down with it. Most entries were
-// checked 2026-06-22; DoorDash, Uber Eats and Amazon were re-checked 2026-12-13.
-// When you re-check one, move that entry's date and nothing else.
+// checked against each platform's own page on 2026-12-13. When you re-check one,
+// move that entry's date and nothing else.
+//
+// Corrections made on 2026-12-13, all of which had drifted unnoticed:
+//   DoorDash  25% ceiling  -> 30% (Premier)
+//   Uber Eats 15% floor    -> 20% (Lite rose in 2026)
+//   eBay      13.25%       -> 13.6%, band 2.5-15.3%
+//   Walmart   "2.35-20%"   -> 6-15% (Walmart's own stated range; 2.35% was never theirs)
+//   Grubhub   "publishes no tiers" -> tiers ARE published (5/15/20% marketing)
+//   Groupon   "~75% of list value" -> no published rate; Groupon calls 50/50 a myth
+//   Square    2.9% + 30c   -> 3.3% + 30c on the Free plan
+//   Upwork    "blended 10-13%" -> 0-15%, ~10% typical
 export const COMPETITORS: Competitor[] = [
   {
     key: "doordash",
@@ -260,12 +270,13 @@ export const COMPETITORS: Competitor[] = [
     name: "Grubhub",
     category: "Food delivery",
     typicalFeePct: 25,
-    takeLabel: "~15–30% per order",
-    model: "Marketing commission (5–20%) + delivery (~10%) + processing.",
+    takeLabel: "~18–33% all-in",
+    model: "Marketing commission by plan (Basic 5% / Plus 15% / All-Access 20%) + ~10% delivery + 3.05% + $0.30 processing.",
     detail:
-      "Grubhub does not publish named-tier percentages; the ~15–30% range is built from its official components (5–20% marketing + ~10% delivery + processing).",
-    source: "get.grubhub.com/faq/what-fees-does-grubhub-charge-restaurants/",
-    verified: "2026-06-22",
+      "Grubhub splits its charge into parts rather than one commission: a marketing commission of 5% (Basic), 15% (Plus) or 20% (All-Access), a delivery fee starting at 10% if Grubhub's own drivers deliver, and 3.05% + $0.30 processing on prepaid orders. Stacked, that is roughly 18% at the bottom and 33% at the top. Pickup carries the marketing commission only.",
+    source: "get.grubhub.com/pricing (Grubhub rate card)",
+    sourceUrl: "https://get.grubhub.com/pricing/",
+    verified: "2026-12-13",
     verdict: "win",
     hasPage: true,
   },
@@ -274,12 +285,13 @@ export const COMPETITORS: Competitor[] = [
     name: "Groupon",
     category: "Services",
     typicalFeePct: 75,
-    takeLabel: "~75% of list value",
-    model: "Customer buys a deep-discount voucher, then Groupon splits the voucher revenue (~50/50).",
+    takeLabel: "Negotiated, not published",
+    model: "Customer buys a discounted voucher; Groupon keeps a commission on each redemption, agreed per contract before launch.",
     detail:
-      "The merchant typically discounts ~50% AND then splits the voucher revenue with Groupon (commonly ~50/50, negotiable), so the merchant often nets only ~25% of the original list value — frequently below cost.",
-    source: "groupon.com/merchant/frequently-asked-questions",
-    verified: "2026-06-22",
+      "Groupon publishes NO universal commission rate, and its own merchant FAQ explicitly calls the familiar '50% discount plus 50% commission' figure a myth: the rate is agreed before launch and depends on industry, discount depth, deal structure and campaign goals. There are no upfront fees, and the commission is taken from voucher revenue on redemption. Independent and historical accounts commonly describe Groupon keeping roughly half the voucher revenue, but that is a third-party characterisation, not a published rate, so we do not state a percentage as fact. What a merchant should take from this: the discount and the commission stack, so model your own quoted rate against your margin before signing.",
+    source: "groupon.com/merchant/pricing (Groupon's own commission page)",
+    sourceUrl: "https://www.groupon.com/merchant/pricing",
+    verified: "2026-12-13",
     verdict: "win",
     hasPage: true,
   },
@@ -303,12 +315,13 @@ export const COMPETITORS: Competitor[] = [
     name: "eBay",
     category: "Goods",
     typicalFeePct: 13.6,
-    takeLabel: "~13.25% + $0.40",
-    model: "Final value fee ~13.25% (most categories) + $0.40 per order; +1.65% international.",
+    takeLabel: "~13.6% + $0.40",
+    model: "Final value fee 13.6% (most categories) + per-order fee; +1.65% international.",
     detail:
-      "Final value fee 13.25% for most categories (range ~9–15%) + $0.40 per order; +1.65% for international buyers; optional Promoted Listings add a seller-set 1–20%.",
+      "Final value fee 13.6% in most categories on the total sale including shipping and tax, up to $7,500 per item and 2.35% on the portion above; the full category band runs about 2.5–15.3%. Per-order fee is $0.30 on orders of $10 or less and $0.40 above. +1.65% on international buyers. Payment processing is folded into the final value fee. Optional Promoted Listings add a seller-set rate on top.",
     source: "ebay.com/help/selling/fees-credits-invoices/selling-fees",
-    verified: "2026-06-22",
+    sourceUrl: "https://www.ebay.com/help/selling/fees-credits-invoices/selling-fees?id=4822",
+    verified: "2026-12-13",
     verdict: "depends",
     hasPage: true,
   },
@@ -318,11 +331,12 @@ export const COMPETITORS: Competitor[] = [
     category: "Goods",
     typicalFeePct: 12,
     takeLabel: "~6–15% referral",
-    model: "Referral fee 2.35–20% by category (most goods 6–15%); no monthly or listing fee.",
+    model: "Referral fee 6–15% by category on Walmart's own stated range; no monthly, listing or setup fee.",
     detail:
-      "Referral fee ranges 2.35–20% by category; most goods fall in 6–15%. No monthly, listing, or setup fee; processing is bundled.",
-    source: "marketplacelearn.walmart.com (Referral fee schedule)",
-    verified: "2026-06-22",
+      "Walmart states its referral fee rates 'vary by category and total sales price and range from 6% to 15%'. Many categories sit at 15%, and several are tiered by price — Apparel is 5% on items of $15 or less, and some categories drop to a low rate on the portion above a threshold. No monthly, listing or setup fee; processing is bundled.",
+    source: "marketplacelearn.walmart.com (Referral fee schedule for contract categories)",
+    sourceUrl: "https://marketplacelearn.walmart.com/guides/Selling%20on%20Walmart/Referral-fee-schedule-for-contract-categories",
+    verified: "2026-12-13",
     verdict: "redistribution",
     hasPage: true,
   },
@@ -334,8 +348,9 @@ export const COMPETITORS: Competitor[] = [
     takeLabel: "20% ($15+)",
     model: "Flat $2.95 under $15; 20% commission on sales of $15 and over.",
     detail: "Flat $2.95 on sales under $15; 20% commission on sales $15 and over. No listing, monthly, or separate processing fee.",
-    source: "poshmark.com seller terms",
-    verified: "2026-06-22",
+    source: "poshmark.com fee policy",
+    sourceUrl: "https://poshmark.com/posh_post",
+    verified: "2026-12-13",
     verdict: "win",
     hasPage: true,
   },
@@ -348,8 +363,9 @@ export const COMPETITORS: Competitor[] = [
     model: "10% selling fee; no separate seller processing or cashout fee (since Jan 2025).",
     detail:
       "10% selling fee on item price + buyer-paid shipping. Seller payment-processing and cashout fees were eliminated Jan 6, 2025 (a 3.6% Buyer Protection fee is charged to the buyer, not the seller).",
-    source: "mercari.com/us/help_center/article/169",
-    verified: "2026-06-22",
+    source: "mercari.com/us/help_center/article/169 (Fees on Mercari)",
+    sourceUrl: "https://www.mercari.com/us/help_center/article/169/",
+    verified: "2026-12-13",
     verdict: "redistribution",
     hasPage: true,
   },
@@ -362,8 +378,9 @@ export const COMPETITORS: Competitor[] = [
     model: "$0.20 listing + 6.5% transaction + 3% + $0.25 processing; Offsite Ads 12–15% when attributed.",
     detail:
       "$0.20 listing + 6.5% transaction fee + (3% + $0.25) US payment processing = ~10% all-in on a $100 sale. Offsite Ads add 12–15% on ad-attributed orders (mandatory above $10k/yr in sales).",
-    source: "etsy.com/sell",
-    verified: "2026-06-22",
+    source: "help.etsy.com (Fees and Taxes for Selling on Etsy)",
+    sourceUrl: "https://help.etsy.com/hc/en-us/articles/115014483627",
+    verified: "2026-12-13",
     verdict: "redistribution",
     hasPage: true,
   },
@@ -375,8 +392,9 @@ export const COMPETITORS: Competitor[] = [
     takeLabel: "20% to the seller",
     model: "Flat 20% seller commission (plus a buyer-side service fee).",
     detail: "Flat 20% commission on the freelancer's earnings (including tips); buyers pay an additional ~5.5% service fee.",
-    source: "fiverr.com (Payment Terms of Service)",
-    verified: "2026-06-22",
+    source: "fiverr.com (Terms of Service — seller commission)",
+    sourceUrl: "https://www.fiverr.com/terms_of_service",
+    verified: "2026-12-13",
     verdict: "depends",
     hasPage: true,
   },
@@ -385,12 +403,13 @@ export const COMPETITORS: Competitor[] = [
     name: "Upwork",
     category: "Freelance",
     typicalFeePct: 12,
-    takeLabel: "~10–13% to the freelancer",
-    model: "Variable freelancer service fee (0–15% per contract; reported blended ~10–13%); plus a client-side marketplace fee.",
+    takeLabel: "0–15%, ~10% typical",
+    model: "Variable freelancer service fee, 0–15% set per contract and fixed once it begins; plus a client-side marketplace fee.",
     detail:
-      "The freelancer service fee became variable (0–15% per contract) in May 2025, with a reported blended rate around 10–13%; clients also pay a marketplace fee (~5% on Basic) plus a one-time contract-initiation fee.",
+      "The freelancer service fee became variable in May 2025, replacing the old 20/10/5% tiers: Upwork states it 'ranges from 0% to 15% per contract', is shown on the proposal or offer, and is fixed once the contract begins. Most freelancers report landing around 10%, though no individual rate is guaranteed. Clients also pay a marketplace fee, plus a one-time contract-initiation fee of up to $4.99 on new contracts under $100.",
     source: "support.upwork.com (Freelancer Service Fee)",
-    verified: "2026-06-22",
+    sourceUrl: "https://support.upwork.com/hc/en-us/articles/211062538",
+    verified: "2026-12-13",
     verdict: "redistribution",
     hasPage: true,
   },
@@ -399,12 +418,13 @@ export const COMPETITORS: Competitor[] = [
     name: "Your own store (Shopify / Square)",
     category: "Own store",
     typicalFeePct: 3,
-    takeLabel: "~2.9% + $0.30 card only",
-    model: "Card processing only (~2.9% + $0.30); plus a monthly platform subscription.",
+    takeLabel: "~2.9–3.3% + $0.30 card",
+    model: "Card processing only, plus a platform subscription on most plans.",
     detail:
-      "A self-hosted store (Shopify/Square) charges roughly card processing (~2.9% + $0.30) plus a monthly subscription. Low fees — but you bring 100% of the traffic and there is no built-in customer discount or community funding.",
+      "Shopify Basic is $39/mo ($29 paid annually) with online card rates from 2.9% + 30¢, falling to 2.7% on Grow and 2.5% on Advanced. Square's Free plan has no subscription but raised online processing to 3.3% + 30¢, with 2.9% + 30¢ on its paid tiers. So the honest range is roughly 2.9–3.3% + 30¢ plus whatever subscription your plan carries. These are the lowest fees in this table by a wide margin — the catch is not the rate, it is that you bring 100% of the traffic yourself, and there is no built-in customer discount or community funding.",
     source: "shopify.com/pricing, squareup.com/us/en/pricing",
-    verified: "2026-06-22",
+    sourceUrl: "https://www.shopify.com/pricing",
+    verified: "2026-12-13",
     verdict: "redistribution",
     hasPage: true,
     pagePath: "/sell/own-store/",

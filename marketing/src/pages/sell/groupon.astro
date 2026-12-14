@@ -1,9 +1,20 @@
 ---
 // /sell/groupon — switch page for local service businesses on Groupon.
-// Competitor terms verified 2026-06-22 (groupon.com/merchant FAQ): the merchant
-// runs a deep-discount voucher (commonly ~50% off) AND then splits the voucher
-// revenue with Groupon (commonly ~50/50, negotiable), so the merchant often nets
-// only ~25% of list value — frequently below cost. Honest, hedged framing.
+//
+// RE-VERIFIED 2026-12-13, and the framing had to change. Groupon publishes NO
+// universal commission rate, and its own merchant pages now explicitly call the
+// familiar "50% discount plus 50% commission" figure a myth: the rate is agreed
+// per contract before launch, based on industry, discount depth, deal structure
+// and campaign goals.
+//
+// This page used to assert ~50/50 and a ~75% total take as fact, including in
+// the H1. We cannot cite that to anything Groupon publishes, and asserting a
+// named competitor's pricing against their own stated position is the kind of
+// claim that is both wrong and worth being sued over. So the worked example
+// stays — it is a legitimate scenario at a stated assumption, and the structure
+// is what many local businesses report being offered — but it is labelled an
+// illustration throughout, and Groupon's own position is stated plainly beside
+// it. Do not restore a headline percentage here.
 import Base from "../../layouts/Base.astro";
 import Nav from "../../components/Nav.astro";
 import Footer from "../../components/Footer.astro";
@@ -24,7 +35,7 @@ const g = goodCircles(100, 30, 0.25); // $100 service, $30 cost to deliver, 25% 
 const FAQS: Faq[] = [
   {
     q: "How much does Groupon actually cost a business?",
-    a: "On a typical Groupon you discount your service about 50% to set the voucher price, and then split that voucher revenue with Groupon — commonly around 50/50. Stack the discount and the split together and you often keep only about 25% of your original list price, before you've paid a cent to actually deliver the service. The split is negotiable, but the structure routinely runs at or below cost.",
+    a: "Groupon does not publish a universal commission rate — its own merchant pages call the familiar 50%-off-plus-50%-commission figure a myth, and say the rate is agreed with you before launch based on your industry, discount and campaign goals. What is structural, whatever rate you are quoted, is that two costs stack: the discount that sets the voucher price, and the commission Groupon keeps on redemption. The worked example on this page assumes a 50% discount and a 50/50 split because that is the shape many local businesses report being offered, but treat it as an illustration and model your own quoted rate against your real cost of delivery before signing.",
   },
   {
     q: "Will I make more on Good Circles than on Groupon?",
@@ -71,12 +82,13 @@ const FAQS: Faq[] = [
     <PageHero
       eyebrow="Switch from Groupon"
       badge="First 200 Mississippi businesses are Founding Merchants"
-      h1="Groupon can keep ~75% of your sale. Good Circles takes 1% of profit."
+      h1="Groupon discounts your price, then takes a cut of what's left. Good Circles takes 1% of profit."
     >
       <p slot="answer">
-        A Groupon deal usually means discounting ~50% <em>and</em> handing Groupon about half of what's left — so you
-        often keep just <strong>~25% of your list price</strong>, frequently below cost, to acquire one-time
-        discount-seekers. Good Circles is the opposite: a <strong>1% fee on profit</strong>, your customer
+        A Groupon campaign stacks two costs: the discount you offer to set the voucher price, and the commission
+        Groupon keeps on each redemption. Groupon publishes no universal rate and agrees it with you before launch, so
+        what you keep depends on the deal you sign — but the two stack, and local businesses frequently report the
+        combination landing at or below their cost of delivery, in exchange for one-time discount-seekers. Good Circles is the opposite: a <strong>1% fee on profit</strong>, your customer
         <strong>saves ~10%</strong>, a <strong>local nonprofit</strong> gets funded, and you keep about
         <strong>89% of your profit</strong>. No ad spend, no merchant card cost. Free to join.
       </p>
@@ -91,8 +103,9 @@ const FAQS: Faq[] = [
       <div class="max-w-3xl mx-auto">
         <h2 class="text-3xl font-black text-slate-900 mb-6" style="letter-spacing:-0.02em">A $100 service, side by side</h2>
         <p class="text-slate-600 leading-relaxed mb-8" style="font-family:'Fira Sans',sans-serif">
-          A $100 service that costs you $30 to deliver. Groupon shown at the common 50%-off voucher with a ~50/50
-          split — the structure most local businesses are offered.
+          Illustration only: a $100 service that costs you $30 to deliver, with Groupon shown at an assumed 50%-off
+          voucher and a 50/50 split. Groupon publishes no universal rate and negotiates it per contract, so this is a
+          scenario, not Groupon's published pricing. Your quoted rate may differ in either direction.
         </p>
         <div class="overflow-x-auto mb-4">
           <table class="w-full text-sm" style="border-collapse:collapse">
@@ -100,7 +113,7 @@ const FAQS: Faq[] = [
               <tr style="background:#faf7fd">
                 <th class="text-left p-3 font-black text-slate-500 text-xs uppercase tracking-wider">Per $100 service</th>
                 <th class="text-left p-3 font-black text-xs uppercase tracking-wider" style="color:#7851A9">Good Circles</th>
-                <th class="text-left p-3 font-black text-slate-500 text-xs uppercase tracking-wider">Groupon (50% off + 50/50)</th>
+                <th class="text-left p-3 font-black text-slate-500 text-xs uppercase tracking-wider">Groupon (illustration: 50% off + 50/50)</th>
               </tr>
             </thead>
             <tbody style="font-family:'Fira Sans',sans-serif">
@@ -153,9 +166,12 @@ const FAQS: Faq[] = [
           </table>
         </div>
         <p class="text-[11px] text-slate-400" style="font-family:'Fira Sans',sans-serif">
-          Groupon's revenue split is negotiated and varies (the merchant-kept share is commonly reported around
-          50–70% of the voucher); the ~50% discount plus the split is the structure most local businesses are offered
-          (verified 2026-06-22, groupon.com/merchant). Good Circles takes a 1% fee on profit, with no ad spend and no
+          <strong>Groupon publishes no universal commission rate.</strong> Its own merchant pages state the rate is
+          agreed before launch and depends on industry, discount, deal structure and campaign goals, and explicitly
+          call the "50% discount plus 50% commission" figure a myth. The merchant-kept share is commonly reported
+          around 50–70% of the voucher, but that is a third-party characterisation, not a published rate, and the
+          figures above are an illustration at a stated assumption rather than Groupon's pricing
+          (<a href="https://www.groupon.com/merchant/pricing" target="_blank" rel="noopener noreferrer" class="underline">Groupon's own commission page</a>, checked 13 December 2026). Good Circles takes a 1% fee on profit, with no ad spend and no
           merchant card cost (the customer pays credit card processing if they use a card). Illustration, not tax advice.
         </p>
       </div>
