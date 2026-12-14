@@ -22,6 +22,18 @@ export const CartDrawer: React.FC<Props> = ({
 }) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [handshakeToken, setHandshakeToken] = useState<string | null>(null);
+  /**
+   * The cash handshake used to fail into a fake token. A missing token became
+   * the literal string 'ERROR' (data.token ?? 'ERROR') and a network failure
+   * became 'ERR' — and both were then rendered by the success panel: a
+   * scannable QR encoding the word ERROR, under a large code reading ERROR,
+   * styled exactly like a working handshake. Worse, the ?? 'ERROR' path still
+   * called onCheckout, so a real cash order was created carrying that token.
+   *
+   * A handshake we could not mint is a failure, not a handshake. No order is
+   * placed and the buyer is told plainly.
+   */
+  const [handshakeError, setHandshakeError] = useState<string | null>(null);
   const [isDiscountWaived, setIsDiscountWaived] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
   const [appliedCredits, setAppliedCredits] = useState(0);
@@ -57,15 +69,22 @@ export const CartDrawer: React.FC<Props> = ({
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
       })
-        .then(r => r.json())
+        .then(async r => {
+          if (!r.ok) throw new Error(`The handshake service answered ${r.status}.`);
+          return r.json();
+        })
         .then(data => {
-          const tok = data.token ?? 'ERROR';
+          const tok = typeof data?.token === 'string' ? data.token.trim() : '';
+          if (!tok) throw new Error('The handshake service returned no code.');
+          setHandshakeError(null);
           setHandshakeToken(tok);
           onCheckout({ ...orderData, paymentMethod: 'CASH', handshakeStatus: 'PENDING', impactToken: tok });
         })
-        .catch(() => {
-          // Fallback: show error state but don't use Math.random
-          setHandshakeToken('ERR');
+        .catch((err: any) => {
+          // No token means no handshake. Do NOT place the order and do NOT put a
+          // placeholder on screen that a merchant could try to scan.
+          setHandshakeToken(null);
+          setHandshakeError(err?.message ?? 'The cash handshake code could not be created.');
         })
         .finally(() => setIsProcessing(false));
     } else {
@@ -97,7 +116,22 @@ export const CartDrawer: React.FC<Props> = ({
           </div>
           
           <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-10 sm:py-8 space-y-8">
-            {handshakeToken ? (
+            {handshakeError ? (
+              <div className="h-full flex flex-col items-center justify-center text-center space-y-6 px-4">
+                <h3 className="text-3xl font-black italic tracking-tighter uppercase text-rose-600">Handshake Failed</h3>
+                <p className="text-sm text-slate-600 max-w-sm">{handshakeError}</p>
+                <p className="text-sm text-slate-600 max-w-sm">
+                  <strong>Your order was not placed and you have not been charged.</strong> Nothing was sent to the
+                  merchant, so please try again rather than showing them anything from this screen.
+                </p>
+                <button
+                  onClick={() => setHandshakeError(null)}
+                  className="bg-black text-white px-10 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all"
+                >
+                  Back to cart
+                </button>
+              </div>
+            ) : handshakeToken ? (
               <div className="h-full flex flex-col items-center justify-center text-center space-y-10 animate-in zoom-in">
                  <h3 className="text-4xl font-black italic tracking-tighter uppercase">Cash Handshake</h3>
                  {/* A real, scannable QR of the handshake token. This previously rendered
@@ -289,7 +323,7 @@ export const CartDrawer: React.FC<Props> = ({
             )}
           </div>
   
-          {!handshakeToken && cart.length > 0 && (
+          {!handshakeToken && !handshakeError && cart.length > 0 && (
             <div className="p-5 sm:p-10 bg-slate-50 border-t border-slate-100 space-y-4 sm:space-y-6 sticky bottom-0">
               <div className="space-y-2">
                  <div className="flex justify-between text-xs font-bold text-slate-400 uppercase">

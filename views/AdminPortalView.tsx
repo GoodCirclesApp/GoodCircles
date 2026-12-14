@@ -156,6 +156,54 @@ const UserManagement = () => {
 };
 
 
+/**
+ * The "System Online" badge was hardcoded JSX: a green pulsing dot that claimed
+ * the system was healthy no matter what, including while the panel beside it
+ * was failing to load. A reassurance that cannot fail is not a status, it is
+ * decoration, and it is worse than no badge at all because an admin reads it as
+ * a check that passed.
+ *
+ * /api/health/ready already exists and is honest: it runs SELECT 1 and returns
+ * 503 when the database is unreachable. The badge now reports that.
+ */
+const SystemStatusBadge = () => {
+  const [state, setState] = useState<'checking' | 'online' | 'degraded'>('checking');
+
+  useEffect(() => {
+    let alive = true;
+    const probe = async () => {
+      try {
+        const r = await fetch('/api/health/ready', { cache: 'no-store' });
+        if (!alive) return;
+        setState(r.ok ? 'online' : 'degraded');
+      } catch {
+        if (alive) setState('degraded');
+      }
+    };
+    probe();
+    const t = setInterval(probe, 60_000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+
+  const look = state === 'online'
+    ? { wrap: 'bg-emerald-50', dot: 'bg-emerald-500 animate-pulse', text: 'text-emerald-700', label: 'System Online' }
+    : state === 'degraded'
+    ? { wrap: 'bg-rose-50 border border-rose-200', dot: 'bg-rose-500', text: 'text-rose-700', label: 'System Unreachable' }
+    : { wrap: 'bg-slate-100', dot: 'bg-slate-400', text: 'text-slate-500', label: 'Checking…' };
+
+  return (
+    <div
+      className={`flex items-center gap-2 px-3 py-1.5 rounded-full ${look.wrap}`}
+      title={state === 'degraded'
+        ? 'The API or its database did not answer the readiness check. Figures on this page may be stale or missing.'
+        : state === 'online' ? 'API and database answered the readiness check.' : 'Checking the API…'}
+    >
+      <div className={`w-2 h-2 rounded-full ${look.dot}`} />
+      <span className={`text-[10px] font-bold uppercase ${look.text}`}>{look.label}</span>
+    </div>
+  );
+};
+
 const TransactionMonitoring = ({ isViewer }: { isViewer?: boolean }) => {
   const [transactions, setTransactions] = useState<any[]>([]);
   const [refunding, setRefunding] = useState<string | null>(null);
@@ -2268,7 +2316,7 @@ export const AdminPortalView: React.FC = () => {
                   <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wider">View Only</span>
                 </div>
               )}
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 rounded-full"><div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" /><span className="text-[10px] font-bold text-emerald-700 uppercase">System Online</span></div>
+              <SystemStatusBadge />
             </div>
           </div>
         </header>

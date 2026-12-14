@@ -61,6 +61,19 @@ export const MerchantBookings: React.FC = () => {
   const [panel, setPanel]                 = useState<'none' | 'availability' | 'integrations'>('none');
   const [tempAvail, setTempAvail]         = useState<any[]>(DEFAULT_AVAILABILITY);
   const [savingAvail, setSavingAvail]     = useState(false);
+  /**
+   * The load used to swallow its error and "silently fall back to defaults".
+   * That was destructive, not just misleading: availability and tempAvail start
+   * as DEFAULT_AVAILABILITY, so a failed read left the merchant looking at the
+   * defaults as though they were their own saved hours — and one click of Save
+   * Business Hours would then write those defaults over their real ones, after
+   * which customers book slots the merchant is closed for. The same failure
+   * also left bookings empty, so it read as "nobody booked you".
+   *
+   * We now record the failure, say so, and refuse to save hours we never
+   * managed to read.
+   */
+  const [loadFailed, setLoadFailed]       = useState(false);
   const [blockStart, setBlockStart]       = useState('');
   const [blockEnd, setBlockEnd]           = useState('');
   const [blockReason, setBlockReason]     = useState('');
@@ -76,6 +89,7 @@ export const MerchantBookings: React.FC = () => {
         merchantService.getAvailability()
       ]);
       setBookings(b);
+      setLoadFailed(false);
       if (a && a.length > 0) {
         const merged = DEFAULT_AVAILABILITY.map(def => {
           const found = a.find((w: any) => w.dayOfWeek === def.dayOfWeek);
@@ -85,7 +99,7 @@ export const MerchantBookings: React.FC = () => {
         setTempAvail(merged);
       }
     } catch {
-      // silently fall back to defaults
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -94,6 +108,10 @@ export const MerchantBookings: React.FC = () => {
   useEffect(() => { load(); }, [load]);
 
   const handleSaveAvailability = async () => {
+    if (loadFailed) {
+      showToast('Your saved hours could not be loaded, so these are the defaults — saving now would overwrite your real hours. Reload first.', 'error');
+      return;
+    }
     setSavingAvail(true);
     try {
       await merchantService.setAvailability(
@@ -156,6 +174,20 @@ export const MerchantBookings: React.FC = () => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
+
+      {loadFailed && (
+        <div className="p-6 rounded-[2rem] border border-rose-200 bg-rose-50">
+          <p className="text-rose-700 font-black uppercase tracking-widest text-[11px]">Your bookings and hours could not be loaded</p>
+          <p className="text-slate-600 text-sm mt-2">
+            This is a problem reading your data, <strong>not</strong> a sign that you have no bookings. The hours
+            shown below are the platform defaults, not your saved hours, so saving them is disabled until a
+            successful reload — otherwise they would overwrite your real hours.
+          </p>
+          <button onClick={() => load()} className="mt-4 text-[10px] font-black uppercase tracking-widest text-[#7851A9] hover:underline">
+            Try again
+          </button>
+        </div>
+      )}
 
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -238,7 +270,8 @@ export const MerchantBookings: React.FC = () => {
           </div>
 
           <div className="flex gap-4 pt-2">
-            <button onClick={handleSaveAvailability} disabled={savingAvail}
+            <button onClick={handleSaveAvailability} disabled={savingAvail || loadFailed}
+              title={loadFailed ? 'Disabled: your saved hours could not be loaded, so saving would overwrite them with defaults.' : undefined}
               className="bg-[#7851A9] text-white px-10 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all disabled:opacity-50 shadow-lg">
               {savingAvail ? 'Saving...' : 'Save Business Hours'}
             </button>
@@ -381,7 +414,11 @@ export const MerchantBookings: React.FC = () => {
       <div className="bg-white p-6 sm:p-8 rounded-[2rem] sm:rounded-[3rem] border border-slate-100 shadow-sm">
         <h3 className="text-xl font-black italic uppercase tracking-tighter mb-6">Upcoming Bookings</h3>
         {upcoming.length === 0 ? (
-          <p className="text-slate-400 text-sm italic py-12 text-center">No pending or confirmed bookings.</p>
+          <p className="text-slate-400 text-sm italic py-12 text-center">
+            {loadFailed
+              ? 'Your bookings could not be loaded — this is not a confirmation that you have none.'
+              : 'No pending or confirmed bookings.'}
+          </p>
         ) : (
           <div className="space-y-4">
             {upcoming.map(b => (
