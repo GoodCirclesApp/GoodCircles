@@ -150,6 +150,14 @@ export const merchantService = {
     return apiClient.post<any>(`/merchant/benefits/enroll`, { programId });
   },
 
+  getBenefitInterest: async (): Promise<any> => {
+    return apiClient.get<any>('/merchant/benefits/interest');
+  },
+
+  saveBenefitInterest: async (policyCount: number, categories: string[]): Promise<any> => {
+    return apiClient.put<any>('/merchant/benefits/interest', { policyCount, categories });
+  },
+
   getStripeStatus: async (): Promise<StripeReadiness> => {
     return apiClient.get<StripeReadiness>('/merchant/stripe-status');
   },

@@ -119,6 +119,7 @@ model Merchant {
   id                        String                 @id @default(uuid())
   userId                    String                 @unique
   user                      User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  benefitInterest           BenefitInterest?
   businessName              String
   businessType              String
   taxId                     String?
@@ -912,6 +913,26 @@ model MunicipalIncentive {
   eligibilityCriteria String
   // JSON string: { minTransactions: number, minGtv: number, etc }
   isActive            Boolean          @default(true)
+}
+
+/// Indicative benefit demand, collected from merchants to arm carrier
+/// negotiations with a real total rather than an estimate.
+///
+/// Explicitly NOT an enrolment and NOT a commitment to buy: no carrier exists,
+/// and a merchant answering this is telling us what they would need, not
+/// agreeing to anything. The UI says so, and nothing reads this table to grant
+/// coverage or create a BenefitEnrollment.
+model BenefitInterest {
+  id          String   @id @default(uuid())
+  merchantId  String   @unique
+  merchant    Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  /// Policies the business would need, counting the owner — e.g. 8 staff = 8.
+  policyCount Int
+  /// Which lines they would want: health, dental, vision, liability,
+  /// workers_comp, retirement.
+  categories  String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model BenefitProgram {

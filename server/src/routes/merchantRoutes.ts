@@ -30,6 +30,8 @@ router.post('/coop/deals/:id/commit', merchantController.commitToCoopDeal);
 router.get('/supply-chain/matches', merchantController.getSupplyChainMatches);
 router.get('/benefits/programs', merchantController.getBenefitsPrograms);
 router.post('/benefits/enroll', merchantController.enrollInBenefit);
+router.get('/benefits/interest', merchantController.getBenefitInterest);
+router.put('/benefits/interest', merchantController.saveBenefitInterest);
 router.post('/stripe-setup', merchantController.setupStripe);
 router.get('/stripe-status', merchantController.getStripeStatus);
 

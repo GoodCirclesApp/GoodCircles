@@ -240,6 +240,43 @@ export const getCooperatives = async (req: AuthRequest, res: Response) => {
  * far more than "set the wallet balances to zero" and not something to reach for
  * casually against production.
  */
+/**
+ * Totals for carrier negotiations: how many policies the merchant base would
+ * actually be asking a carrier to quote, and which lines they want. This is the
+ * only consumer of BenefitInterest. Indicative demand, not committed business —
+ * say so to any carrier, because a merchant ticking "health" has not agreed to
+ * buy anything.
+ */
+export const getBenefitInterestTotals = async (req: AuthRequest, res: Response) => {
+  if (!req.user || req.user.role !== 'PLATFORM') {
+    return res.status(403).json({ error: 'Unauthorized' });
+  }
+  try {
+    const rows = await prisma.benefitInterest.findMany({
+      select: { policyCount: true, categories: true, updatedAt: true },
+    });
+
+    const byCategory: Record<string, { businesses: number; policies: number }> = {};
+    for (const r of rows) {
+      for (const c of r.categories) {
+        byCategory[c] ??= { businesses: 0, policies: 0 };
+        byCategory[c].businesses += 1;
+        byCategory[c].policies += r.policyCount;
+      }
+    }
+
+    res.json({
+      respondingBusinesses: rows.length,
+      totalPolicies: rows.reduce((a, r) => a + r.policyCount, 0),
+      byCategory,
+      lastResponseAt: rows.reduce<Date | null>((a, r) => (!a || r.updatedAt > a ? r.updatedAt : a), null),
+      note: 'Indicative demand gathered from merchants. Not committed business and not enrolments.',
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
 export const auditWallets = async (req: AuthRequest, res: Response) => {
   if (!req.user || req.user.role !== 'PLATFORM') {
     return res.status(403).json({ error: 'Unauthorized' });

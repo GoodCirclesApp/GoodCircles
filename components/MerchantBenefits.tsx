@@ -27,13 +27,64 @@ import { showToast } from '../hooks/toast';
  * What remains: the real BenefitProgram table is read, and when it is empty —
  * which it is, because no benefits have been arranged — the screen says so.
  */
+const CATEGORIES: { key: string; label: string }[] = [
+  { key: 'health', label: 'Health' },
+  { key: 'dental', label: 'Dental' },
+  { key: 'vision', label: 'Vision' },
+  { key: 'liability', label: 'Liability' },
+  { key: 'workers_comp', label: "Workers' comp" },
+  { key: 'retirement', label: 'Retirement' },
+];
+
 export const MerchantBenefits: React.FC = () => {
   const [programs, setPrograms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [enrolling, setEnrolling] = useState<string | null>(null);
 
-  useEffect(() => { fetchPrograms(); }, []);
+  // Indicative demand. Deliberately two questions: a carrier's first question is
+  // how many policies, and the second is which lines. Anything longer and people
+  // do not finish it, which defeats the point of collecting it at all.
+  const [policyCount, setPolicyCount] = useState<string>('');
+  const [categories, setCategories] = useState<string[]>([]);
+  const [savingInterest, setSavingInterest] = useState(false);
+  const [interestSavedAt, setInterestSavedAt] = useState<string | null>(null);
+
+  useEffect(() => { fetchPrograms(); fetchInterest(); }, []);
+
+  const fetchInterest = async () => {
+    try {
+      const mine = await merchantService.getBenefitInterest();
+      if (mine) {
+        setPolicyCount(String(mine.policyCount));
+        setCategories(Array.isArray(mine.categories) ? mine.categories : []);
+        setInterestSavedAt(mine.updatedAt ?? null);
+      }
+    } catch {
+      // Not fatal: the poll simply starts blank. Never block the page on it.
+    }
+  };
+
+  const toggleCategory = (key: string) =>
+    setCategories(c => (c.includes(key) ? c.filter(x => x !== key) : [...c, key]));
+
+  const saveInterest = async () => {
+    const n = Number(policyCount);
+    if (!Number.isInteger(n) || n < 0) {
+      showToast('Enter the number of policies as a whole number.', 'error');
+      return;
+    }
+    setSavingInterest(true);
+    try {
+      const saved = await merchantService.saveBenefitInterest(n, categories);
+      setInterestSavedAt(saved?.updatedAt ?? new Date().toISOString());
+      showToast('Thank you — your numbers are counted.', 'success');
+    } catch (err: any) {
+      showToast(err?.message ?? 'That could not be saved. Please try again.', 'error');
+    } finally {
+      setSavingInterest(false);
+    }
+  };
 
   const fetchPrograms = async () => {
     setLoading(true);
@@ -125,6 +176,11 @@ export const MerchantBenefits: React.FC = () => {
             Every merchant you bring in moves this closer for all of you — which is the most direct
             thing a referral actually buys you.
           </p>
+          <p className="text-slate-600 text-sm max-w-2xl mt-4">
+            And when terms are negotiated, they will be judged on whether they genuinely beat what you
+            could get on your own — not on what they earn the platform.
+          </p>
+
           <div className="mt-8 p-5 rounded-2xl bg-slate-50 border border-slate-100 max-w-2xl">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Where this stands today</p>
             <p className="text-slate-600 text-sm">
@@ -133,6 +189,70 @@ export const MerchantBenefits: React.FC = () => {
               plan you hold. When programmes do exist they will appear here with the real provider, the
               real monthly rate and the minimum number of participants required.
             </p>
+          </div>
+
+          {/* The poll. A carrier's first question is how many policies, so until
+              merchants answer it any approach to an insurer is guesswork. */}
+          <div className="mt-8 p-6 rounded-[2rem] border-2 border-[#7851A9]/20 bg-[#7851A9]/5 max-w-2xl">
+            <h5 className="text-sm font-black uppercase tracking-widest text-[#7851A9] mb-2">
+              Tell us what you would need
+            </h5>
+            <p className="text-slate-600 text-sm mb-6">
+              Carriers quote on pool size, so the first thing any of them will ask is how many policies
+              we are talking about. Answering takes a few seconds and makes that conversation possible.
+              <strong> This is not an enrolment and commits you to nothing</strong> — it is a count, and
+              you can change it any time.
+            </p>
+
+            <label htmlFor="gc-policy-count" className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">
+              How many policies would you need? (count yourself and each member of staff)
+            </label>
+            <input
+              id="gc-policy-count"
+              type="number"
+              min={0}
+              inputMode="numeric"
+              value={policyCount}
+              onChange={e => setPolicyCount(e.target.value)}
+              placeholder="e.g. 8"
+              className="w-40 px-5 py-3 rounded-2xl border border-slate-200 bg-white font-bold text-base focus:ring-4 focus:ring-[#7851A9]/10 outline-none"
+            />
+
+            <p className="mt-6 text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">
+              Which would you want? (optional)
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.map(c => (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={() => toggleCategory(c.key)}
+                  aria-pressed={categories.includes(c.key)}
+                  className={`px-4 py-2 rounded-full text-[11px] font-black uppercase tracking-widest transition-all ${
+                    categories.includes(c.key)
+                      ? 'bg-[#7851A9] text-white'
+                      : 'bg-white text-slate-500 border border-slate-200 hover:border-[#7851A9]'
+                  }`}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-6 flex items-center gap-4">
+              <button
+                onClick={saveInterest}
+                disabled={savingInterest || policyCount === ''}
+                className="bg-black text-white px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all disabled:opacity-40"
+              >
+                {savingInterest ? 'Saving…' : interestSavedAt ? 'Update my numbers' : 'Add my numbers'}
+              </button>
+              {interestSavedAt && (
+                <span className="text-xs text-slate-400">
+                  Counted {new Date(interestSavedAt).toLocaleDateString()}
+                </span>
+              )}
+            </div>
           </div>
         </div>
       ) : (

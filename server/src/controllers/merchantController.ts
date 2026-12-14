@@ -738,6 +738,56 @@ export const getBenefitsPrograms = async (req: AuthRequest, res: Response) => {
   }
 };
 
+const BENEFIT_CATEGORIES = ['health', 'dental', 'vision', 'liability', 'workers_comp', 'retirement'] as const;
+
+/**
+ * Indicative benefit demand.
+ *
+ * A carrier quoting a group rate asks one thing first: how many policies. Until
+ * merchants say, any approach to an insurer is guesswork. This collects that,
+ * and NOTHING ELSE — it is not an enrolment, creates no BenefitEnrollment, and
+ * confers no coverage. The merchant-facing copy says so in those words, because
+ * a form that asks how many staff you would cover is exactly the kind of thing
+ * someone could mistake for signing up.
+ */
+export const getBenefitInterest = async (req: AuthRequest, res: Response) => {
+  try {
+    const merchant = await prisma.merchant.findUnique({ where: { userId: req.user!.id } });
+    if (!merchant) return res.status(404).json({ error: 'Merchant not found' });
+
+    const mine = await prisma.benefitInterest.findUnique({ where: { merchantId: merchant.id } });
+    res.json(mine ? {
+      policyCount: mine.policyCount,
+      categories: mine.categories,
+      updatedAt: mine.updatedAt,
+    } : null);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+export const saveBenefitInterest = async (req: AuthRequest, res: Response) => {
+  try {
+    const { policyCount, categories } = z.object({
+      policyCount: z.number().int().min(0).max(10000),
+      categories: z.array(z.enum(BENEFIT_CATEGORIES)).max(BENEFIT_CATEGORIES.length),
+    }).parse(req.body);
+
+    const merchant = await prisma.merchant.findUnique({ where: { userId: req.user!.id } });
+    if (!merchant) return res.status(404).json({ error: 'Merchant not found' });
+
+    const saved = await prisma.benefitInterest.upsert({
+      where: { merchantId: merchant.id },
+      create: { merchantId: merchant.id, policyCount, categories },
+      update: { policyCount, categories },
+    });
+    res.json({ policyCount: saved.policyCount, categories: saved.categories, updatedAt: saved.updatedAt });
+  } catch (err: any) {
+    if (err?.name === 'ZodError') return res.status(400).json({ error: 'Invalid response', detail: err.issues });
+    res.status(500).json({ error: err.message });
+  }
+};
+
 export const enrollInBenefit = async (req: AuthRequest, res: Response) => {
   /**
    * This replied { status: 'ENROLLED' } and wrote nothing. A merchant clicking
