@@ -283,14 +283,36 @@ export function verifyUnsubToken(token: string): string | null {
   } catch { return null; }
 }
 export async function applyUnsubscribe(email: string, category: string | null = null): Promise<boolean> {
+  /**
+   * This upserted on the compound unique `emailAddress_category` with a null
+   * `category`, which Prisma rejects outright: "Argument `category` must not be
+   * null." For a global unsubscribe — category null, which is every unsubscribe
+   * link in every campaign — the call therefore threw on EVERY invocation, the
+   * bare `catch { return false }` swallowed it, and the caller discarded the
+   * false and rendered "You're unsubscribed."
+   *
+   * So global unsubscribe never worked. Not an edge case: the primary path.
+   * This is the same null-compound-unique fault that made isSuppressed throw on
+   * every call, so BOTH halves of the opt-out were broken at once — nothing was
+   * recorded, and nothing would have been honoured if it had been.
+   *
+   * findFirst tolerates a null member; create then writes the row. The address
+   * is normalised with the same helper isSuppressed reads through, because a
+   * row written in another case would never match on the way back out.
+   */
+  const emailAddress = normaliseAddress(email);
   try {
-    await prisma.emailUnsubscribe.upsert({
-      where: { emailAddress_category: { emailAddress: email, category: category as any } },
-      create: { emailAddress: email, category, reason: 'user' },
-      update: {},
-    });
+    const existing = await prisma.emailUnsubscribe.findFirst({ where: { emailAddress, category } });
+    if (existing) return true; // already opted out; honouring it twice is still honouring it
+    await prisma.emailUnsubscribe.create({ data: { emailAddress, category, reason: 'user' } });
     return true;
-  } catch { return false; }
+  } catch (err: any) {
+    // A concurrent click raced us to the same row. The opt-out stands, so this
+    // is a success, not a failure to report to the person or their provider.
+    if (err?.code === 'P2002') return true;
+    console.error(`[unsubscribe] write failed for ${emailAddress}:`, err?.message ?? err);
+    return false;
+  }
 }
 
 // ── Recipient resolution ─────────────────────────────────────────────────────
