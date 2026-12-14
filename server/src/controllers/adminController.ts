@@ -26,11 +26,20 @@ export const getStats = async (req: AuthRequest, res: Response) => {
   try {
     const totalTransactions = await prisma.transaction.aggregate({
       where: { status: 'COMPLETED' },
-      _sum: { grossAmount: true },
+      _sum: { grossAmount: true, platformFee: true },
       _count: { id: true }
     });
 
-    const totalRevenue = Number(totalTransactions._sum.grossAmount || 0) * 0.01; // 1% platform fee
+    // Sum the platform fee actually recorded on each transaction.
+    //
+    // This was `grossAmount * 0.01`, which is wrong twice over. The platform
+    // takes 1% of NET PROFIT, not 1% of gross: on a $100 sale with $40 COGS the
+    // real fee is about $0.50, and that line reported $1.00. It also hardcoded
+    // the rate, so it would have kept reporting 1% after any change to
+    // splitRates. The exact figure is already stored per row, and
+    // getFinancialOverview sums it correctly — so the two admin screens
+    // disagreed with each other about platform revenue.
+    const totalRevenue = Number(totalTransactions._sum.platformFee || 0);
     const totalNonprofitFunding = await prisma.transaction.aggregate({
       where: { status: 'COMPLETED' },
       _sum: { nonprofitShare: true }

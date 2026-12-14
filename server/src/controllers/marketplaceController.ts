@@ -87,12 +87,17 @@ export const searchMarketplace = async (req: Request, res: Response) => {
     // Flatten merchant data and add image URLs to match frontend Product interface
     const enrichedListings = listings.map((listing, index) => {
       const price = Number(listing.price);
-      const discountAmount = price * 0.10;
+      // From splitRates, like the detail endpoint below. These were hardcoded
+      // 0.10s while getListingDetail used the constants, so the search grid and
+      // the product page computed the member price and the nonprofit share from
+      // two different sources — the exact drift splitRates exists to prevent,
+      // and a shopper would have seen the mismatch before anyone else did.
+      const discountAmount = price * GC_DISCOUNT_RATE;
       const memberPrice = price - discountAmount;
       const cogs = Number(listing.cogs);
       // Net profit is on the discounted (member) price, not gross — matches calculateDistribution.
       const netProfit = memberPrice - cogs;
-      const nonprofitShare = netProfit * 0.10;
+      const nonprofitShare = netProfit * NONPROFIT_RATE;
 
       return {
         id: listing.id,

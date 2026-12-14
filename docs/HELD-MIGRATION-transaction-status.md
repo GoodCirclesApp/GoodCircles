@@ -1,6 +1,16 @@
 # HELD MIGRATION — Transaction lifecycle state (`status`, `neighborPays`)
 
-> **⛔ DO NOT APPLY WITHOUT OWNER APPROVAL.**
+> **STATUS: APPLIED** as `prisma/migrations/20261208180000_add_transaction_lifecycle/`.
+>
+> This header said DO NOT APPLY long after it had been applied, which is worse
+> than no header: it describes a known revenue-counting defect as unfixed, so
+> anyone reading it would think abandoned checkouts still count as sales. They
+> do not — `status` and `neighborPays` exist, checkout writes PENDING, the
+> webhook promotes to COMPLETED, and every financial aggregate filters on
+> COMPLETED (verified 2026-12-13 across adminController, adminImpactController
+> and impactController). Kept for the rationale below.
+>
+> ~~**DO NOT APPLY WITHOUT OWNER APPROVAL.**~~
 > Pushing a Prisma migration to `main` triggers Railway's `prisma migrate deploy` on boot. This migration is intentionally **not** added to `prisma/schema.prisma` or `prisma/migrations/` yet, so nothing deploys until you approve it. Same operating rule as the tax scaffolding migration — shown first.
 
 **Prepared 2026-12-08.** Fixes two defects found by reading the payment path end to end.
