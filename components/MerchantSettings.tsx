@@ -269,16 +269,20 @@ export const MerchantSettings: React.FC = () => {
                   >
                     {changingPwd ? 'Updating…' : 'Update Password'}
                   </button>
-                  {/* Said here rather than discovered later: changing the password
-                      stops a new sign-in with the old one, but does not evict a
-                      session that is already open. */}
                   <p className="text-[10px] font-bold text-slate-400 leading-relaxed">
-                    A session already signed in on another device can stay active for up to seven days. Contact support if you believe someone else has access.
+                    Changing your password signs out every other device.
                   </p>
                 </div>
               )}
-              <button className="w-full py-3 text-left px-4 hover:bg-slate-50 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Two-Factor Auth</button>
-              <button className="w-full py-3 text-left px-4 hover:bg-red-50 rounded-xl text-[10px] font-black uppercase tracking-widest text-red-500 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Deactivate Merchant Node</button>
+              {/* Two-Factor Auth and Deactivate are not rendered.
+                  Two-factor needs product decisions before code — authenticator
+                  app or SMS, optional or mandatory, and what happens when
+                  someone loses their device, which is the part that gets skipped
+                  and then cannot be supported. Deactivate needs reconciling with
+                  the existing right-to-erasure endpoint, which anonymises in
+                  place and retains financial records as the law requires.
+                  A greyed-out control still advertises a capability; better to
+                  show nothing than to promise both and deliver neither. */}
             </div>
           </div>
         </div>

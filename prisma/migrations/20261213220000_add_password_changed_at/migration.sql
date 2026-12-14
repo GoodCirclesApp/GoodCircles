@@ -1,0 +1,11 @@
+-- Session invalidation on password change.
+--
+-- Refresh tokens are stateless JWTs with a 7-day life and there is no store or
+-- token version to check, so changing a password did not evict a session that
+-- was already open. For the person most likely to use the feature — someone who
+-- believes another person has access — that is the whole point of it.
+--
+-- Nullable with no default on purpose: a null means "never changed", and every
+-- existing token stays valid. Only a password changed from now on invalidates
+-- the sessions that predate it.
+ALTER TABLE "User" ADD COLUMN "passwordChangedAt" TIMESTAMP(3);

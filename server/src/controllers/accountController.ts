@@ -166,13 +166,12 @@ export const deleteMyAccount = async (req: AuthRequest, res: Response) => {
  * button in merchant settings was disabled. An account the owner cannot secure
  * is a hard thing to explain after an incident.
  *
- * KNOWN LIMITATION, deliberately not hidden: refresh tokens are stateless JWTs
- * with a 7-day life and there is no store or token version to check, so a
- * session opened before the change keeps working until its refresh token
- * expires. Changing the password stops anyone from signing in again with the old
- * one, but does not evict a session already open. Closing that needs one
- * nullable column (User.passwordChangedAt) compared against the token's iat in
- * refresh; it is written up for approval rather than applied unreviewed.
+ * Changing the password also evicts every other session: it stamps
+ * User.passwordChangedAt, and authController.refresh rejects any refresh token
+ * minted before that moment. Refresh tokens are stateless JWTs with a 7-day
+ * life and nothing else revokes them, so without that stamp a session opened
+ * beforehand would keep working for a week — which defeats the feature for the
+ * person most likely to use it.
  */
 export const changeMyPassword = async (req: AuthRequest, res: Response) => {
   if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
@@ -209,7 +208,13 @@ export const changeMyPassword = async (req: AuthRequest, res: Response) => {
 
     await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: await bcrypt.hash(newPassword, 12) },
+      data: {
+        passwordHash: await bcrypt.hash(newPassword, 12),
+        // Stamps the change so authController.refresh can reject every token
+        // minted before it. Without this a session already open elsewhere
+        // survives for the refresh token's full 7 days.
+        passwordChangedAt: new Date(),
+      },
     });
 
     logger.warn('[Account] password changed', { userId: user.id });
@@ -217,8 +222,8 @@ export const changeMyPassword = async (req: AuthRequest, res: Response) => {
     res.json({
       success: true,
       note:
-        'Your password is changed. Sessions already signed in elsewhere may stay active for up to ' +
-        'seven days — contact support if you believe someone else has access.',
+        'Your password is changed, and any other device signed in to this account has been ' +
+        'signed out.',
     });
   } catch (err: any) {
     if (err instanceof z.ZodError) {

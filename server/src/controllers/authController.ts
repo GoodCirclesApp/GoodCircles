@@ -262,6 +262,27 @@ export const refresh = async (req: Request, res: Response) => {
       return res.status(401).json({ error: 'User not found' });
     }
 
+    // Reject a token minted before the password last changed.
+    //
+    // Refresh tokens are stateless and nothing revokes them, so without this a
+    // session opened before a password change keeps working for the token's
+    // full 7 days. That defeats the feature for the person most likely to use
+    // it — someone who believes another person has access.
+    //
+    // `iat` is in seconds; a token issued in the same second as the change is
+    // treated as valid, which is the user's own new session.
+    if (user.passwordChangedAt && typeof decoded.iat === 'number') {
+      const issuedAtMs = decoded.iat * 1000;
+      if (issuedAtMs < user.passwordChangedAt.getTime() - 1000) {
+        logger.info('[Auth] refresh refused — token predates the password change', {
+          userId: user.id,
+        });
+        return res.status(401).json({
+          error: 'Your password was changed. Please sign in again.',
+        });
+      }
+    }
+
     const tokens = generateTokens(user);
     res.json(tokens);
   } catch (err) {

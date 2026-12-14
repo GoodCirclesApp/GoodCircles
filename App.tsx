@@ -20,48 +20,94 @@ import { registerToastHandler } from './hooks/toast';
 import { LegalPages, LegalDoc } from './components/LegalPages';
 
 // --- Lazy-loaded views (code-split per route for faster mobile loads) ---
-const TimelineView = React.lazy(() => import('./views/TimelineView').then(m => ({ default: m.TimelineView })));
-const CommunityNeedsView = React.lazy(() => import('./views/CommunityNeedsView').then(m => ({ default: m.CommunityNeedsView })));
-const PublicLedgerView = React.lazy(() => import('./views/PublicLedgerView').then(m => ({ default: m.PublicLedgerView })));
-const GovernanceView = React.lazy(() => import('./views/GovernanceView').then(m => ({ default: m.GovernanceView })));
-const MerchantScheduleView = React.lazy(() => import('./views/MerchantScheduleView').then(m => ({ default: m.MerchantScheduleView })));
-const ProfileView = React.lazy(() => import('./views/ProfileView').then(m => ({ default: m.ProfileView })));
-const NonprofitSelectionView = React.lazy(() => import('./views/NonprofitSelectionView').then(m => ({ default: m.NonprofitSelectionView })));
-const WalletView = React.lazy(() => import('./views/WalletView').then(m => ({ default: m.WalletView })));
-const OrderHistoryView = React.lazy(() => import('./views/OrderHistoryView').then(m => ({ default: m.OrderHistoryView })));
-const ImpactDashboardView = React.lazy(() => import('./views/ImpactDashboardView').then(m => ({ default: m.ImpactDashboardView })));
-const CommunityInitiativesView = React.lazy(() => import('./views/CommunityInitiativesView').then(m => ({ default: m.CommunityInitiativesView })));
-const MerchantPortalView = React.lazy(() => import('./views/MerchantPortalView').then(m => ({ default: m.MerchantPortalView })));
-const NonprofitPortalView = React.lazy(() => import('./views/NonprofitPortalView').then(m => ({ default: m.NonprofitPortalView })));
-const AdminPortalView = React.lazy(() => import('./views/AdminPortalView').then(m => ({ default: m.AdminPortalView })));
-const ImpactMapView = React.lazy(() => import('./views/ImpactMapView').then(m => ({ default: m.ImpactMapView })));
-const ImpactLeaderboard = React.lazy(() => import('./components/ImpactLeaderboard').then(m => ({ default: m.ImpactLeaderboard })));
-const FAQSection = React.lazy(() => import('./components/FAQSection').then(m => ({ default: m.FAQSection })));
-const NonprofitPortal = React.lazy(() => import('./components/NonprofitPortal').then(m => ({ default: m.NonprofitPortal })));
-const AccountingHub = React.lazy(() => import('./components/AccountingHub').then(m => ({ default: m.AccountingHub })));
-const PublicImpactDashboard = React.lazy(() => import('./components/PublicImpactDashboard').then(m => ({ default: m.PublicImpactDashboard })));
-const MerchantLandingPage = React.lazy(() => import('./components/MerchantLandingPage').then(m => ({ default: m.MerchantLandingPage })));
-const NeighborLandingPage = React.lazy(() => import('./components/RoleLandingPages').then(m => ({ default: m.NeighborLandingPage })));
-const NonprofitLandingPage = React.lazy(() => import('./components/RoleLandingPages').then(m => ({ default: m.NonprofitLandingPage })));
-const CdfiLandingPage = React.lazy(() => import('./components/RoleLandingPages').then(m => ({ default: m.CdfiLandingPage })));
-const MunicipalLandingPage = React.lazy(() => import('./components/RoleLandingPages').then(m => ({ default: m.MunicipalLandingPage })));
-const AccountingDashboard = React.lazy(() => import('./components/AccountingDashboard').then(m => ({ default: m.AccountingDashboard })));
-const NettingDashboard = React.lazy(() => import('./components/NettingDashboard').then(m => ({ default: m.NettingDashboard })));
-const AdminNetting = React.lazy(() => import('./components/AdminNetting').then(m => ({ default: m.AdminNetting })));
-const CoopDashboard = React.lazy(() => import('./components/CoopDashboard').then(m => ({ default: m.CoopDashboard })));
-const AdminCoopActivation = React.lazy(() => import('./components/AdminCoopActivation').then(m => ({ default: m.AdminCoopActivation })));
-const DataCoopDashboard = React.lazy(() => import('./components/DataCoopDashboard').then(m => ({ default: m.DataCoopDashboard })));
-const AdminDataCoopDashboard = React.lazy(() => import('./components/AdminDataCoopDashboard').then(m => ({ default: m.AdminDataCoopDashboard })));
-const CreditDashboard = React.lazy(() => import('./components/CreditDashboard').then(m => ({ default: m.CreditDashboard })));
-const ReferralDashboard = React.lazy(() => import('./components/ReferralDashboard').then(m => ({ default: m.ReferralDashboard })));
-const CDFIDashboard = React.lazy(() => import('./components/CDFIDashboard').then(m => ({ default: m.CDFIDashboard })));
-const BenefitsView = React.lazy(() => import('./components/BenefitsView').then(m => ({ default: m.BenefitsView })));
-const SupplyChainView = React.lazy(() => import('./components/SupplyChainView').then(m => ({ default: m.SupplyChainView })));
-const MerchantIncentivesView = React.lazy(() => import('./components/MerchantIncentivesView').then(m => ({ default: m.MerchantIncentivesView })));
-const TaxCenter = React.lazy(() => import('./components/TaxCenter').then(m => ({ default: m.TaxCenter })));
-const AdminImpactView = React.lazy(() => import('./components/AdminImpactView').then(m => ({ default: m.AdminImpactView })));
-const MunicipalPartnerPortal = React.lazy(() => import('./components/MunicipalPartnerPortal').then(m => ({ default: m.MunicipalPartnerPortal })));
-const CatalogUploadView = React.lazy(() => import('./views/CatalogUploadView').then(m => ({ default: m.CatalogUploadView })));
+/**
+ * Lazy-load a view in a way that survives a deploy.
+ *
+ * Vite emits content-hashed chunk filenames. A deploy replaces them, so a
+ * browser still holding the OLD index.html asks for a chunk that no longer
+ * exists: the dynamic import rejects with "Failed to fetch dynamically imported
+ * module" and the error boundary shows a crash screen. Anyone with the app open
+ * when a deploy lands hits this the moment they navigate to a lazy route — and
+ * during launch week, deploying while people are using the site is normal.
+ *
+ * Found by opening the admin portal in a tab that had been sitting through
+ * several deploys, which is exactly what a real user's tab does.
+ *
+ * On a chunk-load failure, reload once: the fresh index.html points at the new
+ * filenames. The sessionStorage guard means a chunk that is genuinely missing
+ * surfaces the real error instead of reloading in a loop, and it is cleared on
+ * any successful load so a later deploy can reload again.
+ */
+const CHUNK_RELOAD_KEY = 'gc_chunk_reload';
+
+function lazyView<T extends React.ComponentType<any>>(
+  factory: () => Promise<{ default: T }>,
+) {
+  return React.lazy(() =>
+    factory()
+      .then((mod) => {
+        try { sessionStorage.removeItem(CHUNK_RELOAD_KEY); } catch { /* private mode */ }
+        return mod;
+      })
+      .catch((err) => {
+        let alreadyTried = true;
+        try {
+          alreadyTried = !!sessionStorage.getItem(CHUNK_RELOAD_KEY);
+          if (!alreadyTried) sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+        } catch { /* storage unavailable — fall through to the error */ }
+
+        if (!alreadyTried) {
+          window.location.reload();
+          // The reload replaces the page, so this promise intentionally never settles.
+          return new Promise<{ default: T }>(() => {});
+        }
+        throw err;
+      }),
+  );
+}
+
+const TimelineView = lazyView(() => import('./views/TimelineView').then(m => ({ default: m.TimelineView })));
+const CommunityNeedsView = lazyView(() => import('./views/CommunityNeedsView').then(m => ({ default: m.CommunityNeedsView })));
+const PublicLedgerView = lazyView(() => import('./views/PublicLedgerView').then(m => ({ default: m.PublicLedgerView })));
+const GovernanceView = lazyView(() => import('./views/GovernanceView').then(m => ({ default: m.GovernanceView })));
+const MerchantScheduleView = lazyView(() => import('./views/MerchantScheduleView').then(m => ({ default: m.MerchantScheduleView })));
+const ProfileView = lazyView(() => import('./views/ProfileView').then(m => ({ default: m.ProfileView })));
+const NonprofitSelectionView = lazyView(() => import('./views/NonprofitSelectionView').then(m => ({ default: m.NonprofitSelectionView })));
+const WalletView = lazyView(() => import('./views/WalletView').then(m => ({ default: m.WalletView })));
+const OrderHistoryView = lazyView(() => import('./views/OrderHistoryView').then(m => ({ default: m.OrderHistoryView })));
+const ImpactDashboardView = lazyView(() => import('./views/ImpactDashboardView').then(m => ({ default: m.ImpactDashboardView })));
+const CommunityInitiativesView = lazyView(() => import('./views/CommunityInitiativesView').then(m => ({ default: m.CommunityInitiativesView })));
+const MerchantPortalView = lazyView(() => import('./views/MerchantPortalView').then(m => ({ default: m.MerchantPortalView })));
+const NonprofitPortalView = lazyView(() => import('./views/NonprofitPortalView').then(m => ({ default: m.NonprofitPortalView })));
+const AdminPortalView = lazyView(() => import('./views/AdminPortalView').then(m => ({ default: m.AdminPortalView })));
+const ImpactMapView = lazyView(() => import('./views/ImpactMapView').then(m => ({ default: m.ImpactMapView })));
+const ImpactLeaderboard = lazyView(() => import('./components/ImpactLeaderboard').then(m => ({ default: m.ImpactLeaderboard })));
+const FAQSection = lazyView(() => import('./components/FAQSection').then(m => ({ default: m.FAQSection })));
+const NonprofitPortal = lazyView(() => import('./components/NonprofitPortal').then(m => ({ default: m.NonprofitPortal })));
+const AccountingHub = lazyView(() => import('./components/AccountingHub').then(m => ({ default: m.AccountingHub })));
+const PublicImpactDashboard = lazyView(() => import('./components/PublicImpactDashboard').then(m => ({ default: m.PublicImpactDashboard })));
+const MerchantLandingPage = lazyView(() => import('./components/MerchantLandingPage').then(m => ({ default: m.MerchantLandingPage })));
+const NeighborLandingPage = lazyView(() => import('./components/RoleLandingPages').then(m => ({ default: m.NeighborLandingPage })));
+const NonprofitLandingPage = lazyView(() => import('./components/RoleLandingPages').then(m => ({ default: m.NonprofitLandingPage })));
+const CdfiLandingPage = lazyView(() => import('./components/RoleLandingPages').then(m => ({ default: m.CdfiLandingPage })));
+const MunicipalLandingPage = lazyView(() => import('./components/RoleLandingPages').then(m => ({ default: m.MunicipalLandingPage })));
+const AccountingDashboard = lazyView(() => import('./components/AccountingDashboard').then(m => ({ default: m.AccountingDashboard })));
+const NettingDashboard = lazyView(() => import('./components/NettingDashboard').then(m => ({ default: m.NettingDashboard })));
+const AdminNetting = lazyView(() => import('./components/AdminNetting').then(m => ({ default: m.AdminNetting })));
+const CoopDashboard = lazyView(() => import('./components/CoopDashboard').then(m => ({ default: m.CoopDashboard })));
+const AdminCoopActivation = lazyView(() => import('./components/AdminCoopActivation').then(m => ({ default: m.AdminCoopActivation })));
+const DataCoopDashboard = lazyView(() => import('./components/DataCoopDashboard').then(m => ({ default: m.DataCoopDashboard })));
+const AdminDataCoopDashboard = lazyView(() => import('./components/AdminDataCoopDashboard').then(m => ({ default: m.AdminDataCoopDashboard })));
+const CreditDashboard = lazyView(() => import('./components/CreditDashboard').then(m => ({ default: m.CreditDashboard })));
+const ReferralDashboard = lazyView(() => import('./components/ReferralDashboard').then(m => ({ default: m.ReferralDashboard })));
+const CDFIDashboard = lazyView(() => import('./components/CDFIDashboard').then(m => ({ default: m.CDFIDashboard })));
+const BenefitsView = lazyView(() => import('./components/BenefitsView').then(m => ({ default: m.BenefitsView })));
+const SupplyChainView = lazyView(() => import('./components/SupplyChainView').then(m => ({ default: m.SupplyChainView })));
+const MerchantIncentivesView = lazyView(() => import('./components/MerchantIncentivesView').then(m => ({ default: m.MerchantIncentivesView })));
+const TaxCenter = lazyView(() => import('./components/TaxCenter').then(m => ({ default: m.TaxCenter })));
+const AdminImpactView = lazyView(() => import('./components/AdminImpactView').then(m => ({ default: m.AdminImpactView })));
+const MunicipalPartnerPortal = lazyView(() => import('./components/MunicipalPartnerPortal').then(m => ({ default: m.MunicipalPartnerPortal })));
+const CatalogUploadView = lazyView(() => import('./views/CatalogUploadView').then(m => ({ default: m.CatalogUploadView })));
 
 const App: React.FC = () => {
   const store = useGoodCirclesStore();
