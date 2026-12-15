@@ -58,7 +58,7 @@ describe('auditEnv', () => {
 
   it('separates recommended from critical', () => {
     const rec = auditEnv().filter((f) => f.severity === 'recommended').map((f) => f.name);
-    expect(rec).toContain('SENTRY_DSN');
+    expect(rec).not.toContain('SENTRY_DSN');
     expect(rec).toContain('EMAIL_PHYSICAL_ADDRESS');
     expect(rec).not.toContain('DATABASE_URL');
   });
@@ -106,7 +106,6 @@ describe('auditEnvAtBoot', () => {
       ALLOWED_ORIGINS: 'https://app.example.org',
       RESEND_API_KEY: 're_abcdefghijklmnop',
       CRITICAL_ALERT_TO: 'alerts@example.org',
-      SENTRY_DSN: 'https://abc@o1.ingest.sentry.io/1',
       EMAIL_PHYSICAL_ADDRESS: '1 Example Street, Meridian, MS',
       FIELD_ENCRYPTION_KEY: 'c3VwZXJzZWNyZXQzMmJ5dGVrZXlmb3J0ZXN0aW5nIQ==',
     });
@@ -189,11 +188,6 @@ describe('placeholder matching does not cry wolf', () => {
   it('accepts a real hostname that merely contains the word example', () => {
     process.env.APP_URL = 'https://app.example.org';
     expect(auditEnv().some((f) => f.name === 'APP_URL')).toBe(false);
-  });
-
-  it('accepts a Sentry DSN containing ingest hostnames', () => {
-    process.env.SENTRY_DSN = 'https://abc123@o4507.ingest.us.sentry.io/4507';
-    expect(auditEnv().some((f) => f.name === 'SENTRY_DSN')).toBe(false);
   });
 
   it('accepts a postal address, which is prose and not a secret', () => {
