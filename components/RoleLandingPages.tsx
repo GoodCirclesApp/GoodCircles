@@ -244,7 +244,7 @@ export const NonprofitLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp 
           <motion.div {...fadeUp(0.3)}><FeatureCard icon={Users} title="Merchant Referral Bonuses" body="Refer local businesses to Good Circles. Every merchant you recruit increases your funding stream — and earns you milestone bonuses." accent={BRAND.gold} /></motion.div>
         </div>
         <StepRow accent={BRAND.crimson} steps={[
-          { n: '1', text: 'Register with your EIN. We verify your 501(c)(3) status — typically within 24 hours.' },
+          { n: '1', text: 'Register with your EIN. We verify your 501(c)(3) status — typically within 24 hours, Monday through Friday.' },
           { n: '2', text: 'Share your referral code with local merchants and neighbors in your community.' },
           { n: '3', text: 'Receive automatic quarterly payouts directly to your organization.' },
         ]} />
@@ -296,7 +296,7 @@ export const CdfiLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp }) =>
             <button onClick={onSignUp} className="mt-10 px-8 py-4 rounded-2xl font-black text-sm uppercase tracking-wider text-white hover:shadow-2xl transition-all flex items-center gap-2" style={{ background: BRAND.gold }}>
               Apply for Partnership <ArrowRight size={18} />
             </button>
-            <p className="text-xs text-slate-400 mt-4">Applications reviewed within 1–2 business days. Treasury certification required.</p>
+            <p className="text-xs text-slate-400 mt-4">Applications reviewed within 24 hours, Monday through Friday. Treasury certification required.</p>
           </motion.div>
 
           <motion.div {...fadeUp(0.25)}>
@@ -337,7 +337,7 @@ export const CdfiLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp }) =>
           <motion.div {...fadeUp(0.3)}><FeatureCard icon={Globe} title="Geographic Impact Verification" body="Census tract overlays and QIA mapping are built in — so you can prove community impact for federal reporting without extra data collection." accent={BRAND.crimson} /></motion.div>
         </div>
         <StepRow accent={BRAND.gold} steps={[
-          { n: '1', text: 'Apply with your CDFI certification number. Admin review within 48 hours.' },
+          { n: '1', text: 'Apply with your CDFI certification number. Admin review within 24 hours, Monday through Friday.' },
           { n: '2', text: 'Configure your target census tracts, lending criteria, and reporting preferences.' },
           { n: '3', text: 'Access the merchant packaging dashboard and begin deploying capital with confidence.' },
         ]} />
