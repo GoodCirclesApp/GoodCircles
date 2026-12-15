@@ -242,7 +242,6 @@ export const WalletView: React.FC<Props> = ({
               </>
             )}
           </div>
-          <p className="text-[10px] text-slate-400 font-medium text-center italic">Withdrawals are processed within 24-48 hours to your linked account.</p>
         </div>
       </div>
 
