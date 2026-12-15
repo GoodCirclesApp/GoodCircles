@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { merchantService } from '../services/merchantService';
-import { Download, Filter, Calendar, Search, FileText, TrendingUp, Heart, Shield, Percent, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Download, Filter, Search, FileText, TrendingUp, Heart, Shield, Percent } from 'lucide-react';
 import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
 
 export const MerchantFinancials: React.FC = () => {
@@ -178,7 +178,6 @@ export const MerchantFinancials: React.FC = () => {
           <p className="text-[10px] font-black uppercase text-slate-500 mb-2 tracking-widest">Total Deductible</p>
           <p className="text-5xl font-black italic text-emerald-400">${(totals.nonprofit + totals.discount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
           <p className="text-[10px] text-slate-500 mt-2">Donations + Discounts</p>
-          <button className="mt-6 w-full py-4 bg-white text-black rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Download Certificate</button>
         </div>
         <div className="absolute -left-20 -bottom-20 opacity-5">
           <TrendingUp size={400} />

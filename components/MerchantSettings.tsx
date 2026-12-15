@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { merchantService } from '../services/merchantService';
 import { accountService } from '../services/accountService';
-import { Settings, User, CreditCard, Shield, Check, AlertCircle, ExternalLink, Zap, Lock, Globe } from 'lucide-react';
+import { Settings, User, CreditCard, Shield, Check, Zap, Lock, Globe } from 'lucide-react';
 import { showToast } from '../hooks/toast';
 import { StripeOnboardingCard } from './StripeOnboardingCard';
 
@@ -171,9 +171,6 @@ export const MerchantSettings: React.FC = () => {
               <div className="relative z-10 space-y-4">
                 <h5 className="text-lg font-black italic uppercase tracking-tighter">Opt-in to Collective Intelligence</h5>
                 <p className="text-slate-400 text-xs font-medium">Share your anonymized transaction data so the co-op can negotiate supplier pricing with real volume figures, and so the category price benchmarks are drawn from more listings. Opting out does not affect your listings or payouts.</p>
-                <div className="flex items-center gap-4 pt-4">
-                  <button className="px-8 py-3 bg-white text-black rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Opt-in Now</button>
-                </div>
               </div>
               <div className="absolute -right-10 -bottom-10 opacity-10">
                 <Globe size={150} />
@@ -199,9 +196,6 @@ export const MerchantSettings: React.FC = () => {
                       <Check size={16} />
                       <span className="text-xs font-black uppercase tracking-widest">Connected</span>
                     </div>
-                    <button className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-black flex items-center gap-1 opacity-40 cursor-not-allowed" disabled title="Not available yet">
-                      Dashboard <ExternalLink size={12} />
-                    </button>
                   </div>
                 ) : (
                   <button 

@@ -85,7 +85,6 @@ export const EcosystemHealthHUD: React.FC<Props> = ({ totalFeesSaved, activeNode
               </>
             )}
          </div>
-         <button className="w-full mt-8 py-4 bg-white border border-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-black hover:text-white transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">View Audit Logs</button>
       </div>
     </div>
   );

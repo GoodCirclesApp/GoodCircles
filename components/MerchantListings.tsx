@@ -5,7 +5,7 @@ import { showToast } from '../hooks/toast';
 import { Product, User } from '../types';
 import { PRODUCT_CATEGORIES } from '../constants';
 import { merchantService } from '../services/merchantService';
-import { Plus, Search, Filter, MoreVertical, Edit2, Trash2, Check, X, Upload, Package, Calendar } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, X, Upload, Package, Calendar } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const MerchantListings: React.FC = () => {
@@ -15,7 +15,6 @@ export const MerchantListings: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('ALL');
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -98,9 +97,6 @@ export const MerchantListings: React.FC = () => {
     }
   };
 
-  const toggleSelect = (id: string) => {
-    setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
-  };
 
   const filteredListings = listings.filter(l => 
     l.name.toLowerCase().includes(search.toLowerCase()) &&
@@ -145,16 +141,6 @@ export const MerchantListings: React.FC = () => {
         ))}
       </div>
 
-      {selectedIds.length > 0 && (
-        <div className="bg-[#7851A9] text-white p-4 rounded-2xl flex justify-between items-center animate-in slide-in-from-top-4">
-          <p className="text-[10px] font-black uppercase tracking-widest">{selectedIds.length} items selected</p>
-          <div className="flex gap-4">
-            <button className="text-[10px] font-black uppercase tracking-widest hover:underline opacity-40 cursor-not-allowed" disabled title="Not available yet">Bulk Deactivate</button>
-            <button className="text-[10px] font-black uppercase tracking-widest hover:underline opacity-40 cursor-not-allowed" disabled title="Not available yet">Change Category</button>
-          </div>
-        </div>
-      )}
-
       <div className="grid grid-cols-1 gap-4">
         {filteredListings.length === 0 ? (
           <div className="py-24 text-center border-2 border-dashed border-slate-100 rounded-[4rem]">
@@ -162,13 +148,7 @@ export const MerchantListings: React.FC = () => {
           </div>
         ) : (
           filteredListings.map(l => (
-            <div key={l.id} className={`bg-white p-4 sm:p-6 rounded-[2rem] sm:rounded-[2.5rem] border transition-all flex items-center gap-4 sm:gap-6 group ${selectedIds.includes(l.id) ? 'border-[#7851A9] ring-4 ring-[#7851A9]/5' : 'border-slate-100 hover:shadow-xl'}`}>
-              <div 
-                onClick={() => toggleSelect(l.id)}
-                className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center cursor-pointer transition-all ${selectedIds.includes(l.id) ? 'bg-[#7851A9] border-[#7851A9] text-white' : 'border-slate-200 group-hover:border-[#7851A9]'}`}
-              >
-                {selectedIds.includes(l.id) && <Check size={14} />}
-              </div>
+            <div key={l.id} className="bg-white p-4 sm:p-6 rounded-[2rem] sm:rounded-[2.5rem] border border-slate-100 hover:shadow-xl transition-all flex items-center gap-4 sm:gap-6 group">
               {l.imageUrl
                 ? <img src={l.imageUrl} className="w-16 h-16 rounded-2xl object-cover shadow-sm" alt={l.name} />
                 : <ImagePlaceholder label={l.name} className="w-16 h-16 rounded-2xl" compact />}

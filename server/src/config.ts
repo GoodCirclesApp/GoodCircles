@@ -19,6 +19,7 @@ const EnvSchema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   RESEND_WEBHOOK_SECRET: z.string().optional(),
+  SENTRY_DSN: z.string().url().optional(),
   APP_URL: z.string().url().optional(),
 });
 
@@ -31,6 +32,7 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL,
   allowedOrigins: process.env.ALLOWED_ORIGINS,
   landingUrl: process.env.LANDING_URL,
+  sentryDsn: process.env.SENTRY_DSN,
   appUrl: process.env.APP_URL,
 };
 

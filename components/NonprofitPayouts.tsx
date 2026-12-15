@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CreditCard, CheckCircle2, Clock, ArrowRight, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { CreditCard, CheckCircle2, Clock, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { nonprofitService } from '../services/nonprofitService';
 import { StripeOnboardingCard } from './StripeOnboardingCard';
 
@@ -92,9 +92,6 @@ export const NonprofitPayouts: React.FC = () => {
             <p className="text-[10px] font-black uppercase tracking-widest text-white/50 leading-relaxed">
               Use the Payouts panel above to start or finish Stripe setup.
             </p>
-            <button className="w-full bg-white/10 text-white py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-white/20 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">
-              View Tax Documents
-            </button>
           </div>
         </div>
       </div>
@@ -123,7 +120,6 @@ export const NonprofitPayouts: React.FC = () => {
                   <th className="px-10 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Date</th>
                   <th className="px-10 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Method</th>
                   <th className="px-10 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Status</th>
-                  <th className="px-10 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
@@ -137,12 +133,6 @@ export const NonprofitPayouts: React.FC = () => {
                         {p.status === 'PAID' ? <CheckCircle2 className="text-emerald-500" size={16} /> : <Clock className="text-amber-500" size={16} />}
                         <span className={`text-[10px] font-black uppercase tracking-widest ${p.status === 'PAID' ? 'text-emerald-500' : 'text-amber-500'}`}>{p.status}</span>
                       </div>
-                    </td>
-                    <td className="px-10 py-8">
-                      <button className="text-[10px] font-black uppercase tracking-widest text-[#7851A9] hover:text-black transition-colors flex items-center gap-2 opacity-40 cursor-not-allowed" disabled title="Not available yet">
-                        View Receipt
-                        <ArrowRight size={12} />
-                      </button>
                     </td>
                   </tr>
                 ))}

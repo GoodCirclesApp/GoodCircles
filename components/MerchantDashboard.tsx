@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { merchantService } from '../services/merchantService';
-import { DollarSign, TrendingUp, Heart, Shield, Percent, ArrowUpRight, ArrowDownRight, Zap, Users, Target, Lightbulb } from 'lucide-react';
+import { DollarSign, TrendingUp, Heart, Shield, Percent, ArrowUpRight, ArrowDownRight, Zap } from 'lucide-react';
 import { format, subDays } from 'date-fns';
 
 interface Props {
@@ -165,9 +165,6 @@ export const MerchantDashboard: React.FC<Props> = ({ onOpenAdvisor }) => {
               ))
             )}
           </div>
-          <button className="w-full mt-8 py-4 border border-slate-100 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">
-            View All Transactions
-          </button>
         </div>
       </div>
     </div>

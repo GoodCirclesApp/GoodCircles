@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useIdentityStore } from '../hooks/useIdentityStore';
-import { Truck, Search, CheckCircle, Lock, TrendingUp, MapPin, Star, Activity } from 'lucide-react';
+import { Truck, CheckCircle, Lock, TrendingUp, MapPin, Star, Activity } from 'lucide-react';
 
 export const SupplyChainView: React.FC = () => {
   const { currentUser } = useIdentityStore();
@@ -219,14 +219,6 @@ export const SupplyChainView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex md:flex-col gap-4 justify-center">
-                  <button className="flex-1 px-8 py-4 rounded-2xl bg-black text-white text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">
-                    View Details
-                  </button>
-                  <button className="flex-1 px-8 py-4 rounded-2xl border-2 border-slate-100 text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">
-                    Ignore
-                  </button>
-                </div>
               </div>
             ))}
             {matches.length === 0 && (

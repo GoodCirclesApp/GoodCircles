@@ -216,9 +216,6 @@ export const FAQSection: React.FC<Props> = ({ role }) => {
                 The more participants understand the circular logic, the faster we scale community wealth.
               </p>
            </div>
-           <button className="whitespace-nowrap bg-[#7851A9] hover:bg-white hover:text-black text-white px-16 py-6 rounded-[2rem] text-xs font-black uppercase tracking-[0.3em] transition-all shadow-2xl group-hover:scale-105 active:scale-95 opacity-40 cursor-not-allowed" disabled title="Not available yet">
-             Submit Governance Inquiry
-           </button>
         </div>
         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#7851A9]/10 blur-[120px] rounded-full -mt-64 -mr-64 group-hover:scale-150 transition-transform duration-1000"></div>
       </div>

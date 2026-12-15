@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { merchantService } from '../services/merchantService';
-import { Truck, Search, ArrowRight, Check, AlertCircle, Plus, Zap, TrendingDown, Shield } from 'lucide-react';
+import { Truck, ArrowRight, Plus, Zap, TrendingDown, Shield } from 'lucide-react';
 
 export const MerchantSupplyChain: React.FC = () => {
   const [matches, setMatches] = useState<any[]>([]);
@@ -109,9 +109,6 @@ export const MerchantSupplyChain: React.FC = () => {
                         <p className="text-2xl font-black italic text-[#7851A9]">{m.matchConfidencePct ?? 0}%</p>
                       </div>
                     </div>
-                    <button className="w-full md:w-auto px-8 py-4 bg-black text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">
-                      View Proposal
-                    </button>
                   </div>
                   <div className="absolute -right-10 -bottom-10 opacity-5 group-hover:opacity-10 transition-opacity">
                     <Shield size={200} />
@@ -137,9 +134,6 @@ export const MerchantSupplyChain: React.FC = () => {
                   <p className="text-4xl font-black italic">—</p>
                 </div>
               </div>
-              <button className="w-full mt-8 py-4 bg-white text-black rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">
-                Run Full Audit
-              </button>
             </div>
             <div className="absolute -right-20 -bottom-20 opacity-10">
               <TrendingDown size={300} />

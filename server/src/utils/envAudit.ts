@@ -41,6 +41,7 @@ const RECOMMENDED: Array<{ name: string; why: string }> = [
   { name: 'ALLOWED_ORIGINS', why: 'CORS falls back to its default allow-list' },
   { name: 'RESEND_API_KEY', why: 'no transactional email is delivered' },
   { name: 'CRITICAL_ALERT_TO', why: 'money-path alerts go to the built-in fallback recipient' },
+  { name: 'SENTRY_DSN', why: 'no error tracking' },
   { name: 'EMAIL_PHYSICAL_ADDRESS', why: 'marketing sends stay blocked by the CAN-SPAM pre-flight' },
   { name: 'FIELD_ENCRYPTION_KEY', why: 'tax identifiers cannot be stored (needed once the tax migration lands)' },
 ];

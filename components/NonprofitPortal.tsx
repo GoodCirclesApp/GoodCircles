@@ -133,7 +133,6 @@ export const NonprofitPortal: React.FC<Props> = ({ nonprofit, orders, onUpdatePr
         <div className="bg-white rounded-[4rem] p-12 border border-[#CA9CE1]/20 shadow-sm space-y-10 animate-in slide-in-from-top-4">
           <div className="flex justify-between items-center">
             <h3 className="text-3xl font-black italic uppercase tracking-tighter">Impact Proof-of-Work</h3>
-            <button className="bg-black text-white px-8 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl hover:bg-[#7851A9] transition-all opacity-40 cursor-not-allowed" disabled title="Not available yet">Post New Update</button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {(nonprofit.impactStories || []).map(story => (

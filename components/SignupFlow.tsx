@@ -225,7 +225,7 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
         <div>
           <p className="text-xl font-black italic uppercase tracking-tighter text-blue-700">Application Received</p>
           <p className="text-sm text-slate-500 font-medium mt-3 leading-relaxed">
-            Your CDFI partner application has been submitted. A Good Circles admin will review your certification and activate your account within 24 hours, Monday through Friday.
+            Your CDFI partner application has been submitted. A Good Circles admin will review your certification and activate your account within 1–2 business days.
           </p>
           <p className="text-xs text-slate-400 font-bold mt-4 uppercase tracking-widest">
             You'll receive an email at {email} once your account is activated.
