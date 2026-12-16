@@ -65,6 +65,29 @@ export const authService = {
     });
   },
 
+  /**
+   * Begin self-service recovery.
+   *
+   * The server answers identically for a registered address, an unknown one and
+   * a deactivated account, so nothing here can be used to discover which
+   * addresses hold accounts. It rejects only a malformed address, which is worth
+   * surfacing because the alternative is somebody waiting for mail that a typo
+   * guaranteed would never arrive.
+   */
+  async forgotPassword(email: string): Promise<{ ok: boolean; message: string }> {
+    return apiClient.post<{ ok: boolean; message: string }>('/auth/forgot-password', { email });
+  },
+
+  /** Check a reset link before asking anyone to type a new password twice. */
+  async validateResetToken(token: string): Promise<{ ok: boolean }> {
+    return apiClient.get<{ ok: boolean }>('/auth/reset-password/validate', { token });
+  },
+
+  /** Spend the link and set the password. Signs out every other device. */
+  async resetPassword(token: string, password: string): Promise<{ success: boolean; note: string }> {
+    return apiClient.post<{ success: boolean; note: string }>('/auth/reset-password', { token, password });
+  },
+
   async getProfile(): Promise<User> {
     const data = await apiClient.get<any>('/auth/profile');
     return {

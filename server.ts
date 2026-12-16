@@ -177,6 +177,11 @@ async function startServer() {
   // Refresh mints new tokens from a presented refresh token — brute/abuse surface,
   // so it gets the strict auth limiter too (compliance audit D7).
   app.use('/api/auth/refresh', authLimiter);
+  // Recovery is unauthenticated by necessity, so it carries the same strict cap:
+  // forgot-password is an email-sending trigger open to the internet, and the two
+  // reset routes are a token-guessing surface.
+  app.use('/api/auth/forgot-password', authLimiter);
+  app.use('/api/auth/reset-password', authLimiter);
 
   // Compliance sync triggers kick off expensive IRS / state-standing downloads
   // (10–30 min jobs). Even though these are now PLATFORM-only (audit D5), cap them

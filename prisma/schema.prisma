@@ -52,6 +52,7 @@ model User {
   walletTopUps        WalletTopUp[]
   emailCampaigns      EmailCampaign[]
   emailRecipients     EmailRecipient[]
+  passwordResetTokens PasswordResetToken[]
 }
 
 model MerchantReferral {
@@ -2171,4 +2172,29 @@ model EntitySuggestion {
 
   @@index([status])
   @@index([type])
+}
+
+/// A single-use, short-lived password reset grant.
+///
+/// The raw token is never stored. It is 32 random bytes, handed to the member
+/// once inside the reset link, and only its SHA-256 hash is kept here — so a
+/// dump of this table yields nothing that can be redeemed. Verification hashes
+/// the presented token and looks the hash up.
+///
+/// Spending a token stamps User.passwordChangedAt, which authController.refresh
+/// uses to reject every refresh token minted earlier. A reset therefore signs
+/// out whoever else was in the account, which is the point for the member most
+/// likely to be resetting: someone who believes another person has access.
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 of the raw token. Unique so a hash collision cannot resolve to two grants.
+  tokenHash String    @unique
+  expiresAt DateTime
+  /// Set the moment the token is spent. A token with this set is refused.
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }

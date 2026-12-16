@@ -109,6 +109,22 @@ const AdminImpactView = lazyView(() => import('./components/AdminImpactView').th
 const MunicipalPartnerPortal = lazyView(() => import('./components/MunicipalPartnerPortal').then(m => ({ default: m.MunicipalPartnerPortal })));
 const CatalogUploadView = lazyView(() => import('./views/CatalogUploadView').then(m => ({ default: m.CatalogUploadView })));
 
+/**
+ * Reset links arrive as /reset-password?token=… and the SPA reads nothing else
+ * from the URL, so the token is picked up once at load and handed to
+ * AuthSystem. Read here rather than in a hook because it cannot change without
+ * a navigation, and a navigation reloads the app.
+ */
+const RESET_TOKEN_FROM_URL: string | null = (() => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const token = new URLSearchParams(window.location.search).get('token');
+    return window.location.pathname.startsWith('/reset-password') && token ? token : null;
+  } catch {
+    return null;
+  }
+})();
+
 const App: React.FC = () => {
   const store = useGoodCirclesStore();
   const [nonprofits, setNonprofits] = useState<Nonprofit[]>([]);
@@ -321,7 +337,7 @@ const App: React.FC = () => {
     return (
       <div>
         {legalDoc && <LegalPages doc={legalDoc} onClose={() => setLegalDoc(null)} onSelect={setLegalDoc} />}
-        <AuthSystem onLogin={store.login} onShowLegal={setLegalDoc} />
+        <AuthSystem onLogin={store.login} onShowLegal={setLegalDoc} resetToken={RESET_TOKEN_FROM_URL} />
         {/* ── Pre-login role selector bar ─────────────────────────────────────
             Two rows: primary actions (top) and partner channels (bottom).
             Each button uses the same elevated glass-pill treatment. ───────── */}

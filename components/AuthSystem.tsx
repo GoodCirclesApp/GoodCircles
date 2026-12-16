@@ -1,7 +1,5 @@
-import React, { useState, useId } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { BrandLogo } from './BrandAssets';
-import { generateRecoveryEmailContent } from '../services/geminiService';
-import { sendRecoveryEmail } from '../services/emailService';
 import { authService } from '../services/authService';
 import { WelcomeEmailService } from '../services/welcomeEmailService';
 import { MerchantOnboarding } from './MerchantOnboarding';
@@ -11,15 +9,44 @@ import { LegalDoc, TERMS_VERSION } from './LegalPages';
 interface Props {
   onLogin: (email: string, password?: string) => Promise<any>;
   onShowLegal?: (doc: LegalDoc) => void;
+  /** Present when the page was opened from a reset link. */
+  resetToken?: string | null;
 }
 
-export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal }) => {
-  const [view, setView] = useState<'LOGIN' | 'SIGNUP' | 'RECOVERY' | 'MERCHANT_ONBOARDING'>('LOGIN');
+export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken }) => {
+  const [view, setView] = useState<'LOGIN' | 'SIGNUP' | 'RECOVERY' | 'RESET' | 'MERCHANT_ONBOARDING'>(
+    resetToken ? 'RESET' : 'LOGIN',
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [recoverySuccess, setRecoverySuccess] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [resetDone, setResetDone] = useState(false);
+  // null while the link is being checked, then usable or not. Checking first
+  // means a dead link is refused before anyone types a password twice.
+  const [tokenUsable, setTokenUsable] = useState<boolean | null>(resetToken ? null : false);
+
+  useEffect(() => {
+    if (!resetToken) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        await authService.validateResetToken(resetToken);
+        if (!cancelled) setTokenUsable(true);
+      } catch (err: any) {
+        if (!cancelled) {
+          setTokenUsable(false);
+          setError(err.message || 'This reset link is not valid.');
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [resetToken]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,20 +61,51 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal }) => {
     }
   };
 
+  /**
+   * SECURITY (compliance audit D2): never read a stored password, never email a
+   * credential, and never reveal whether an account exists. The endpoint answers
+   * identically for a registered address, an unknown one and a deactivated one,
+   * so the neutral acknowledgement comes from the server rather than from
+   * swallowing the outcome here.
+   *
+   * What this previously did: called an authenticated email endpoint without a
+   * token, took the 401, and set success in a `finally` block regardless. The
+   * member was told to check an inbox that would never receive anything. A
+   * failure now surfaces, because somebody locked out needs to know the request
+   * did not land.
+   */
   const handleRecovery = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
-    // SECURITY (compliance audit D2): never read a stored password, never email a
-    // credential, and never reveal whether an account exists (no user enumeration).
-    // Show the same neutral acknowledgement regardless of outcome.
     try {
-      const body = await generateRecoveryEmailContent(email);
-      await sendRecoveryEmail(email, '', body);
-    } catch {
-      // swallow — the response must not depend on whether the account exists
-    } finally {
+      await authService.forgotPassword(email);
       setRecoverySuccess(true);
+    } catch (err: any) {
+      setError(err.message || 'Could not send the reset link. Check your connection and try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      setError('Those two passwords do not match.');
+      return;
+    }
+    if (newPassword.length < 10) {
+      setError('Use at least 10 characters.');
+      return;
+    }
+    setIsLoading(true);
+    setError(null);
+    try {
+      await authService.resetPassword(resetToken as string, newPassword);
+      setResetDone(true);
+    } catch (err: any) {
+      setError(err.message || 'Could not set your password. Request a new link and try again.');
+    } finally {
       setIsLoading(false);
     }
   };
@@ -56,6 +114,7 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal }) => {
     LOGIN: 'Login',
     SIGNUP: 'Sign Up',
     RECOVERY: 'Account Recovery',
+    RESET: 'Set a New Password',
     MERCHANT_ONBOARDING: 'Merchant Setup',
   };
 
@@ -150,9 +209,98 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal }) => {
             </form>
           )}
           {view === 'RECOVERY' && recoverySuccess && (
-            <p className="text-center font-bold text-emerald-500 py-4">
-              Recovery instructions sent — check your inbox.
-            </p>
+            <div className="space-y-4 text-center">
+              {/* Deliberately does not assert that an account exists or that mail
+                  was sent to this particular address — saying so would confirm
+                  which addresses are registered. */}
+              <p className="font-bold text-emerald-500">
+                If an account exists for that address, a reset link is on its way.
+              </p>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-relaxed">
+                The link works once and expires in one hour. Check your spam folder before
+                requesting another.
+              </p>
+            </div>
+          )}
+
+          {/* Reset — reached from the link in that email */}
+          {view === 'RESET' && (
+            <div className="space-y-6">
+              {tokenUsable === null && (
+                <p className="text-center text-[10px] font-black uppercase tracking-widest text-slate-400 py-6">
+                  Checking your link…
+                </p>
+              )}
+
+              {tokenUsable === false && !resetDone && (
+                <div className="space-y-6">
+                  <p className="text-red-500 text-xs font-bold p-3 bg-red-50 rounded-xl">
+                    {error || 'This reset link is not valid.'}
+                  </p>
+                  <button
+                    onClick={() => {
+                      setView('RECOVERY');
+                      setError(null);
+                      setRecoverySuccess(false);
+                    }}
+                    className="w-full py-6 bg-black text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all"
+                  >
+                    Send me a new link
+                  </button>
+                </div>
+              )}
+
+              {tokenUsable === true && !resetDone && (
+                <form onSubmit={handleReset} className="space-y-6">
+                  <LoginInput
+                    label="New Password"
+                    value={newPassword}
+                    onChange={setNewPassword}
+                    type="password"
+                    autoComplete="new-password"
+                  />
+                  <LoginInput
+                    label="Confirm New Password"
+                    value={confirmPassword}
+                    onChange={setConfirmPassword}
+                    type="password"
+                    autoComplete="new-password"
+                  />
+                  <p className="text-[10px] font-bold text-slate-400 leading-relaxed">
+                    At least 10 characters. Setting a new password signs out every other device
+                    currently signed in to this account.
+                  </p>
+                  {error && <p className="text-red-500 text-xs font-bold p-3 bg-red-50 rounded-xl">{error}</p>}
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="w-full py-6 bg-black text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all disabled:opacity-50"
+                  >
+                    {isLoading ? 'Saving…' : 'Set New Password'}
+                  </button>
+                </form>
+              )}
+
+              {resetDone && (
+                <div className="space-y-6 text-center">
+                  <p className="font-bold text-emerald-500">
+                    Your password is set, and every other device on this account has been signed out.
+                  </p>
+                  <button
+                    onClick={() => {
+                      setView('LOGIN');
+                      setError(null);
+                      setPassword('');
+                      setNewPassword('');
+                      setConfirmPassword('');
+                    }}
+                    className="w-full py-6 bg-black text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all"
+                  >
+                    Sign In
+                  </button>
+                </div>
+              )}
+            </div>
           )}
 
           {/* Bottom nav */}
