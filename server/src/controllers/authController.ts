@@ -9,8 +9,25 @@ import { IrsVerificationService } from '../services/irsVerificationService';
 import { decideNonprofitVerification } from '../services/nonprofitVerificationService';
 import { sendMerchantWelcomeEmail, sendNonprofitWelcomeEmail } from '../services/emailService';
 
+/**
+ * A bcrypt hash of a value nobody can present. The user-miss path compares
+ * against it so a login for an address with no account spends the same work as
+ * one with a wrong password. Without it the miss returns measurably sooner,
+ * which is an enumeration oracle that identical response text does not close.
+ */
+const NO_SUCH_USER_HASH = bcrypt.hashSync('no-account-can-ever-match-this-value', 12);
+
+/** Per-account throttle, on top of the per-IP limiter in server.ts. */
+const MAX_FAILED_ATTEMPTS = 10;
+const LOCK_DURATION_MS = 15 * 60 * 1000;
+
+/** Addresses are stored and looked up lowercased; see the 20261216010000 migration. */
+function normaliseEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
 const registerSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().email(),
   password: z.string().min(8),
   role: z.enum(['NEIGHBOR', 'MERCHANT', 'NONPROFIT', 'CDFI', 'MUNICIPAL']),
   firstName: z.string().optional(),
@@ -103,7 +120,7 @@ export const register = async (req: Request, res: Response) => {
     const result = await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {
-          email: data.email,
+          email: normaliseEmail(data.email),
           passwordHash,
           role: data.role,
           firstName: data.firstName,
@@ -227,23 +244,104 @@ export const register = async (req: Request, res: Response) => {
     if (err.code === 'P2002') {
       return res.status(400).json({ error: 'Email already exists' });
     }
-    res.status(500).json({ error: err.message });
+    // Was res.json({ error: err.message }), which handed the client whatever the
+    // database or an upstream threw.
+    logger.error('[Auth] registration failed internally', {
+      detail: String(err?.message ?? err),
+    });
+    res.status(500).json({ error: 'Something went wrong creating your account. Please try again.' });
   }
 };
 
+/**
+ * Sign in.
+ *
+ * Every failure returns the same 401 and the same body. Three separate things
+ * are deliberately indistinguishable from outside: no such address, a wrong
+ * password, and a temporarily locked account. Saying "that account is locked"
+ * would confirm the address is registered, and a member who really is locked
+ * out still has the reset link, which clears the lock.
+ *
+ * Three defects this closes, beyond the lockout itself:
+ *
+ * - A miss used to skip bcrypt entirely, so an unknown address answered
+ *   measurably faster than a known one with a wrong password. The response text
+ *   was identical and the clock was not.
+ * - isActive was never checked, here or in the middleware, so the admin portal's
+ *   Deactivate button stopped nothing at all: the member kept signing in and
+ *   kept refreshing indefinitely.
+ * - An internal failure returned err.message to the client.
+ */
 export const login = async (req: Request, res: Response) => {
-  const { email, password } = req.body;
+  const schema = z.object({
+    // .trim() before .email(): the validator rejects a padded address outright,
+    // so trimming afterwards is too late and "  me@x.com  " fails to sign in.
+    email: z.string().trim().email(),
+    password: z.string().min(1),
+  });
+
+  let email: string;
+  let password: string;
+  try {
+    const parsed = schema.parse(req.body);
+    email = normaliseEmail(parsed.email);
+    password = parsed.password;
+  } catch {
+    // Same answer as a bad password: a malformed body must not be its own signal.
+    return res.status(401).json({ error: 'Invalid credentials' });
+  }
 
   try {
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    const locked = !!user?.lockedUntil && user.lockedUntil.getTime() > Date.now();
+
+    // Always runs, against a hash nobody can present when there is no user, so
+    // the work done is the same whether or not the address exists.
+    const passwordMatches = await bcrypt.compare(password, user?.passwordHash ?? NO_SUCH_USER_HASH);
+
+    if (!user || locked || !passwordMatches || !user.isActive) {
+      // Only a real account with a genuinely wrong password counts toward the
+      // lock. Attempts against a locked account do not extend it, so an attacker
+      // cannot hold someone out indefinitely by continuing to guess.
+      if (user && !locked && !passwordMatches) {
+        const attempts = user.failedLoginAttempts + 1;
+        const lockNow = attempts >= MAX_FAILED_ATTEMPTS;
+        await prisma.user
+          .update({
+            where: { id: user.id },
+            data: lockNow
+              ? { failedLoginAttempts: 0, lockedUntil: new Date(Date.now() + LOCK_DURATION_MS) }
+              : { failedLoginAttempts: attempts },
+          })
+          .catch(() => null);
+        if (lockNow) {
+          logger.warn('[Auth] account locked after repeated failed sign-ins', {
+            userId: user.id,
+            minutes: LOCK_DURATION_MS / 60000,
+          });
+        }
+      }
+      if (user && !user.isActive) {
+        logger.warn('[Auth] sign-in refused — account is deactivated', { userId: user.id });
+      }
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
+    if (user.failedLoginAttempts > 0 || user.lockedUntil) {
+      await prisma.user
+        .update({ where: { id: user.id }, data: { failedLoginAttempts: 0, lockedUntil: null } })
+        .catch(() => null);
+    }
+
     const tokens = generateTokens(user);
-    res.json({ user: { id: user.id, email: user.email, role: user.role }, token: tokens.accessToken, refreshToken: tokens.refreshToken });
+    res.json({
+      user: { id: user.id, email: user.email, role: user.role },
+      token: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    logger.error('[Auth] login failed internally', { detail: String(err?.message ?? err) });
+    res.status(500).json({ error: 'Something went wrong signing you in. Please try again.' });
   }
 };
 
@@ -260,6 +358,16 @@ export const refresh = async (req: Request, res: Response) => {
 
     if (!user) {
       return res.status(401).json({ error: 'User not found' });
+    }
+
+    // Without this a deactivated member keeps minting fresh access tokens for
+    // the refresh token's full 7 days, which is why Deactivate did nothing.
+    // Checked here and at login rather than in authenticateToken, so an ordinary
+    // request does not pay for a database round trip: the residual window is one
+    // access token, 15 minutes.
+    if (!user.isActive) {
+      logger.warn('[Auth] refresh refused — account is deactivated', { userId: user.id });
+      return res.status(401).json({ error: 'This account is no longer active.' });
     }
 
     // Reject a token minted before the password last changed.
@@ -305,18 +413,21 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
       }
     });
     if (!user) return res.status(404).json({ error: 'User not found' });
-    
+
     const { passwordHash, ...safeUser } = user;
     res.json(safeUser);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    logger.error('[Auth] profile read failed internally', {
+      detail: String(err?.message ?? err),
+    });
+    res.status(500).json({ error: 'Something went wrong loading your profile. Please try again.' });
   }
 };
 
 const updateProfileSchema = z.object({
   firstName: z.string().optional(),
   lastName: z.string().optional(),
-  email: z.string().email().optional(),
+  email: z.string().trim().email().optional(),
   phone: z.string().optional(),
   address: z.string().optional(),
   discountMode: z.enum(['PRICE_REDUCTION', 'PLATFORM_CREDITS']).optional(),
@@ -327,9 +438,11 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
 
   try {
     const data = updateProfileSchema.parse(req.body);
+    // Normalised on the way in, or a member could set MixedCase@x.com here and
+    // then be unable to sign in, because login looks the address up lowercased.
     const user = await prisma.user.update({
       where: { id: req.user.id },
-      data,
+      data: data.email ? { ...data, email: normaliseEmail(data.email) } : data,
       include: {
         wallet: true,
         merchant: true,
@@ -342,6 +455,12 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
     res.json(safeUser);
   } catch (err: any) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues });
-    res.status(500).json({ error: err.message });
+    if (err?.code === 'P2002') {
+      return res.status(400).json({ error: 'That email address is already in use.' });
+    }
+    logger.error('[Auth] profile update failed internally', {
+      detail: String(err?.message ?? err),
+    });
+    res.status(500).json({ error: 'Something went wrong saving your profile. Please try again.' });
   }
 };

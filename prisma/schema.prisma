@@ -26,6 +26,11 @@ model User {
   phone               String?
   address             String?
   isActive            Boolean               @default(true)
+    /// Per-account login throttle, on top of the per-IP limiter. Without it a
+    /// distributed attack against one account is unbounded, because the IP
+    /// limiter only ever sees a handful of attempts from each source.
+    failedLoginAttempts Int                 @default(0)
+    lockedUntil         DateTime?
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt
   // Terms/Privacy acceptance captured at signup (CAN-SPAM / consent record).
