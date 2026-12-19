@@ -182,6 +182,7 @@ async function startServer() {
   // reset routes are a token-guessing surface.
   app.use('/api/auth/forgot-password', authLimiter);
   app.use('/api/auth/reset-password', authLimiter);
+  app.use('/api/auth/verify-email', authLimiter);
 
   // Compliance sync triggers kick off expensive IRS / state-standing downloads
   // (10–30 min jobs). Even though these are now PLATFORM-only (audit D5), cap them

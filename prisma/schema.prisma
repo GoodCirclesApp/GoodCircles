@@ -31,6 +31,10 @@ model User {
     /// limiter only ever sees a handful of attempts from each source.
     failedLoginAttempts Int                 @default(0)
     lockedUntil         DateTime?
+    /// Set when the member follows the link in the confirmation email. Nothing
+    /// is gated on it yet: what verification should block is a product decision,
+    /// and once it is made the gate is one condition against this column.
+    emailVerifiedAt     DateTime?
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt
   // Terms/Privacy acceptance captured at signup (CAN-SPAM / consent record).
@@ -58,6 +62,7 @@ model User {
   emailCampaigns      EmailCampaign[]
   emailRecipients     EmailRecipient[]
   passwordResetTokens PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
 }
 
 model MerchantReferral {
@@ -2198,6 +2203,26 @@ model PasswordResetToken {
   tokenHash String    @unique
   expiresAt DateTime
   /// Set the moment the token is spent. A token with this set is refused.
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+/// A single-use link proving the registrant can read mail at the address.
+///
+/// Same discipline as PasswordResetToken and for the same reasons: 32 random
+/// bytes, only the SHA-256 hash stored, single use, and issuing a new one
+/// retires the outstanding ones. The expiry is a day rather than an hour,
+/// because this is not a credential-recovery path and someone opening it the
+/// next morning should not be punished for it.
+model EmailVerificationToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 of the raw token.
+  tokenHash String    @unique
+  expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
 

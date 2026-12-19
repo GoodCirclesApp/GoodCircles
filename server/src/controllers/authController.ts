@@ -8,6 +8,7 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import { IrsVerificationService } from '../services/irsVerificationService';
 import { decideNonprofitVerification } from '../services/nonprofitVerificationService';
 import { sendMerchantWelcomeEmail, sendNonprofitWelcomeEmail } from '../services/emailService';
+import { sendVerification } from '../services/emailVerificationService';
 
 /**
  * A bcrypt hash of a value nobody can present. The user-miss path compares
@@ -203,6 +204,17 @@ export const register = async (req: Request, res: Response) => {
       }
 
       return user;
+    });
+
+    // Confirmation link. Fire-and-forget on purpose: a mail failure must not
+    // fail the registration, and the member is already signed in by the response
+    // below. Nothing is gated on confirmation yet, so an unsent link costs the
+    // member nothing today beyond an unconfirmed flag.
+    sendVerification(result.id).catch((err) => {
+      logger.error('[Auth] failed to send the confirmation email', {
+        userId: result.id,
+        detail: String(err?.message ?? err),
+      });
     });
 
     // Send welcome email based on role

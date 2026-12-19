@@ -18,6 +18,7 @@ import { neighborService } from './services/neighborService';
 import ErrorBoundary from './components/ErrorBoundary';
 import { registerToastHandler } from './hooks/toast';
 import { LegalPages, LegalDoc } from './components/LegalPages';
+import { EmailVerificationLanding } from './components/EmailVerificationLanding';
 
 // --- Lazy-loaded views (code-split per route for faster mobile loads) ---
 /**
@@ -125,8 +126,23 @@ const RESET_TOKEN_FROM_URL: string | null = (() => {
   }
 })();
 
+/**
+ * Confirmation links arrive as /verify-email?token=… . Read alongside the reset
+ * token for the same reason: the SPA reads nothing else from the URL.
+ */
+const VERIFY_TOKEN_FROM_URL: string | null = (() => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const token = new URLSearchParams(window.location.search).get('token');
+    return window.location.pathname.startsWith('/verify-email') && token ? token : null;
+  } catch {
+    return null;
+  }
+})();
+
 const App: React.FC = () => {
   const store = useGoodCirclesStore();
+  const [verifyToken, setVerifyToken] = useState<string | null>(VERIFY_TOKEN_FROM_URL);
   const [nonprofits, setNonprofits] = useState<Nonprofit[]>([]);
   const [realNonprofits, setRealNonprofits] = useState<any[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -300,6 +316,28 @@ const App: React.FC = () => {
       showToast('Checkout failed. Please try again.', 'error');
     }
   };
+
+  // The confirmation link short-circuits everything, signed in or not: the token
+  // is the proof, so it must not depend on which account this device happens to
+  // hold a session for. Placed above the auth-loading splash so following the
+  // link never flashes the login screen first.
+  if (verifyToken) {
+    return (
+      <EmailVerificationLanding
+        token={verifyToken}
+        onDone={() => {
+          // Drop the token from the URL so a refresh does not re-run it, and
+          // fall through to whatever the session warrants.
+          try {
+            window.history.replaceState({}, '', '/');
+          } catch {
+            /* non-fatal; the state change below still moves the app on */
+          }
+          setVerifyToken(null);
+        }}
+      />
+    );
+  }
 
   // While a stored session token is being verified, show a branded splash instead
   // of flashing the login screen for already-authenticated users on hard refresh.

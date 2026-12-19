@@ -88,6 +88,26 @@ export const authService = {
     return apiClient.post<{ success: boolean; note: string }>('/auth/reset-password', { token, password });
   },
 
+  /** Follow the link from the confirmation email. The token is the proof, so no session is needed. */
+  async verifyEmail(token: string): Promise<{ success: boolean; alreadyVerified: boolean; note: string }> {
+    return apiClient.get<{ success: boolean; alreadyVerified: boolean; note: string }>(
+      '/auth/verify-email',
+      { token },
+    );
+  },
+
+  /** Ask for another confirmation link. Requires a signed-in member by design. */
+  async resendVerification(): Promise<{ ok: boolean; alreadyVerified: boolean; message: string }> {
+    return apiClient.post<{ ok: boolean; alreadyVerified: boolean; message: string }>(
+      '/auth/resend-verification',
+      {},
+    );
+  },
+
+  async verificationStatus(): Promise<{ verified: boolean; verifiedAt: string | null }> {
+    return apiClient.get<{ verified: boolean; verifiedAt: string | null }>('/auth/verification-status');
+  },
+
   async getProfile(): Promise<User> {
     const data = await apiClient.get<any>('/auth/profile');
     return {
