@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useIdentityStore } from '../hooks/useIdentityStore';
+import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
 import { CheckCircle, Lock, Activity, Info } from 'lucide-react';
 
 export const MerchantIncentivesView: React.FC = () => {
-  const { currentUser } = useIdentityStore();
+  const { currentUser } = useGoodCirclesStore();
   const [incentives, setIncentives] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 

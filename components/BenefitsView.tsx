@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useIdentityStore } from '../hooks/useIdentityStore';
+import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
 import { Shield, CheckCircle, Lock, TrendingDown, Users, Activity } from 'lucide-react';
 
 export const BenefitsView: React.FC = () => {
-  const { currentUser } = useIdentityStore();
+  const { currentUser } = useGoodCirclesStore();
   const [eligibility, setEligibility] = useState<any>(null);
   const [programs, setPrograms] = useState<any[]>([]);
   const [enrollments, setEnrollments] = useState<any>(null);

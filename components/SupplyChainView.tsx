@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useIdentityStore } from '../hooks/useIdentityStore';
+import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
 import { Truck, CheckCircle, Lock, TrendingUp, MapPin, Star, Activity } from 'lucide-react';
 
 export const SupplyChainView: React.FC = () => {
-  const { currentUser } = useIdentityStore();
+  const { currentUser } = useGoodCirclesStore();
   const [status, setStatus] = useState<any[]>([]);
   const [matches, setMatches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);

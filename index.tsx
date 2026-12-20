@@ -11,6 +11,7 @@ import '@fontsource/fira-sans/400.css';
 import '@fontsource/fira-sans/500.css';
 import '@fontsource/fira-sans/600.css';
 import App from './App';
+import { GoodCirclesProvider } from './hooks/useGoodCirclesStore';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -20,6 +21,8 @@ if (!rootElement) {
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
-    <App />
+    <GoodCirclesProvider>
+      <App />
+    </GoodCirclesProvider>
   </React.StrictMode>
 );
