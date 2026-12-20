@@ -626,7 +626,11 @@ const App: React.FC = () => {
                 bookings={store.bookings}
                 selectedNonprofit={selectedNonprofit}
                 onInvoiceClick={store.setSelectedInvoiceOrder}
-                onCancelBooking={store.cancelBooking}
+                onCancelBooking={(id, reason, method) =>
+                  store.cancelBooking(id, reason, method).catch((e: any) =>
+                    showToast(e?.message || 'Could not cancel that booking.', 'error'),
+                  )
+                }
                 currentUser={store.currentUser}
                 onNavigate={(v) => store.setActiveView(v as any)}
               />
@@ -650,10 +654,27 @@ const App: React.FC = () => {
               <MerchantScheduleView
                 bookings={store.bookings}
                 availability={store.availability}
-                onConfirm={store.confirmBooking}
-                onComplete={store.completeBooking}
-                onCancel={store.cancelBooking}
-                onUpdateAvailability={store.updateAvailability}
+                onConfirm={(id) =>
+                  store.confirmBooking(id).catch((e: any) =>
+                    showToast(e?.message || 'Could not confirm that booking.', 'error'),
+                  )
+                }
+                onComplete={(id, method) =>
+                  store.completeBooking(id, method).catch((e: any) => {
+                    showToast(e?.message || 'Could not complete that booking. Nothing was charged.', 'error');
+                    return undefined;
+                  })
+                }
+                onCancel={(id, reason, method) =>
+                  store.cancelBooking(id, reason, method).catch((e: any) =>
+                    showToast(e?.message || 'Could not cancel that booking.', 'error'),
+                  )
+                }
+                onUpdateAvailability={(avail) =>
+                  store.updateAvailability(avail).catch((e: any) =>
+                    showToast(e?.message || 'Could not save your availability.', 'error'),
+                  )
+                }
               />
             )}
             {store.activeView === 'NETTING' && <NettingDashboard merchantId={store.currentUser?.merchantId || ''} />}

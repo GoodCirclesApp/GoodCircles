@@ -6,6 +6,7 @@ import { ProductReviews } from './ProductReviews';
 import { GC_DISCOUNT_RATE } from '../constants';
 import { BrandSubmark } from './BrandAssets';
 import { format, addDays } from 'date-fns';
+import { apiClient } from '../services/apiClient';
 
 interface Props {
   product: Product | null;
@@ -52,26 +53,20 @@ export const ProductDetailModal: React.FC<Props> = ({
     if (!product || !selectedSlot) return;
     setIsBooking(true);
     try {
-      const response = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          listingId: product.id,
-          scheduledDate: selectedDate,
-          scheduledTime: selectedSlot,
-          durationMinutes: 60, // Default duration
-        }),
+      // Was raw fetch with only a Content-Type header. /api/bookings sits behind
+      // authenticateToken, so every attempt to book a service answered 401 and
+      // the shopper was shown "Booking failed: Access token required".
+      await apiClient.post('/bookings', {
+        listingId: product.id,
+        scheduledDate: selectedDate,
+        scheduledTime: selectedSlot,
+        durationMinutes: 60, // Default duration
       });
-      if (response.ok) {
-        onToast?.('Booking request sent! The merchant will confirm shortly.', 'success');
-        onClose();
-      } else {
-        const error = await response.json();
-        onToast?.(`Booking failed: ${error.error}`, 'error');
-      }
-    } catch (error) {
+      onToast?.('Booking request sent! The merchant will confirm shortly.', 'success');
+      onClose();
+    } catch (error: any) {
       console.error('Booking error:', error);
-      onToast?.('An error occurred while booking.', 'error');
+      onToast?.(error?.message || 'An error occurred while booking.', 'error');
     } finally {
       setIsBooking(false);
     }
