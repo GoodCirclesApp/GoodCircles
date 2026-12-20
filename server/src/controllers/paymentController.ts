@@ -40,7 +40,9 @@ export const createCheckout = async (req: AuthRequest, res: Response) => {
     for (const item of items) {
       const ps = await prisma.productService.findUnique({
         where: { id: item.id },
-        include: { merchant: true }
+        // The merchant's own user is included so the seller's email confirmation
+        // can be checked below without a second round trip per item.
+        include: { merchant: { include: { user: { select: { emailVerifiedAt: true } } } } }
       });
       if (!ps) continue;
       totalGross += Number(ps.price) * item.quantity;
@@ -71,6 +73,22 @@ export const createCheckout = async (req: AuthRequest, res: Response) => {
     }
 
     const merchant = itemDetails[0].ps.merchant;
+
+    // Selling waits on the seller's confirmation too, not just the buyer's.
+    // Phrased so the shopper understands this is not their problem and not their
+    // fault — they have done nothing wrong and there is nothing for them to fix.
+    if (!merchant.user?.emailVerifiedAt) {
+      logger.warn('[Checkout] refused — the seller has not confirmed their email address', {
+        merchantId: merchant.id,
+      });
+      return res.status(409).json({
+        error:
+          'This merchant has not finished setting up their account yet, so their items ' +
+          'cannot be bought at the moment. Nothing has been charged.',
+        reason: 'SELLER_EMAIL_NOT_CONFIRMED',
+      });
+    }
+
     if (!merchant.stripeAccountId) {
       return res.status(400).json({ error: 'Merchant is not yet onboarded for payments' });
     }

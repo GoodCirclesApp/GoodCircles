@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as merchantController from '../controllers/merchantController';
 import { authenticateToken, authorizeRole } from '../middleware/authMiddleware';
 import { requireVerified } from '../middleware/verifyMiddleware';
+import { requireConfirmedEmail } from '../middleware/emailConfirmedMiddleware';
 
 const router = Router();
 
@@ -13,8 +14,14 @@ router.get('/profile', merchantController.getProfile);
 router.put('/profile', merchantController.updateProfile);
 
 router.get('/listings', merchantController.getMyListings);
-router.post('/listings', requireVerified, merchantController.createListing);
-router.put('/listings/:id', requireVerified, merchantController.updateListing);
+// requireVerified is organisation approval; requireConfirmedEmail is the member's
+// own address. Both are needed to put something in front of shoppers.
+//
+// Delete is deliberately NOT gated on confirmation: taking your own listing down
+// is the one action it would be perverse to block, and an unconfirmed merchant
+// may well want to withdraw something while they sort the email out.
+router.post('/listings', requireVerified, requireConfirmedEmail, merchantController.createListing);
+router.put('/listings/:id', requireVerified, requireConfirmedEmail, merchantController.updateListing);
 router.delete('/listings/:id', requireVerified, merchantController.deleteListing);
 
 router.get('/transactions', merchantController.getTransactionHistory);
@@ -42,10 +49,10 @@ router.get('/schedule', merchantController.getSchedule);
 router.get('/calendar/feed.ics', merchantController.getCalendarFeed);
 
 // B2B restocking
-router.post('/b2b/order', merchantController.placeB2BOrder);
+router.post('/b2b/order', requireConfirmedEmail, merchantController.placeB2BOrder);
 
 // In-person QR checkout
-router.post('/qr-checkout', merchantController.processQrCheckout);
+router.post('/qr-checkout', requireConfirmedEmail, merchantController.processQrCheckout);
 
 // COGS suggestions from supply chain
 router.get('/cogs-suggestions', merchantController.getCogsSuggestions);

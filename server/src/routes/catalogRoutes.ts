@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { authenticateToken, AuthRequest } from '../middleware/authMiddleware';
+import { requireConfirmedEmail } from '../middleware/emailConfirmedMiddleware';
 import { getStripe } from '../services/stripeService';
 import { GC_DISCOUNT_RATE, NONPROFIT_RATE, PLATFORM_RATE, MERCHANT_PROFIT_RATE } from '../lib/splitRates';
 
@@ -85,7 +86,7 @@ router.post('/scan', ...requireMerchant, async (req: AuthRequest, res: Response)
  * POST /api/catalog/checkout
  * Creates CatalogImport + CatalogBilling records and returns the import ID.
  */
-router.post('/checkout', ...requireMerchant, async (req: AuthRequest, res: Response) => {
+router.post('/checkout', ...requireMerchant, requireConfirmedEmail, async (req: AuthRequest, res: Response) => {
   try {
     const { tier, platform, productCount } = req.body;
     const merchant = (req as any).merchant;
@@ -242,7 +243,7 @@ router.post('/import/:importId/bulk-action', ...requireMerchant, async (req: Aut
  * POST /api/catalog/import/:importId/publish
  * Enforces COGS verification + margin validation before writing to ProductService.
  */
-router.post('/import/:importId/publish', ...requireMerchant, async (req: AuthRequest, res: Response) => {
+router.post('/import/:importId/publish', ...requireMerchant, requireConfirmedEmail, async (req: AuthRequest, res: Response) => {
   try {
     const importId = String(req.params.importId);
     const merchant = (req as any).merchant;

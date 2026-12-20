@@ -19,6 +19,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { registerToastHandler } from './hooks/toast';
 import { LegalPages, LegalDoc } from './components/LegalPages';
 import { EmailVerificationLanding } from './components/EmailVerificationLanding';
+import { EmailConfirmationBanner } from './components/EmailConfirmationBanner';
 
 // --- Lazy-loaded views (code-split per route for faster mobile loads) ---
 /**
@@ -455,6 +456,10 @@ const App: React.FC = () => {
   return (
     <ErrorBoundary>
       <div className="min-h-screen bg-[#FDFCFE] flex flex-col font-sans relative overflow-x-hidden">
+        {/* Renders nothing once the address is confirmed. Present because the
+            publish/buy/sell gate without a way to request a new link is a trap:
+            the link expires after 24 hours. */}
+        <EmailConfirmationBanner />
         {store.impersonationRole && (
           <div className="sticky top-0 z-[110] bg-[#A20021] text-white px-4 py-2 flex items-center justify-between text-xs font-black uppercase tracking-widest">
             <span>Admin Impersonation Active — Viewing as {store.impersonationRole}</span>
