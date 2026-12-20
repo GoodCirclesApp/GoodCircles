@@ -158,18 +158,45 @@ async function startServer() {
   }));
 
   // ── Rate limiting ──────────────────────────────────────────────
+  // One page load of the SPA fires roughly 25 API calls — profile, wallet,
+  // governance, marketplace, feed and the rest, several of them twice because
+  // the store boots before the view decides what to render. At the old ceiling
+  // of 200 per 15 minutes that was EIGHT page loads before a member was locked
+  // out, which is what happened on 19 December: confirming two accounts, with
+  // reloads in between, exhausted the budget and the app started answering 429.
+  //
+  // Two changes, both of which that incident forced:
+  //
+  // 1. The ceiling is raised. 1000 per 15 minutes is ~66 a minute, which still
+  //    bounds abuse but leaves room for ordinary use of a data-hungry SPA.
+  // 2. /api/auth and the health probe are SKIPPED here. Auth has its own,
+  //    stricter limiter below; counting it twice meant ordinary app use could
+  //    exhaust the shared budget and then refuse the very login needed to
+  //    recover — a lockout with no way out except waiting. The readiness probe
+  //    is polled by the status badge every 60 seconds from the member's own
+  //    browser, so it was spending their quota to tell them the service was up:
+  //    148 of 426 requests in one sample.
   const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: isProd ? 200 : 1000,
+    max: isProd ? 1000 : 5000,
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: 'Too many requests. Please try again in a few minutes.' },
+    // Mounted at '/api/', so Express strips that prefix and req.path reads
+    // '/auth/login'. Both spellings are matched rather than relying on it:
+    // if this predicate silently stopped matching, the lockout would come back.
+    skip: (req) => /^\/(api\/)?(auth|health)(\/|$)/.test(req.path),
   });
   app.use('/api/', apiLimiter);
 
+  // 20 was tight once refresh, verify-email and password reset all landed here:
+  // several tabs refreshing at once could spend it. Raised to 50, which is still
+  // restrictive for guessing, because the real brute-force control is now the
+  // PER-ACCOUNT lockout in authController — ten failures locks that account for
+  // fifteen minutes regardless of how many addresses the attempts come from.
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: isProd ? 20 : 100,
+    max: isProd ? 50 : 200,
     message: { error: 'Too many auth attempts. Please try again later.' },
   });
   app.use('/api/auth/login', authLimiter);
