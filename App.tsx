@@ -12,6 +12,7 @@ import { Nonprofit, Order, Review } from './types';
 import { WishlistDrawer } from './components/WishlistDrawer';
 import { PersonalShopper } from './components/PersonalShopper';
 import { AuthSystem } from './components/AuthSystem';
+import type { SignupRole } from './components/SignupFlow';
 import { marketplaceService } from './services/marketplaceService';
 import { authService } from './services/authService';
 import { neighborService } from './services/neighborService';
@@ -151,6 +152,9 @@ const App: React.FC = () => {
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [showPublicImpact, setShowPublicImpact] = useState(false);
   const [showMerchantLanding, setShowMerchantLanding] = useState(false);
+  // Set when a role landing page's call to action is pressed, so the auth
+  // screen opens on signup with that role chosen instead of on the login form.
+  const [signupIntent, setSignupIntent] = useState<{ role?: SignupRole } | null>(null);
   const [showNeighborLanding, setShowNeighborLanding] = useState(false);
   const [showNonprofitLanding, setShowNonprofitLanding] = useState(false);
   const [showCdfiLanding, setShowCdfiLanding] = useState(false);
@@ -359,24 +363,30 @@ const App: React.FC = () => {
       return <Suspense fallback={null}><PublicImpactDashboard onClose={() => setShowPublicImpact(false)} onJoin={() => setShowPublicImpact(false)} /></Suspense>;
     }
     if (showMerchantLanding) {
-      return <Suspense fallback={null}><MerchantLandingPage onBack={() => setShowMerchantLanding(false)} onSignUp={() => setShowMerchantLanding(false)} /></Suspense>;
+      return <Suspense fallback={null}><MerchantLandingPage onBack={() => setShowMerchantLanding(false)} onSignUp={() => { setShowMerchantLanding(false); setSignupIntent({ role: 'MERCHANT' }); }} /></Suspense>;
     }
     if (showNeighborLanding) {
-      return <Suspense fallback={null}><NeighborLandingPage onBack={() => setShowNeighborLanding(false)} onSignUp={() => setShowNeighborLanding(false)} /></Suspense>;
+      return <Suspense fallback={null}><NeighborLandingPage onBack={() => setShowNeighborLanding(false)} onSignUp={() => { setShowNeighborLanding(false); setSignupIntent({ role: 'NEIGHBOR' }); }} /></Suspense>;
     }
     if (showNonprofitLanding) {
-      return <Suspense fallback={null}><NonprofitLandingPage onBack={() => setShowNonprofitLanding(false)} onSignUp={() => setShowNonprofitLanding(false)} /></Suspense>;
+      return <Suspense fallback={null}><NonprofitLandingPage onBack={() => setShowNonprofitLanding(false)} onSignUp={() => { setShowNonprofitLanding(false); setSignupIntent({ role: 'NONPROFIT' }); }} /></Suspense>;
     }
     if (showCdfiLanding) {
-      return <Suspense fallback={null}><CdfiLandingPage onBack={() => setShowCdfiLanding(false)} onSignUp={() => setShowCdfiLanding(false)} /></Suspense>;
+      return <Suspense fallback={null}><CdfiLandingPage onBack={() => setShowCdfiLanding(false)} onSignUp={() => { setShowCdfiLanding(false); setSignupIntent({ role: 'CDFI' }); }} /></Suspense>;
     }
     if (showMunicipalLanding) {
-      return <Suspense fallback={null}><MunicipalLandingPage onBack={() => setShowMunicipalLanding(false)} onSignUp={() => setShowMunicipalLanding(false)} /></Suspense>;
+      return <Suspense fallback={null}><MunicipalLandingPage onBack={() => setShowMunicipalLanding(false)} onSignUp={() => { setShowMunicipalLanding(false); setSignupIntent({}); }} /></Suspense>;
     }
     return (
       <div>
         {legalDoc && <LegalPages doc={legalDoc} onClose={() => setLegalDoc(null)} onSelect={setLegalDoc} />}
-        <AuthSystem onLogin={store.login} onShowLegal={setLegalDoc} resetToken={RESET_TOKEN_FROM_URL} />
+        <AuthSystem
+          onLogin={store.login}
+          onShowLegal={setLegalDoc}
+          resetToken={RESET_TOKEN_FROM_URL}
+          initialView={signupIntent ? 'SIGNUP' : undefined}
+          initialRole={signupIntent?.role}
+        />
         {/* ── Pre-login role selector bar ─────────────────────────────────────
             Two rows: primary actions (top) and partner channels (bottom).
             Each button uses the same elevated glass-pill treatment. ───────── */}

@@ -3,7 +3,7 @@ import { BrandLogo } from './BrandAssets';
 import { authService } from '../services/authService';
 import { WelcomeEmailService } from '../services/welcomeEmailService';
 import { MerchantOnboarding } from './MerchantOnboarding';
-import { SignupFlow } from './SignupFlow';
+import { SignupFlow, type SignupRole } from './SignupFlow';
 import { LegalDoc, TERMS_VERSION } from './LegalPages';
 
 interface Props {
@@ -11,11 +11,20 @@ interface Props {
   onShowLegal?: (doc: LegalDoc) => void;
   /** Present when the page was opened from a reset link. */
   resetToken?: string | null;
+  /**
+   * Which view to open on. Set to SIGNUP when the member arrived from a role
+   * landing page, whose calls to action previously only closed the landing and
+   * returned them to the login form -- which read as the sign-up button
+   * looping back to login, because that is exactly what it did.
+   */
+  initialView?: 'LOGIN' | 'SIGNUP';
+  /** Role to preselect on the signup form, from that same landing page. */
+  initialRole?: SignupRole;
 }
 
-export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken }) => {
+export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, initialView, initialRole }) => {
   const [view, setView] = useState<'LOGIN' | 'SIGNUP' | 'RECOVERY' | 'RESET' | 'MERCHANT_ONBOARDING'>(
-    resetToken ? 'RESET' : 'LOGIN',
+    resetToken ? 'RESET' : (initialView ?? 'LOGIN'),
   );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -119,7 +128,7 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken }
   };
 
   return (
-    <div className="min-h-screen bg-[#FDFCFE] flex flex-col items-center justify-center p-6 relative overflow-hidden font-sans">
+    <div className="min-h-screen bg-[#FDFCFE] flex flex-col items-center justify-center p-6 pb-44 relative overflow-hidden font-sans">
       <div className="absolute top-0 right-0 w-96 h-96 bg-[#7851A9]/5 rounded-full blur-[120px] -mr-48 -mt-48" />
 
       <main id="main-content" className="w-full max-w-xl z-10 space-y-12">
@@ -175,6 +184,7 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken }
               onComplete={onLogin}
               onMerchantOnboarding={() => setView('MERCHANT_ONBOARDING')}
               onShowLegal={onShowLegal}
+              initialRole={initialRole}
             />
           )}
 

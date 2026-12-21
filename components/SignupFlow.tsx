@@ -11,9 +11,11 @@ interface Props {
   onComplete: (email: string, password?: string) => Promise<any>;
   onMerchantOnboarding: () => void;
   onShowLegal?: (doc: LegalDoc) => void;
+  /** Preselect the role when signup was reached from a role landing page. */
+  initialRole?: SignupRole;
 }
 
-type SignupRole = 'NEIGHBOR' | 'MERCHANT' | 'NONPROFIT' | 'CDFI';
+export type SignupRole = 'NEIGHBOR' | 'MERCHANT' | 'NONPROFIT' | 'CDFI';
 
 const ROLE_CONFIG: Record<SignupRole, {
   label: string;
@@ -73,8 +75,8 @@ const ROLE_CONFIG: Record<SignupRole, {
   },
 };
 
-export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, onShowLegal }) => {
-  const [role, setRole] = useState<SignupRole>('NEIGHBOR');
+export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, onShowLegal, initialRole }) => {
+  const [role, setRole] = useState<SignupRole>(initialRole ?? 'NEIGHBOR');
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
