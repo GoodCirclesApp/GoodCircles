@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { apiClient } from '../services/apiClient';
 import { motion } from 'motion/react';
 import { 
   BarChart3, 
@@ -30,9 +31,9 @@ export const AdminDataCoopDashboard: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const res = await fetch('/api/data-coop/admin/dashboard');
-        if (!res.ok) throw new Error('Failed to fetch admin dashboard');
-        setData(await res.json());
+        // /api/data-coop is behind authenticateToken and this sent no header,
+        // so the admin board could only ever show its error state.
+        setData(await apiClient.get<AdminDashboardData>('/data-coop/admin/dashboard'));
       } catch (err: any) {
         setError(err.message);
       } finally {

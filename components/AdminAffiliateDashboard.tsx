@@ -4,7 +4,7 @@ import { Plus, ToggleLeft, ToggleRight, ExternalLink, DollarSign, TrendingUp, He
 // ── helpers ──────────────────────────────────────────────────────────────────
 
 const authHeaders = () => {
-  const token = localStorage.getItem('gc_access_token');
+  const token = localStorage.getItem('gc_auth_token');
   return {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),

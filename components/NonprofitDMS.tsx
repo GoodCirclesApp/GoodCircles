@@ -7,7 +7,7 @@ import {
 
 // ── API helpers ───────────────────────────────────────────────────────────────
 
-const token = () => localStorage.getItem('gc_access_token');
+const token = () => localStorage.getItem('gc_auth_token');
 const apiFetch = async (path: string, opts?: RequestInit) => {
   const res = await fetch(`/api/dms${path}`, {
     headers: { 'Content-Type': 'application/json', ...(token() ? { Authorization: `Bearer ${token()}` } : {}) },

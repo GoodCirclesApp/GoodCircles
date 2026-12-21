@@ -34,7 +34,7 @@ export const AffiliateProductCard: React.FC<Props> = ({ listing, currencySymbol 
   const handleClick = async () => {
     setClicked(true);
     try {
-      const token = localStorage.getItem('gc_access_token');
+      const token = localStorage.getItem('gc_auth_token');
       const headers: HeadersInit = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 

@@ -439,7 +439,7 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
   useEffect(() => {
     async function loadProducts() {
       try {
-        const token = localStorage.getItem('gc_access_token');
+        const token = localStorage.getItem('gc_auth_token');
         const headers: HeadersInit = {};
         if (token) headers['Authorization'] = `Bearer ${token}`;
         const response = await fetch(`/api/catalog/import/${jobId}/products`, { headers });
@@ -505,7 +505,7 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
   }, []);
 
   const authHeaders = useCallback((): HeadersInit => {
-    const token = localStorage.getItem('gc_access_token');
+    const token = localStorage.getItem('gc_auth_token');
     const h: HeadersInit = { 'Content-Type': 'application/json' };
     if (token) h['Authorization'] = `Bearer ${token}`;
     return h;
@@ -536,7 +536,7 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
   const handleEdit = useCallback(
     (productId: string, edits: Partial<ReviewProduct>) => {
       updateProduct(productId, edits);
-      const token = localStorage.getItem('gc_access_token');
+      const token = localStorage.getItem('gc_auth_token');
       const headers: HeadersInit = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
       fetch(`/api/catalog/import/${jobId}/products/${productId}`, {
@@ -551,7 +551,7 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
   const handleVerifyCogs = useCallback(
     (productId: string) => {
       updateProduct(productId, { cogsVerified: true });
-      const token = localStorage.getItem('gc_access_token');
+      const token = localStorage.getItem('gc_auth_token');
       const headers: HeadersInit = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
       fetch(`/api/catalog/import/${jobId}/products/${productId}`, {

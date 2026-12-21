@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
+import { apiClient } from '../services/apiClient';
+import { showToast } from '../hooks/toast';
 import { 
   BarChart3, 
   Lock, 
@@ -45,19 +47,21 @@ export const DataCoopDashboard: React.FC = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const statusRes = await fetch('/api/data-coop/status');
-      if (!statusRes.ok) throw new Error('Failed to fetch status');
-      const statusData = await statusRes.ok ? await statusRes.json() : null;
+      // Every /api/data-coop route is behind authenticateToken; these reads sent
+      // no Authorization header, so the whole screen answered 401.
+      const statusData = await apiClient.get<CoopStatus>('/data-coop/status');
       setStatus(statusData);
+      setError(null);
 
       if (statusData) {
         const insightsMap: Record<string, Insight[]> = {};
-        for (const s of statusData.statuses) {
-          if (s.insightsAvailable && statusData.isMember) {
-            const insightsRes = await fetch(`/api/data-coop/insights?category=${encodeURIComponent(s.category)}&regionId=${s.regionId || ''}`);
-            if (insightsRes.ok) {
-              insightsMap[s.category] = await insightsRes.json();
-            }
+        for (const s of (statusData as any).statuses ?? []) {
+          if (s.insightsAvailable && (statusData as any).isMember) {
+            try {
+              insightsMap[s.category] = await apiClient.get<Insight[]>(
+                `/data-coop/insights?category=${encodeURIComponent(s.category)}&regionId=${s.regionId || ''}`,
+              );
+            } catch { /* one category failing must not blank the whole board */ }
           }
         }
         setInsights(insightsMap);
@@ -75,33 +79,29 @@ export const DataCoopDashboard: React.FC = () => {
 
   const handleJoin = async () => {
     try {
-      const res = await fetch('/api/data-coop/join', { method: 'POST' });
-      if (res.ok) fetchData();
-    } catch (err) {
-      console.error('Failed to join coop:', err);
+      await apiClient.post('/data-coop/join', {});
+      fetchData();
+    } catch (err: any) {
+      showToast(err?.message || 'Could not join the data co-op.', 'error');
     }
   };
 
   const handleLeave = async () => {
     if (!window.confirm('Are you sure you want to leave the Data Coop? You will lose free access to market insights.')) return;
     try {
-      const res = await fetch('/api/data-coop/leave', { method: 'POST' });
-      if (res.ok) fetchData();
-    } catch (err) {
-      console.error('Failed to leave coop:', err);
+      await apiClient.post('/data-coop/leave', {});
+      fetchData();
+    } catch (err: any) {
+      showToast(err?.message || 'Could not leave the data co-op.', 'error');
     }
   };
 
   const handlePurchase = async (category: string, regionId: string | null) => {
     try {
-      const res = await fetch('/api/data-coop/insights/premium', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ category, regionId })
-      });
-      if (res.ok) fetchData();
-    } catch (err) {
-      console.error('Failed to purchase premium access:', err);
+      await apiClient.post('/data-coop/insights/premium', { category, regionId });
+      fetchData();
+    } catch (err: any) {
+      showToast(err?.message || 'Could not unlock that insight.', 'error');
     }
   };
 

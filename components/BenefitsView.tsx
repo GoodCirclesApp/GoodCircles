@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
 import { Shield, CheckCircle, Lock, TrendingDown, Users, Activity } from 'lucide-react';
+import { apiClient } from '../services/apiClient';
+import { showToast } from '../hooks/toast';
 
 export const BenefitsView: React.FC = () => {
   const { currentUser } = useGoodCirclesStore();
@@ -8,6 +10,11 @@ export const BenefitsView: React.FC = () => {
   const [programs, setPrograms] = useState<any[]>([]);
   const [enrollments, setEnrollments] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  // Every /api/benefits route sits behind authenticateToken, and these reads
+  // carried no Authorization header, so all four answered 401. The eligibility
+  // body then had no thresholdMet and the page rendered SYSTEM LOCKED -- telling
+  // merchants they had not met a threshold nobody had actually checked.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     fetchEligibility();
@@ -15,16 +22,16 @@ export const BenefitsView: React.FC = () => {
 
   const fetchEligibility = async () => {
     try {
-      const res = await fetch('/api/benefits/merchant/eligibility');
-      const data = await res.json();
+      const data = await apiClient.get<any>('/benefits/merchant/eligibility');
       setEligibility(data);
-      
-      if (data.thresholdMet) {
+      setLoadFailed(false);
+
+      if (data?.thresholdMet) {
         fetchPrograms();
         fetchEnrollments();
       }
     } catch (err) {
-      console.error('Failed to fetch benefits eligibility:', err);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -32,38 +39,30 @@ export const BenefitsView: React.FC = () => {
 
   const fetchPrograms = async () => {
     try {
-      const res = await fetch('/api/benefits/programs');
-      const data = await res.json();
-      setPrograms(data);
+      setPrograms(await apiClient.get<any[]>('/benefits/programs'));
     } catch (err) {
-      console.error('Failed to fetch programs:', err);
+      setLoadFailed(true);
     }
   };
 
   const fetchEnrollments = async () => {
     if (!currentUser?.merchantId) return;
     try {
-      const res = await fetch(`/api/benefits/merchant/${currentUser.merchantId}`);
-      const data = await res.json();
-      setEnrollments(data);
+      setEnrollments(await apiClient.get<any>(`/benefits/merchant/${currentUser.merchantId}`));
     } catch (err) {
-      console.error('Failed to fetch enrollments:', err);
+      setLoadFailed(true);
     }
   };
 
   const handleEnroll = async (programId: string) => {
     if (!currentUser?.merchantId) return;
     try {
-      const res = await fetch(`/api/benefits/programs/${programId}/enroll`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ merchantId: currentUser.merchantId })
-      });
-      if (res.ok) {
-        fetchEnrollments();
-      }
-    } catch (err) {
-      console.error('Failed to enroll:', err);
+      await apiClient.post(`/benefits/programs/${programId}/enroll`, { merchantId: currentUser.merchantId });
+      fetchEnrollments();
+    } catch (err: any) {
+      // Previously `if (res.ok)` with no else: pressing Enroll on a failed call
+      // did nothing at all and said nothing at all.
+      showToast(err?.message || 'Could not enrol you in that program.', 'error');
     }
   };
 
@@ -87,7 +86,16 @@ export const BenefitsView: React.FC = () => {
         </div>
       </div>
 
-      {!eligibility?.thresholdMet ? (
+      {loadFailed ? (
+        <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl sm:rounded-[3rem] p-5 sm:p-12 space-y-3">
+          <h2 className="text-xl sm:text-3xl font-black italic uppercase text-amber-900">Benefits could not be checked</h2>
+          <p className="text-amber-900 font-medium">
+            We could not reach the benefits service, so we cannot tell you whether the community has hit the threshold yet.
+            This is not a decision about your eligibility.
+          </p>
+          <button onClick={() => { setLoading(true); fetchEligibility(); }} className="px-6 py-3 bg-amber-900 text-white rounded-xl text-xs font-black uppercase tracking-widest">Try again</button>
+        </div>
+      ) : !eligibility?.thresholdMet ? (
         <div className="bg-white border-2 border-black rounded-2xl sm:rounded-[3rem] p-5 sm:p-12 space-y-10 relative overflow-hidden shadow-xl">
           <div className="absolute top-0 right-0 w-64 h-64 bg-[#7851A9]/5 rounded-full blur-3xl -mr-32 -mt-32"></div>
           
