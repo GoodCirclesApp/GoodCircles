@@ -544,7 +544,10 @@ export const setupStripe = async (req: AuthRequest, res: Response) => {
     const base = process.env.APP_URL ?? '';
     const accountLink = await createAccountLink(
       nonprofit.stripeAccountId!,
-      `${base}/nonprofit/dashboard?stripe=success`,
+      // NOT ?stripe=success: Stripe returns the member here when they leave
+      // the flow, finished or not, so this said "success" even when setup was
+      // incomplete. The dashboard re-checks the real account status on mount.
+      `${base}/nonprofit/dashboard?stripe=returned`,
       `${base}/nonprofit/dashboard?stripe=refresh`
     );
 

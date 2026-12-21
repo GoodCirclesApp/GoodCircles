@@ -289,7 +289,9 @@ export const setupStripe = async (req: AuthRequest, res: Response) => {
 
     const accountLink = await createAccountLink(
       merchant.stripeAccountId!,
-      `${process.env.APP_URL}/merchant/dashboard?stripe=success`,
+      // See the note in nonprofitController: Stripe returns here on exit,
+      // not on completion, so this must not claim success.
+      `${process.env.APP_URL}/merchant/dashboard?stripe=returned`,
       `${process.env.APP_URL}/merchant/dashboard?stripe=refresh`
     );
 

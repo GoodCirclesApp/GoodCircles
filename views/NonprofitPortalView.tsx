@@ -109,7 +109,21 @@ export const NonprofitPortalView: React.FC = () => {
           </div>
           <div>
             <h2 className="text-lg sm:text-2xl font-black italic uppercase tracking-tighter">Impact Report: {currentUser?.firstName || 'Your Org'}.</h2>
-            <p className="text-slate-400 text-[10px] sm:text-xs font-medium">Your organization is actively receiving community-driven funding.</p>
+            {/* Was "Your organization is actively receiving community-driven
+                funding." — hardcoded, shown to every organization whether or
+                not payouts were enabled and whether or not a single dollar had
+                moved. The first nonprofit to test the platform reported exactly
+                that contradiction. It now follows the same payoutReady state as
+                the badge beside it, and describes capability rather than
+                activity: being able to receive funding is not the same as
+                receiving it. */}
+            <p className="text-slate-400 text-[10px] sm:text-xs font-medium">
+              {payoutReady === null
+                ? 'Checking your payout setup…'
+                : payoutReady
+                  ? 'Your organization is set up to receive community-driven funding.'
+                  : 'Payout setup is unfinished, so supporters cannot fund your organization yet.'}
+            </p>
           </div>
         </div>
         <div className="flex gap-4">
