@@ -2090,6 +2090,7 @@ const WaitlistManagement = () => {
   const [roleFilter, setRoleFilter] = useState('');
   const [loading, setLoading]     = useState(false);
   const [tab, setTab]             = useState<'waitlist' | 'overflow'>('waitlist');
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const limit = 50;
 
@@ -2098,26 +2099,48 @@ const WaitlistManagement = () => {
   async function load() {
     setLoading(true);
     try {
-      const base = tab === 'waitlist'
-        ? `/api/waitlist/admin?page=${page}&limit=${limit}${roleFilter ? `&role=${roleFilter}` : ''}`
-        : `/api/waitlist/admin/overflow`;
-      const res = await fetch(base, { headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json();
+      const path = tab === 'waitlist'
+        ? `/waitlist/admin?page=${page}&limit=${limit}${roleFilter ? `&role=${roleFilter}` : ''}`
+        : `/waitlist/admin/overflow`;
+      const data = await apiClient.get<{ entries?: any[]; total?: number }>(path);
       setEntries(data.entries ?? []);
       setTotal(data.total ?? (data.entries?.length ?? 0));
+      setLoadError(null);
+    } catch (e: any) {
+      // A failed read must never be shown as an empty waitlist. This was a raw
+      // fetch read through `data.entries ?? []` inside a try/finally with NO
+      // catch, so any error -- a 429 from the shared rate limiter above all --
+      // rendered "0 On Waitlist" while every real signup sat safely in the
+      // database. Reported as lost members on 21 December; nothing was lost.
+      setLoadError(e?.message || 'Could not load the waitlist.');
     } finally {
       setLoading(false);
     }
   }
 
-  function exportCsv() {
+  async function exportCsv() {
     const base = tab === 'waitlist'
       ? `/api/waitlist/admin?csv=true${roleFilter ? `&role=${roleFilter}` : ''}`
       : `/api/waitlist/admin/overflow?csv=true`;
-    const a = document.createElement('a');
-    a.href = base;
-    // Attach auth — open in new tab since fetch-download with auth headers is complex
-    window.open(base + `&token=${token}`, '_blank');
+    // The token goes in the Authorization header, never the query string. The
+    // server only ever read it from the header, so the old `&token=` download
+    // always came back 401 and saved nothing -- and a token in a URL lands in
+    // browser history, server logs and any referrer.
+    try {
+      const res = await fetch(base, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error(`Export failed (${res.status})`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = tab === 'waitlist' ? 'waitlist.csv' : 'waitlist-overflow.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e: any) {
+      showToast(e?.message || 'Export failed.', 'error');
+    }
   }
 
   const roles = ['NEIGHBOR', 'MERCHANT', 'NONPROFIT', 'CDFI', 'MUNICIPAL'];
@@ -2125,6 +2148,12 @@ const WaitlistManagement = () => {
 
   return (
     <div className="space-y-6">
+      {loadError && (
+        <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-5 py-4 text-sm font-semibold">
+          The waitlist could not be loaded, so the numbers below are not a count of your members — {loadError}
+          <button onClick={() => load()} className="ml-3 underline font-bold">Try again</button>
+        </div>
+      )}
       {/* Stats row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-white rounded-2xl border border-slate-100 p-5 text-center">
