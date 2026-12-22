@@ -1,7 +1,6 @@
 import { prisma } from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
 import { GC_DISCOUNT_RATE, NONPROFIT_RATE, PLATFORM_RATE, roundCents } from '../lib/splitRates';
-import { WalletService } from './walletService';
 import { CreditService } from './creditService';
 import { ReferralService } from './referralService';
 import { createCheckoutSession, assertAccountReady } from './stripeService';
@@ -326,9 +325,11 @@ export class TransactionService {
       let stripeUrl: string | undefined;
 
       // 4. Handle Payment Processing
-      if (settlementMethod === 'INTERNAL') {
-        await WalletService.processInternalTransaction(transaction.id, tx);
-      } else if (settlementMethod === 'STRIPE') {
+      // INTERNAL settlement -- moving a balance the platform held for the
+      // member -- was removed with the custodial wallet on 22 December 2026.
+      // normalizePaymentMethod now refuses BALANCE, WALLET and INTERNAL before
+      // anything reaches here, so STRIPE is the only path a sale can take.
+      if (settlementMethod === 'STRIPE') {
         // Card settlement does NOT credit internal wallets. The webhook promotes
         // the transaction to COMPLETED and transferService pays the merchant and
         // the nonprofit by Stripe transfer. An earlier comment here described a

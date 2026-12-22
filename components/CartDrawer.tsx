@@ -10,7 +10,7 @@ interface Props {
   cart: CartItem[]; setCart: React.Dispatch<React.SetStateAction<CartItem[]>>;
   updateQuantity: (productId: string, quantity: number) => void;
   removeFromCart: (productId: string) => void;
-  paymentMethod: 'CASH' | 'CARD' | 'BALANCE'; setPaymentMethod: (method: 'CASH' | 'CARD' | 'BALANCE') => void;
+  paymentMethod: 'CASH' | 'CARD'; setPaymentMethod: (method: 'CASH' | 'CARD') => void;
   selectedNonprofit: Nonprofit | null; onCheckout: (order: Order) => void;
   currentUser: User | null;
   policy: FiscalPolicy;
@@ -75,7 +75,9 @@ export const CartDrawer: React.FC<Props> = ({
       // Generate HMAC-signed token from server; display as QR code
       setIsProcessing(true);
       const authToken = localStorage.getItem('gc_auth_token') || localStorage.getItem('gc_access_token') || '';
-      fetch('/api/wallet/qr-token', {
+      // Was POST /api/wallet/qr-token, which 404'd: the handler lives on the
+      // neighbour router, and the wallet router no longer exists at all.
+      fetch('/api/neighbor/qr-token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
       })
@@ -120,8 +122,7 @@ export const CartDrawer: React.FC<Props> = ({
 
   if (!isOpen) return null;
 
-    const walletBalance = Number(currentUser?.wallet?.balance ?? 0);
-    const isInsufficientBalance = paymentMethod === 'BALANCE' && walletBalance < totals.totalPaid;
+    // There is no custodial balance to be insufficient any more.
 
     return (
       <div className="fixed inset-0 z-[110] flex justify-end">
@@ -321,14 +322,6 @@ export const CartDrawer: React.FC<Props> = ({
                       tagColor="bg-emerald-500"
                     />
                     <PaymentCard 
-                      active={paymentMethod === 'BALANCE'} 
-                      onClick={() => setPaymentMethod('BALANCE')}
-                      label="Circle Account Balance"
-                      desc={`Use your internal wallet ($${walletBalance.toFixed(2)} available).`}
-                      tag="0% Surcharge"
-                      tagColor={isInsufficientBalance ? "bg-red-500" : "bg-emerald-500"}
-                    />
-                    <PaymentCard 
                       active={paymentMethod === 'CARD'} 
                       onClick={() => setPaymentMethod('CARD')}
                       label="Debit/Credit Card" 
@@ -365,8 +358,7 @@ export const CartDrawer: React.FC<Props> = ({
               <div className="flex justify-between items-end">
                  <div>
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total to Pay</p>
-                    <p className={`text-4xl font-black italic tracking-tighter ${isInsufficientBalance ? 'text-red-500' : ''}`}>${totals.totalPaid.toFixed(2)}</p>
-                    {isInsufficientBalance && <p className="text-[10px] font-bold text-red-500 uppercase mt-1">Insufficient Funds</p>}
+                    <p className="text-4xl font-black italic tracking-tighter">${totals.totalPaid.toFixed(2)}</p>
                  </div>
                  {noCauseError && (
                    <p className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-3">
@@ -375,10 +367,10 @@ export const CartDrawer: React.FC<Props> = ({
                  )}
                  <button 
                    onClick={handleCheckoutClick}
-                   disabled={isProcessing || isInsufficientBalance}
+                   disabled={isProcessing}
                    className="bg-black text-white px-6 py-4 sm:px-10 sm:py-5 rounded-3xl text-[10px] font-black uppercase tracking-widest shadow-xl hover:bg-[#7851A9] transition-all disabled:opacity-30"
                  >
-                   {isProcessing ? 'Processing...' : isInsufficientBalance ? 'Insufficient Balance' : 'Place Order'}
+                   {isProcessing ? 'Processing...' : 'Place Order'}
                  </button>
               </div>
             </div>

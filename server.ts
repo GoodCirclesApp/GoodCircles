@@ -14,7 +14,6 @@ import merchantRoutes from './server/src/routes/merchantRoutes';
 import marketplaceRoutes from './server/src/routes/marketplaceRoutes';
 import nonprofitRoutes from './server/src/routes/nonprofitRoutes';
 import paymentRoutes from './server/src/routes/paymentRoutes';
-import walletRoutes from './server/src/routes/walletRoutes';
 import checkoutRoutes from './server/src/routes/checkoutRoutes';
 import nettingRoutes from './server/src/routes/nettingRoutes';
 import creditRoutes from './server/src/routes/creditRoutes';
@@ -252,7 +251,6 @@ async function startServer() {
   app.use('/api/marketplace', marketplaceRoutes);
   app.use('/api/nonprofit', nonprofitRoutes);
   app.use('/api/payment', paymentRoutes);
-  app.use('/api/wallet', walletRoutes);
   app.use('/api/checkout', checkoutRoutes);
   app.use('/api/netting', nettingRoutes);
   app.use('/api/coop', coopRoutes);

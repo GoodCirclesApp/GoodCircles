@@ -19,7 +19,7 @@ export async function generateTaxAlphaAnalysis(metrics: TaxAlphaMetrics) {
   const prompt = `Perform a "Fiscal Arbitrage Analysis" for a merchant using the Good Circles ecosystem.
 
 Explain concretely — with dollar figures where possible — how the combination of these factors makes every dollar earned internally more valuable than external commerce:
-1. 3%+ merchant fee savings (internal wallet payments vs. card processors)
+1. The 10% neighbour discount funded out of margin rather than added to the price
 2. Built-in marketing through the ecosystem (10-15% marketing cost reduction)
 3. Tax-deductible charitable donations routed automatically through every sale
 4. Supply chain cost reductions through merchant-to-merchant sourcing

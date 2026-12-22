@@ -100,7 +100,9 @@ export interface Order {
   totalPaid: number;
   grossAmount: number;
   status: string;
-  paymentMethod: 'CASH' | 'CARD' | 'BALANCE';
+  // 'BALANCE' was the custodial wallet, removed 22 December 2026. Historical
+  // rows may still carry 'INTERNAL' from the server and are rendered read-only.
+  paymentMethod: 'CASH' | 'CARD';
   handshakeStatus?: 'PENDING' | 'COMPLETED'; 
   impactToken?: string; 
   selectedNonprofitId: string;

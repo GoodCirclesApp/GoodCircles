@@ -57,29 +57,11 @@ export const resetBetaTransactions = async (req: AuthRequest, res: Response) => 
       // 10. Clear transactions
       const transactions = await tx.transaction.deleteMany();
 
-      // 11. Zero all wallets. This used to reset them to $5,000, which handed
-      //     out spendable balance every time an admin cleared test data.
-      const priorBalances = await tx.wallet.findMany({ select: { id: true, balance: true } });
-      await tx.wallet.updateMany({
-        data: { balance: 0 },
-      });
-
-      // 12. Record the zeroing as DEBITs so the ledger still reconciles against
-      //     the balances it describes. Writing CREDITs for money nobody paid in
-      //     is what the old reset did, and it left the ledger asserting funds
-      //     that had no source.
-      for (const wallet of priorBalances) {
-        if (Number(wallet.balance) === 0) continue;
-        await tx.ledgerEntry.create({
-          data: {
-            walletId: wallet.id,
-            entryType: 'DEBIT',
-            amount: wallet.balance,
-            balanceAfter: 0,
-            description: 'Test data reset — wallet zeroed',
-          },
-        });
-      }
+      // Steps 11 and 12 used to zero every custodial wallet and write DEBIT
+      // ledger entries so the ledger reconciled against the balances it
+      // described. Custodial wallets were removed on 22 December 2026: there
+      // are no balances to zero. Legacy ledger rows are still cleared above
+      // along with the rest of the test data.
 
       // 13. Reset community initiative funding
       await tx.communityInitiative.updateMany({
@@ -98,12 +80,11 @@ export const resetBetaTransactions = async (req: AuthRequest, res: Response) => 
         creditsCleared: credits.count,
         nettingBatchesCleared: batches.count,
         obligationsCleared: obligations.count,
-        walletsZeroed: priorBalances.length,
       };
     });
 
     res.json({
-      message: 'Test data reset complete. All wallets zeroed. Accounts and listings preserved.',
+      message: 'Test data reset complete. Accounts and listings preserved.',
       ...counts,
     });
   } catch (err: any) {

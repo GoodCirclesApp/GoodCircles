@@ -51,8 +51,6 @@ export const getStats = async (req: AuthRequest, res: Response) => {
     });
 
     const totalCount = totalTransactions._count.id;
-    const walletPaidCount = await prisma.transaction.count({ where: { status: 'COMPLETED', paymentMethod: 'INTERNAL' } });
-    const internalBankingAdoption = totalCount > 0 ? walletPaidCount / totalCount : 0;
 
     res.json({
       totalRevenue,
@@ -64,7 +62,6 @@ export const getStats = async (req: AuthRequest, res: Response) => {
         acc[curr.role] = curr._count.id;
         return acc;
       }, {}),
-      internalBankingAdoption,
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -170,27 +167,24 @@ export const getFinancialOverview = async (req: AuthRequest, res: Response) => {
   }
 
   try {
-    const [feeAgg, totalCount, walletCount, walletBalanceAgg] = await Promise.all([
+    // This used to report a split between card and internal-balance payments,
+    // an aggregate of custodial balances, and an estimate of the card fees
+    // "saved" by paying from a balance. Custodial balances were removed on
+    // 22 December 2026, so every sale is a card sale and there is no split to
+    // report and no balance to total. Historical INTERNAL rows, if any exist,
+    // remain readable on the transaction itself.
+    const [feeAgg, totalCount] = await Promise.all([
       prisma.transaction.aggregate({ where: { status: 'COMPLETED' }, _sum: { platformFee: true, grossAmount: true } }),
       prisma.transaction.count({ where: { status: 'COMPLETED' } }),
-      prisma.transaction.count({ where: { status: 'COMPLETED', paymentMethod: 'INTERNAL' } }),
-      prisma.wallet.aggregate({ _sum: { balance: true } }),
     ]);
 
     const platformFeeRevenue = Number(feeAgg._sum.platformFee ?? 0);
     const totalVolume = Number(feeAgg._sum.grossAmount ?? 0);
-    const cardCount = totalCount - walletCount;
-    const internalPct = totalCount > 0 ? Math.round((walletCount / totalCount) * 100) : 0;
-    // Stripe card fee saved per wallet transaction ≈ 2.9% + $0.30; estimate savings
     const avgTxSize = totalCount > 0 ? totalVolume / totalCount : 0;
-    const nettingSavings = walletCount * (avgTxSize * 0.029 + 0.30);
 
     res.json({
       platformFeeRevenue,
-      processingFeePassThrough: cardCount * (avgTxSize * 0.029 + 0.30),
-      paymentSplit: { internal: internalPct, card: 100 - internalPct },
-      aggregateWalletBalance: Number(walletBalanceAgg._sum.balance ?? 0),
-      nettingSavings: Math.round(nettingSavings * 100) / 100,
+      processingFeePassThrough: totalCount * (avgTxSize * 0.029 + 0.30),
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -277,6 +271,15 @@ export const getBenefitInterestTotals = async (req: AuthRequest, res: Response) 
   }
 };
 
+/**
+ * Read-only check on the legacy custodial tables.
+ *
+ * Nothing writes Wallet or LedgerEntry since 22 December 2026, when the
+ * custodial wallet was removed. This endpoint stays so the balances can be
+ * confirmed at zero from the admin portal rather than from a database dump. It
+ * reads and never writes; the companion endpoint that zeroed balances is gone,
+ * because there is no longer anything that could make one non-zero.
+ */
 export const auditWallets = async (req: AuthRequest, res: Response) => {
   if (!req.user || req.user.role !== 'PLATFORM') {
     return res.status(403).json({ error: 'Unauthorized' });
@@ -313,49 +316,6 @@ export const auditWallets = async (req: AuthRequest, res: Response) => {
         })),
       })),
     });
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-export const zeroWallets = async (req: AuthRequest, res: Response) => {
-  if (!req.user || req.user.role !== 'PLATFORM') {
-    return res.status(403).json({ error: 'Unauthorized' });
-  }
-  // Requires an explicit acknowledgement in the body so this cannot be fired by
-  // a stray GET-turned-POST or a mis-click in a console.
-  if (req.body?.confirm !== 'ZERO_ALL_WALLETS') {
-    return res.status(400).json({
-      error: 'CONFIRMATION_REQUIRED',
-      message: 'Send { "confirm": "ZERO_ALL_WALLETS" } to proceed.',
-    });
-  }
-  try {
-    const result = await prisma.$transaction(async (tx) => {
-      const prior = await tx.wallet.findMany({ select: { id: true, balance: true } });
-      const nonZero = prior.filter(w => Number(w.balance) !== 0);
-      const removed = nonZero.reduce((a, w) => a + Number(w.balance), 0);
-
-      await tx.wallet.updateMany({ data: { balance: 0 } });
-
-      // Recorded as DEBITs so the ledger still reconciles against the balances
-      // it describes, rather than the balance simply changing with no history.
-      for (const w of nonZero) {
-        await tx.ledgerEntry.create({
-          data: {
-            walletId: w.id,
-            entryType: 'DEBIT',
-            amount: w.balance,
-            balanceAfter: 0,
-            description: 'Pre-launch cleanup: balance had no funding source (beta auto-credit residue)',
-          },
-        });
-      }
-      return { walletsZeroed: nonZero.length, balanceRemoved: removed, walletsTotal: prior.length };
-    });
-
-    console.log(`[Admin] wallets zeroed by ${req.user.id}:`, result);
-    res.json({ success: true, ...result });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -456,13 +416,6 @@ export const getSystemHealth = async (req: AuthRequest, res: Response) => {
       select: { sentAt: true },
     }).catch(() => null);
 
-    // Last wallet top-up completion (proxy for payment processing health)
-    const lastTopUp = await prisma.walletTopUp.findFirst({
-      where: { status: 'SUCCEEDED' },
-      orderBy: { completedAt: 'desc' },
-      select: { completedAt: true },
-    }).catch(() => null);
-
     // Last transaction (proxy for settlement processor)
     const lastTx = await prisma.transaction.findFirst({
       orderBy: { createdAt: 'desc' },
@@ -480,11 +433,10 @@ export const getSystemHealth = async (req: AuthRequest, res: Response) => {
         status: lastDigest ? 'SUCCESS' : 'PENDING',
         lastRun: lastDigest?.sentAt ?? null,
       },
-      {
-        name: 'Wallet Reconciliation',
-        status: lastTopUp ? 'SUCCESS' : 'PENDING',
-        lastRun: lastTopUp?.completedAt ?? null,
-      },
+      // "Wallet Reconciliation" used to report the last custodial top-up as a
+      // proxy for payment health. Custodial balances were removed on
+      // 22 December 2026 and nothing tops one up, so the row would have sat at
+      // PENDING forever, which reads as a broken job rather than an absent one.
     ];
 
     res.json({
@@ -962,41 +914,6 @@ export const issueCredits = async (req: AuthRequest, res: Response) => {
 };
 
 // ── Balance adjustment ───────────────────────────────────────────────────────
-
-export const adjustWalletBalance = async (req: AuthRequest, res: Response) => {
-  if (!req.user || req.user.role !== 'PLATFORM') return res.status(403).json({ error: 'Unauthorized' });
-  const userId = req.params.userId as string;
-  const schema = z.object({
-    amount: z.number(),
-    reason: z.string().min(3),
-    entryType: z.enum(['CREDIT', 'DEBIT']),
-  });
-  try {
-    const { amount, reason, entryType } = schema.parse(req.body);
-    const wallet = await prisma.wallet.findUnique({ where: { userId } });
-    if (!wallet) return res.status(404).json({ error: 'Wallet not found' });
-
-    const delta = entryType === 'CREDIT' ? Math.abs(amount) : -Math.abs(amount);
-    const newBalance = Number(wallet.balance) + delta;
-    if (newBalance < 0) return res.status(400).json({ error: 'Adjustment would result in negative balance' });
-
-    await prisma.wallet.update({ where: { userId }, data: { balance: newBalance } });
-    await prisma.ledgerEntry.create({
-      data: {
-        walletId: wallet.id,
-        entryType,
-        amount: Math.abs(amount),
-        balanceAfter: newBalance,
-        description: `Admin adjustment: ${reason}`,
-      },
-    });
-    await writeAuditLog(req.user.id, 'ADJUST_BALANCE', userId, JSON.stringify({ entryType, amount, reason, newBalance }));
-    res.json({ success: true, newBalance });
-  } catch (err: any) {
-    if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues });
-    res.status(500).json({ error: err.message });
-  }
-};
 
 // ── Demo reset (expose existing betaController logic) ────────────────────────
 // Imports resetBetaTransactions from betaController and re-exports under admin route

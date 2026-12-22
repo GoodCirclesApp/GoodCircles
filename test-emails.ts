@@ -14,7 +14,6 @@ import {
   sendNonprofitWelcomeEmail,
   sendMerchantOrderEmail,
   sendCustomerReceiptEmail,
-  sendWalletTopUpEmail,
   sendNonprofitDailyDigest,
 } from './server/src/services/emailService.js';
 
@@ -104,15 +103,6 @@ await run('Merchant Order Notification', () =>
     merchantNet: 37.15,
     fulfillmentMethod: 'In-Store Pickup',
     transactionId: 'test-txn-001',
-  })
-);
-
-await run('Wallet Top-Up Confirmation', () =>
-  sendWalletTopUpEmail({
-    userEmail: TO!,
-    firstName: 'Tim',
-    amount: 100.00,
-    newBalance: 247.83,
   })
 );
 

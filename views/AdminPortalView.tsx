@@ -331,7 +331,11 @@ const FinancialOverview = () => {
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-lg font-bold mb-6">Payment Split</h4><div className="flex items-center gap-4"><div className="flex-1 h-4 bg-slate-100 rounded-full overflow-hidden flex"><div style={{ width: `${activeFinancials.paymentSplit.internal}%` }} className="bg-emerald-500 h-full" /><div style={{ width: `${activeFinancials.paymentSplit.card}%` }} className="bg-blue-500 h-full" /></div></div><div className="mt-4 flex justify-between text-xs font-bold"><div className="flex items-center gap-2"><div className="w-3 h-3 bg-emerald-500 rounded-full" /> Internal ({activeFinancials.paymentSplit.internal}%)</div><div className="flex items-center gap-2"><div className="w-3 h-3 bg-blue-500 rounded-full" /> Card ({activeFinancials.paymentSplit.card}%)</div></div></div>
-        <div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-lg font-bold mb-6">Aggregate Wallet Balance</h4><div className="text-3xl font-black">${activeFinancials.aggregateWalletBalance.toLocaleString()}</div><p className="text-slate-400 text-sm mt-2">Total capital held in platform wallets</p></div>
+        {/* "Aggregate Wallet Balance -- total capital held in platform wallets"
+            was removed with the custodial wallet on 22 December 2026. The
+            platform holds no member funds, which is the point: a marketplace
+            that never holds a balance does not need a money-transmitter
+            licence. Platform revenue is the card shown beside this one. */}
       </div>
     </div>
   );
@@ -1122,13 +1126,10 @@ const CdfiManagement = ({ isViewer }: { isViewer?: boolean }) => {
 // ── User Detail Modal ────────────────────────────────────────────────────────
 
 const UserDetailModal = ({ user, onClose, onRefresh, isViewer }: { user: any; onClose: () => void; onRefresh: () => void; isViewer?: boolean }) => {
-  const [tab, setTab] = useState<'info' | 'credits' | 'balance' | 'password'>('info');
+  const [tab, setTab] = useState<'info' | 'credits' | 'password'>('info');
   const [editData, setEditData] = useState({ firstName: user.firstName || '', lastName: user.lastName || '', role: user.role });
   const [creditAmount, setCreditAmount] = useState('');
   const [creditReason, setCreditReason] = useState('');
-  const [balanceAmount, setBalanceAmount] = useState('');
-  const [balanceType, setBalanceType] = useState<'CREDIT' | 'DEBIT'>('CREDIT');
-  const [balanceReason, setBalanceReason] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -1150,16 +1151,8 @@ const UserDetailModal = ({ user, onClose, onRefresh, isViewer }: { user: any; on
     finally { setSaving(false); }
   };
 
-  const saveBalance = async () => {
-    if (!balanceAmount || !balanceReason) return;
-    setSaving(true);
-    try { await adminService.adjustWalletBalance(user.id, parseFloat(balanceAmount), balanceType, balanceReason); flash(true, 'Balance adjusted.'); setBalanceAmount(''); setBalanceReason(''); }
-    catch (e: any) { flash(false, e.message); }
-    finally { setSaving(false); }
-  };
-
   const savePwd = async () => {
-    if (!newPassword || newPassword.length < 8) { flash(false, 'Password must be at least 8 characters.'); return; }
+    if (!newPassword || newPassword.length < 10) { flash(false, 'Password must be at least 10 characters.'); return; }
     setSaving(true);
     try { await adminService.resetUserPassword(user.id, newPassword); flash(true, 'Password reset.'); setNewPassword(''); }
     catch (e: any) { flash(false, e.message); }
@@ -1181,7 +1174,7 @@ const UserDetailModal = ({ user, onClose, onRefresh, isViewer }: { user: any; on
         <div className="flex border-b border-slate-100">
           {(isViewer
             ? [['info', 'Info']] as const
-            : [['info', 'Edit'], ['credits', 'Credits'], ['balance', 'Balance'], ['password', 'Password']] as const
+            : [['info', 'Edit'], ['credits', 'Credits'], ['password', 'Password']] as const
           ).map(([id, label]) => (
             <button key={id} onClick={() => setTab(id as typeof tab)} className={`flex-1 py-3 text-xs font-bold uppercase tracking-wider transition-colors ${tab === id ? 'border-b-2 border-emerald-600 text-emerald-700' : 'text-slate-400 hover:text-slate-600'}`}>{label}</button>
           ))}
@@ -1210,23 +1203,11 @@ const UserDetailModal = ({ user, onClose, onRefresh, isViewer }: { user: any; on
               <button onClick={saveCredits} disabled={saving || !creditAmount || !creditReason} className="w-full py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-emerald-700 transition-colors disabled:opacity-50">{saving ? 'Issuing…' : 'Issue Credits'}</button>
             </>
           )}
-          {tab === 'balance' && (
-            <>
-              <div className="flex gap-3">
-                {(['CREDIT', 'DEBIT'] as const).map(t => (
-                  <button key={t} onClick={() => setBalanceType(t)} className={`flex-1 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-colors ${balanceType === t ? (t === 'CREDIT' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white') : 'bg-slate-100 text-slate-500'}`}>{t}</button>
-                ))}
-              </div>
-              <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Amount ($)</label><input type="number" min="0" step="0.01" className={inputCls + ' mt-1'} value={balanceAmount} onChange={e => setBalanceAmount(e.target.value)} placeholder="25.00" /></div>
-              <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Reason</label><input className={inputCls + ' mt-1'} value={balanceReason} onChange={e => setBalanceReason(e.target.value)} placeholder="Admin correction, refund…" /></div>
-              <button onClick={saveBalance} disabled={saving || !balanceAmount || !balanceReason} className="w-full py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-emerald-700 transition-colors disabled:opacity-50">{saving ? 'Adjusting…' : 'Apply Adjustment'}</button>
-            </>
-          )}
           {tab === 'password' && (
             <>
-              <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">New Password</label><input type="password" className={inputCls + ' mt-1'} value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="Min 8 characters" /></div>
+              <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">New Password</label><input type="password" className={inputCls + ' mt-1'} value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="Min 10 characters" /></div>
               <p className="text-xs text-slate-400">This immediately overrides the user's current password. The user will need to use the new password on their next login.</p>
-              <button onClick={savePwd} disabled={saving || newPassword.length < 8} className="w-full py-2.5 bg-rose-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-rose-700 transition-colors disabled:opacity-50">{saving ? 'Resetting…' : 'Reset Password'}</button>
+              <button onClick={savePwd} disabled={saving || newPassword.length < 10} className="w-full py-2.5 bg-rose-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-rose-700 transition-colors disabled:opacity-50">{saving ? 'Resetting…' : 'Reset Password'}</button>
             </>
           )}
         </div>

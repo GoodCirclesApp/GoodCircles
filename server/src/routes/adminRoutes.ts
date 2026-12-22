@@ -33,7 +33,6 @@ router.put('/users/:userId/status', adminController.updateUserStatus);
 router.put('/users/:userId', adminController.editUser);
 router.post('/users/:userId/reset-password', adminController.resetUserPassword);
 router.post('/users/:userId/credits', adminController.issueCredits);
-router.post('/users/:userId/balance', adminController.adjustWalletBalance);
 
 // Admin self-service
 router.post('/change-password', adminController.changeAdminPassword);
@@ -65,7 +64,6 @@ router.post('/demo/reset', adminController.adminResetDemo);
 router.get('/cooperatives', adminController.getCooperatives);
 router.get('/benefits/interest-totals', adminController.getBenefitInterestTotals);
 router.get('/wallets/audit', adminController.auditWallets);
-router.post('/wallets/zero', adminController.zeroWallets);
 router.get('/community-fund', adminController.getCommunityFundOversight);
 router.get('/municipal-partners', adminController.getMunicipalPartners);
 router.get('/data-coop', adminController.getDataCoopStatus);

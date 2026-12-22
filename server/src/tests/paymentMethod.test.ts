@@ -17,19 +17,26 @@ describe('normalizePaymentMethod', () => {
     expect(normalizePaymentMethod('CARD')).toBe('STRIPE');
   });
 
-  it("maps the frontend's BALANCE to INTERNAL", () => {
-    expect(normalizePaymentMethod('BALANCE')).toBe('INTERNAL');
+  it('REFUSES a balance payment by name, with a message a member can act on', () => {
+    // Custodial balances were removed on 22 December 2026. These are refused
+    // explicitly rather than dropped from the table, so an old client gets a
+    // clear 400 instead of "Unrecognised payment method" -- and, crucially,
+    // never a silent fall-through, which is the bug this module exists to stop.
+    for (const dead of ['BALANCE', 'WALLET', 'INTERNAL']) {
+      const err = (() => { try { normalizePaymentMethod(dead); } catch (e) { return e as any; } })();
+      expect(err, dead).toBeDefined();
+      expect(err.statusCode, dead).toBe(400);
+      expect(err.message, dead).toMatch(/no longer available/i);
+    }
   });
 
   it('accepts the canonical names', () => {
     expect(normalizePaymentMethod('STRIPE')).toBe('STRIPE');
-    expect(normalizePaymentMethod('INTERNAL')).toBe('INTERNAL');
-    expect(normalizePaymentMethod('WALLET')).toBe('INTERNAL');
   });
 
   it('is case and whitespace insensitive', () => {
     expect(normalizePaymentMethod(' card ')).toBe('STRIPE');
-    expect(normalizePaymentMethod('Balance')).toBe('INTERNAL');
+    expect(normalizePaymentMethod('Card')).toBe('STRIPE');
   });
 
   it('REFUSES an unrecognised method rather than falling through', () => {
@@ -57,16 +64,16 @@ describe('normalizePaymentMethod', () => {
     }
   });
 
-  it('never returns a value outside the two settlement methods', () => {
-    for (const ok of ['CARD', 'STRIPE', 'BALANCE', 'INTERNAL', 'WALLET']) {
-      expect(['INTERNAL', 'STRIPE']).toContain(normalizePaymentMethod(ok));
+  it('never returns a value outside the one settlement method', () => {
+    for (const ok of ['CARD', 'STRIPE']) {
+      expect(['STRIPE']).toContain(normalizePaymentMethod(ok));
     }
   });
 });
 
 describe('settlesImmediately', () => {
-  it('treats a wallet payment as settled', () => {
-    expect(settlesImmediately('INTERNAL', new Decimal(25))).toBe(true);
+  it('treats an order with nothing due as settled', () => {
+    expect(settlesImmediately('STRIPE', new Decimal(0))).toBe(true);
   });
 
   it('treats a card payment as NOT settled — it is deferred to the webhook', () => {

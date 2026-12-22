@@ -251,6 +251,8 @@ export async function sendMerchantOrderEmail(opts: {
     : opts.fulfillmentMethod;
 
   const paymentLabel =
+    // Kept for historical rows only; no new sale can be INTERNAL since
+    // custodial balances were removed on 22 December 2026.
     opts.paymentMethod === 'INTERNAL' ? 'Circle Wallet (internal)' :
     opts.paymentMethod === 'STRIPE'   ? 'Card (Stripe)' :
     opts.paymentMethod;
@@ -319,33 +321,7 @@ export async function sendMerchantOrderEmail(opts: {
   });
 }
 
-// ── Wallet top-up confirmation ────────────────────────────────────────────────
 
-export async function sendWalletTopUpEmail(opts: {
-  userEmail: string;
-  firstName: string;
-  amount: number;
-  newBalance: number;
-}): Promise<boolean> {
-  const rows: [string, string, string?][] = [
-    ['Amount Added',  `+$${opts.amount.toFixed(2)}`,    B.green],
-    ['New Balance',   `$${opts.newBalance.toFixed(2)}`],
-  ];
-
-  const body = `
-    <p style="font-size:15px;color:#374151;">Hi <strong>${opts.firstName}</strong>, your Circle Account has been topped up and is ready to use.</p>
-    ${emailTable(rows)}
-    <p style="font-size:14px;color:#374151;line-height:1.7;margin:16px 0;">Your funds work at any Good Circles merchant. Every purchase you make with your Circle Account automatically generates a donation — from the merchant's net profit — to your elected nonprofit, at no extra cost to you.</p>
-    ${emailButton('Shop Now', APP_URL)}`;
-
-  return sendEmail({
-    to: opts.userEmail,
-    toName: opts.firstName,
-    subject: `$${opts.amount.toFixed(2)} added to your Circle Account`,
-    html: wrap(emailHeader('Circle Account Funded'), body, emailFooter()),
-    meta: { triggerSource: 'WALLET_TOPUP', layoutVariant: 'TRANSACTIONAL' },
-  });
-}
 
 // ── Nonprofit daily donation digest ──────────────────────────────────────────
 

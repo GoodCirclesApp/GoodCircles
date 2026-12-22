@@ -34,12 +34,10 @@ export const exportMyData = async (req: AuthRequest, res: Response) => {
         merchant: true,
         nonprofit: true,
         cdfiPartner: true,
-        wallet: true,
         transactions: { orderBy: { createdAt: 'desc' }, take: 2000 },
         credits: { take: 2000 },
         consumerBookings: { take: 2000 },
         donorProfile: true,
-        walletTopUps: { take: 2000 },
       },
     });
 

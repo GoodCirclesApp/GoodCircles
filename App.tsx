@@ -9,6 +9,7 @@ import { BrandLogo } from './components/BrandAssets';
 import { ActivityTicker } from './components/CommunityActivityFeed';
 import { useGoodCirclesStore } from './hooks/useGoodCirclesStore';
 import { Nonprofit, Order, Review } from './types';
+import { canViewAs, FALLBACK_VIEW } from './viewAccess';
 import { WishlistDrawer } from './components/WishlistDrawer';
 import { PersonalShopper } from './components/PersonalShopper';
 import { AuthSystem } from './components/AuthSystem';
@@ -76,7 +77,6 @@ const GovernanceView = lazyView(() => import('./views/GovernanceView').then(m =>
 const MerchantScheduleView = lazyView(() => import('./views/MerchantScheduleView').then(m => ({ default: m.MerchantScheduleView })));
 const ProfileView = lazyView(() => import('./views/ProfileView').then(m => ({ default: m.ProfileView })));
 const NonprofitSelectionView = lazyView(() => import('./views/NonprofitSelectionView').then(m => ({ default: m.NonprofitSelectionView })));
-const WalletView = lazyView(() => import('./views/WalletView').then(m => ({ default: m.WalletView })));
 const OrderHistoryView = lazyView(() => import('./views/OrderHistoryView').then(m => ({ default: m.OrderHistoryView })));
 const ImpactDashboardView = lazyView(() => import('./views/ImpactDashboardView').then(m => ({ default: m.ImpactDashboardView })));
 const CommunityInitiativesView = lazyView(() => import('./views/CommunityInitiativesView').then(m => ({ default: m.CommunityInitiativesView })));
@@ -261,6 +261,21 @@ const App: React.FC = () => {
     }
   }, [store.currentUser]);
 
+  // Nobody stays on a screen that is not theirs.
+  //
+  // The navigation has always hidden screens by role, but the screens rendered
+  // on activeView alone, so the menu was the only thing between a neighbour and
+  // the admin portal. This sends anyone on a screen their role may not see back
+  // to the marketplace, and the render below refuses to draw it even for the
+  // frame before this runs. The server refuses the admin APIs to non-platform
+  // callers independently -- this is about what is drawn, not what is fetched.
+  useEffect(() => {
+    if (!store.effectiveRole) return;
+    if (!canViewAs(store.activeView, store.effectiveRole)) {
+      store.setActiveView(FALLBACK_VIEW);
+    }
+  }, [store.activeView, store.effectiveRole]);
+
   useEffect(() => {
     // Clean launch: never seed demo login accounts into the browser; shed any legacy seed.
     localStorage.removeItem('gc_mock_users');
@@ -334,7 +349,7 @@ const App: React.FC = () => {
       store.updateOrders(updatedOrders);
       const profile = await authService.getProfile();
       store.updateUser(profile);
-      if (store.paymentMethod === 'CARD' || store.paymentMethod === 'BALANCE') {
+      if (store.paymentMethod === 'CARD') {
         store.setSelectedInvoiceOrder(response.orders[0]);
       }
       store.setIsCartOpen(false);
@@ -483,7 +498,6 @@ const App: React.FC = () => {
     MAIN: 'Marketplace',
     PUBLIC_LEDGER: 'Public Ledger',
     IMPACT: 'My Impact',
-    WALLET: 'Wallet',
     COMMUNITY_NEEDS: 'Community Needs',
     COMMUNITY_INITIATIVES: 'Initiatives',
     ORDER_HISTORY: 'Order History',
@@ -569,7 +583,6 @@ const App: React.FC = () => {
               <MenuBtn active={store.activeView === 'MAIN'} onClick={() => { store.setActiveView('MAIN'); setIsMenuOpen(false); }} label="Marketplace" />
               <MenuBtn active={store.activeView === 'PUBLIC_LEDGER'} onClick={() => { store.setActiveView('PUBLIC_LEDGER'); setIsMenuOpen(false); }} label="Public Ledger" />
               <MenuBtn active={store.activeView === 'IMPACT'} onClick={() => { store.setActiveView('IMPACT'); setIsMenuOpen(false); }} label="Impact" />
-              <MenuBtn active={store.activeView === 'WALLET'} onClick={() => { store.setActiveView('WALLET'); setIsMenuOpen(false); }} label="Wallet" />
               <MenuBtn active={store.activeView === 'COMMUNITY_NEEDS'} onClick={() => { store.setActiveView('COMMUNITY_NEEDS'); setIsMenuOpen(false); }} label="Community Needs" />
               <MenuBtn active={store.activeView === 'COMMUNITY_INITIATIVES'} onClick={() => { store.setActiveView('COMMUNITY_INITIATIVES'); setIsMenuOpen(false); }} label="Initiatives" />
               <MenuBtn active={store.activeView === 'ORDER_HISTORY'} onClick={() => { store.setActiveView('ORDER_HISTORY'); setIsMenuOpen(false); }} label="Orders" />
@@ -643,6 +656,20 @@ const App: React.FC = () => {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
             >
+            {/* The hard gate. The effect above returns someone to the
+                marketplace, but an effect runs AFTER the first paint -- so
+                without this, a screen that is not theirs would flash on the way
+                out. Nothing below is reachable for a role the table in
+                viewAccess.ts does not list. */}
+            {!canViewAs(store.activeView, store.effectiveRole) ? (
+              <div className="max-w-xl mx-auto py-24 text-center space-y-4">
+                <h2 className="text-2xl font-black uppercase italic tracking-tighter text-black">Not available on this account</h2>
+                <p className="text-sm font-medium text-slate-400">
+                  This screen belongs to a different kind of account. Taking you back to the marketplace.
+                </p>
+              </div>
+            ) : (
+            <>
             {store.activeView === 'PROFILE' && store.currentUser && (
               <ProfileView user={store.currentUser} onUpdate={store.updateUser} />
             )}
@@ -650,18 +677,6 @@ const App: React.FC = () => {
               <NonprofitSelectionView
                 currentNonprofitId={store.currentUser?.electedNonprofitId}
                 onSelect={(id) => store.patchUser({ electedNonprofitId: id })}
-              />
-            )}
-            {store.activeView === 'WALLET' && (
-              <WalletView
-                balance={store.walletBalance}
-                creditBalance={store.creditBalance}
-                transactions={store.wallet?.transactions || []}
-                onTopUp={store.topUp}
-                onWithdraw={store.withdraw}
-                isLoading={store.isLoading}
-                loadFailed={store.walletLoadFailed}
-                onToast={showToast}
               />
             )}
             {store.activeView === 'ORDER_HISTORY' && <OrderHistoryView />}
@@ -832,6 +847,8 @@ const App: React.FC = () => {
                   </div>
                 )}
               </>
+            )}
+            </>
             )}
             </motion.div>
             </AnimatePresence>

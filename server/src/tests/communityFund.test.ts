@@ -126,12 +126,12 @@ describe('Community Fund & CDFI Integration', () => {
     expect(application.amount.toString()).toBe('1000');
   });
 
-  it('should allow CDFI to approve loan and disburse funds', async () => {
-    // Need a wallet for the merchant
-    await prisma.wallet.create({
-      data: { userId: (await prisma.merchant.findUnique({ where: { id: merchantId } }))!.userId, balance: 0 }
-    });
-
+  it('records an approved loan as a commitment, and credits no custodial balance', async () => {
+    // This used to assert that approval credited the merchant's custodial
+    // wallet with the loan amount. Custodial wallets were removed on
+    // 22 December 2026 -- holding a balance a merchant can draw on is stored
+    // value. Approval now records the commitment, and paying it out needs a
+    // real transfer to the merchant's own bank account through Stripe Connect.
     const applications = await CDFIService.getApplications(cdfiPartnerId);
     expect(applications.length).toBe(1);
 
@@ -142,12 +142,18 @@ describe('Community Fund & CDFI Integration', () => {
 
     expect(deployment.status).toBe('active');
     expect(deployment.cdfiApprovedBy).toBe(cdfiPartnerId);
+    expect(deployment.amount.toString()).toBe('1000');
+    expect(deployment.recipientMerchantId).toBe(merchantId);
+
+    // The fund's deployed capital moves; nobody's spendable balance does.
+    const fund = await prisma.communityFund.findUnique({ where: { id: loanFundId } });
+    expect(fund?.deployedCapital.toString()).toBe('1000');
 
     const merchantUser = await prisma.user.findFirst({
       where: { merchant: { id: merchantId } },
       include: { wallet: true }
     });
-    expect(merchantUser?.wallet?.balance.toString()).toBe('1000');
+    expect(merchantUser?.wallet ?? null).toBeNull();
   });
 
   it('should process repayments and distribute returns to contributors', async () => {

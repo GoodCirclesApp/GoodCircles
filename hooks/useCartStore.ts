@@ -6,7 +6,7 @@ import { showToast } from './toast';
 export function useCartStore() {
   const [cart, setCart] = useState<CartItem[]>([]);
   // Updated state type to include 'BALANCE' to resolve overlap comparison errors in views
-  const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'CARD' | 'BALANCE'>('CARD');
+  const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'CARD'>('CARD');
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   const addToCart = (product: Product, quantity: number = 1) => {

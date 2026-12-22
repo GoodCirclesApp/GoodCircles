@@ -13,7 +13,9 @@ export const adminService = {
     apiClient.post<any>(`/admin/users/${userId}/reset-password`, { newPassword }),
   issueCredits: (userId: string, amount: number, reason: string) =>
     apiClient.post<any>(`/admin/users/${userId}/credits`, { amount, reason }),
-  adjustWalletBalance: (userId: string, amount: number, type: 'CREDIT' | 'DEBIT', reason: string) =>
+  // adjustWalletBalance was removed with the custodial wallet on 22 December
+  // 2026; POST /admin/users/:id/balance no longer exists.
+  _removedAdjustWalletBalance: (userId: string, amount: number, type: 'CREDIT' | 'DEBIT', reason: string) =>
     // The controller's zod schema requires `entryType`, not `type` -- sending
     // the wrong key made every balance correction fail validation with a 400.
     apiClient.post<any>(`/admin/users/${userId}/balance`, { amount, entryType: type, reason }),

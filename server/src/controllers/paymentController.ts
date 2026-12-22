@@ -8,7 +8,6 @@ import { logger } from '../utils/logger';
 import { CreditService } from '../services/creditService';
 import { ReferralService } from '../services/referralService';
 import { sendMerchantOrderEmail, sendCustomerReceiptEmail } from '../services/emailService';
-import { completeFundFromWebhook } from './walletController';
 import { cardPriceFromCashPrice, cardCostUplift } from '../lib/cardPricing';
 import { payoutTransaction } from '../services/transferService';
 import { FeatureFlagService } from '../services/featureFlagService';
@@ -231,11 +230,17 @@ export const handleWebhook = async (req: Request, res: Response) => {
   // and the platform's figures quietly fall behind reality. Mark it critical so
   // the central error handler pushes an alert rather than only filing it.
   try {
-  // Wallet top-up: card charged, credit wallet now
+  // A payment_intent.succeeded with purpose 'wallet_topup' used to credit the
+  // member's custodial balance here. The wallet was removed on 22 December
+  // 2026, and nothing creates those intents any more. An old one arriving late
+  // is logged and acknowledged rather than erroring, so Stripe stops retrying
+  // it -- but no balance is credited, because there is nowhere to credit.
   if (event.type === 'payment_intent.succeeded') {
     const pi = event.data.object as any;
     if (pi.metadata?.purpose === 'wallet_topup') {
-      await completeFundFromWebhook(pi.id);
+      logger.warn('[Payment] ignoring a wallet top-up intent; custodial balances were removed', {
+        requestId: (req as any).id, eventId: event.id, paymentIntentId: pi.id,
+      });
     }
   }
 

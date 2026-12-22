@@ -2,7 +2,6 @@ import { prisma } from '../lib/prisma';
 
 export interface FeatureFlags {
   enable_marketplace: boolean;
-  enable_internal_banking: boolean;
   enable_stripe_payments: boolean;
   enable_service_bookings: boolean;
   enable_nonprofit_election: boolean;
@@ -31,11 +30,13 @@ export interface FeatureFlags {
 
 const DEFAULT_FLAGS: FeatureFlags = {
   enable_marketplace: true,
-  // MT-avoidance: custodial wallet top-up + cash withdrawal are stored-value /
-  // money-transmitter triggers. OFF by default; flip ON only in a licensed/BaaS
-  // phase. (A persisted feature_flags row overrides this default — toggle it OFF
-  // in Admin → Feature Flags for existing environments.)
-  enable_internal_banking: false,
+  // enable_internal_banking was removed on 22 December 2026 along with the
+  // custodial wallet itself. It is deliberately absent rather than set false:
+  // a flag that can be flipped on is a feature that can come back by accident,
+  // and custodial top-up and withdrawal are stored-value / money-transmitter
+  // triggers. A stale `true` in a persisted feature_flags row now controls
+  // nothing, because no code reads the key. Bringing balances back means
+  // bringing back the code, deliberately, with a licence or a BaaS partner.
   // Off by default. Turning this on starts moving real money to third
   // parties, so it must be a deliberate act, never a default.
   enable_connect_payouts: false,

@@ -45,7 +45,10 @@ export const TimelineView: React.FC<Props> = ({
   onUpdateUser,
   onNavigate,
 }) => {
-  const { refundToWallet } = useGoodCirclesStore();
+  // `refundToWallet` posted to /wallet/fund, a route that has never existed in
+  // this codebase -- the call failed to a console.error and the member was then
+  // told their money had been recaptured. The custodial wallet is gone; a refund
+  // goes back to the card it came from, which refundService already does.
 
   const handleReferral = (bizName: string) => {
     if (currentUser && onUpdateUser) {
@@ -54,15 +57,6 @@ export const TimelineView: React.FC<Props> = ({
         referralCount: (currentUser.referralCount || 0) + 1,
         impactPoints: (currentUser.impactPoints || 0) + 25,
       });
-    }
-  };
-
-  const handleRefundToCircle = async (order: Order) => {
-    const refundAmount = order.accounting.merchantNet + order.accounting.platformFee;
-    const donationAmount = order.accounting.donationAmount;
-    if (confirm(`Refund $${refundAmount.toFixed(2)} to your Circle Account?\n\nNote: The $${donationAmount.toFixed(2)} donation already disbursed to your elected nonprofit is non-refundable. This is by design — community impact is permanent.`)) {
-      await refundToWallet(refundAmount, `Refund Recapture: GC-${order.id.slice(-6)}`);
-      showToast(`$${refundAmount.toFixed(2)} recaptured to your Circle Wallet. Donation of $${donationAmount.toFixed(2)} retained by nonprofit.`, 'success');
     }
   };
 
@@ -219,16 +213,18 @@ export const TimelineView: React.FC<Props> = ({
                               {order.paymentMethod === 'CASH' && order.handshakeStatus === 'PENDING' && (
                                 <span className="px-3 py-1 bg-amber-50 text-amber-500 rounded-lg text-[10px] font-black uppercase tracking-widest">Handshake Pending</span>
                               )}
-                              {order.paymentMethod === 'BALANCE' && (
-                                <span className="px-3 py-1 bg-[#C2A76F]/10 text-[#C2A76F] rounded-lg text-[10px] font-black uppercase tracking-widest">Circle Account Payment</span>
-                              )}
                               {order.accounting.feesSaved > 0 && (
                                 <span className="px-3 py-1 bg-emerald-50 text-emerald-500 rounded-lg text-[10px] font-black uppercase tracking-widest">Wealth Saved: +${order.accounting.feesSaved.toFixed(2)}</span>
                               )}
                             </div>
                           </div>
                           <div className="flex gap-2">
-                             <button onClick={() => handleRefundToCircle(order)} className="p-4 border border-red-100 text-[#A20021] rounded-2xl hover:bg-red-50 transition-all opacity-0 group-hover:opacity-100" title="Refund to Circle">
+                             {/* The refund control here claimed to move money
+                                 into a Circle Account and never did. A refund is
+                                 requested from support and returns to the card
+                                 that paid, so there is nothing for a member to
+                                 press. Removed rather than relabelled. */}
+                             <button onClick={() => showToast('To request a refund, reply to your receipt email and we will return it to the card you paid with.', 'success')} className="p-4 border border-red-100 text-[#A20021] rounded-2xl hover:bg-red-50 transition-all opacity-0 group-hover:opacity-100" title="How refunds work">
                                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M16 15v-1a4 4 0 00-4-4H8m0 0l3 3m-3-3l3-3" /></svg>
                              </button>
                              {order.handshakeStatus !== 'PENDING' && (

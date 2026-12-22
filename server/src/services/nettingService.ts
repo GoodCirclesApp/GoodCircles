@@ -1,7 +1,6 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
-import { WalletService } from './walletService';
 import { FeatureFlagService } from './featureFlagService';
 
 
@@ -175,32 +174,21 @@ export class NettingService {
       });
 
       if (isEnabled) {
-        // Execute settlements via internal wallet transfers
-        for (const s of settlements) {
-          const debtorMerchant = await tx.merchant.findUnique({ where: { id: s.debtor } });
-          const creditorMerchant = await tx.merchant.findUnique({ where: { id: s.creditor } });
-
-          if (debtorMerchant && creditorMerchant) {
-            await WalletService.fundWallet(
-              debtorMerchant.userId, 
-              -Number(s.amount), 
-              `Netting Settlement (Batch ${batch.id})`,
-              tx
-            );
-            await WalletService.fundWallet(
-              creditorMerchant.userId, 
-              Number(s.amount), 
-              `Netting Settlement (Batch ${batch.id})`,
-              tx
-            );
-          }
-        }
-
-        // Mark obligations as settled
-        await tx.merchantObligation.updateMany({
-          where: { id: { in: obligations.map(o => o.id) } },
-          data: { isSettled: true, batchId: batch.id }
-        });
+        // Netting execution used to move money between custodial merchant
+        // wallets. Those were removed on 22 December 2026 -- holding merchant
+        // balances and settling between them is stored value and payment
+        // intermediation, which is exactly what money-transmitter licensing
+        // governs, and it is the thing netting between third parties would make
+        // hardest to avoid.
+        //
+        // The batch and its obligations are still computed and recorded, which
+        // is the useful half: each merchant can see what they owe and are owed.
+        // Settling it needs real transfers between real bank accounts through
+        // Stripe, which is a separate build. Until then execution refuses
+        // rather than marking debts settled that nobody has paid.
+        throw new Error(
+          'Netting execution is unavailable: settling between merchants requires bank transfers, not internal balances. The batch has been calculated but not settled.'
+        );
       } else {
         // Just link obligations to the simulated batch
         await tx.merchantObligation.updateMany({

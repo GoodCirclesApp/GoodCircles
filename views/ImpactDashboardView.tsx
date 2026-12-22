@@ -86,7 +86,7 @@ export const ImpactDashboardView: React.FC = () => {
           <div className="relative z-10">
             <p className="text-[10px] font-black uppercase tracking-widest mb-2 text-black/40">Capital Kept Local</p>
             <h3 className="text-6xl font-black italic tracking-tighter">${capitalKept.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h3>
-            <p className="text-xs mt-6 opacity-40 font-medium">Spent via internal wallet — stays in the ecosystem.</p>
+            <p className="text-xs mt-6 opacity-40 font-medium">Spent with local merchants — stays in the community.</p>
           </div>
           <div className="absolute -bottom-10 -right-10 opacity-10 group-hover:scale-110 transition-transform duration-1000">
             <BrandSubmark size={200} variant="BLACK" showCrown={true} />

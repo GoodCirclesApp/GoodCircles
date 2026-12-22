@@ -19,13 +19,22 @@
  * that treats the sale as settled. Here, unknown is an error.
  */
 
-/** How the money actually moves. Everything upstream normalizes to one of these. */
-export type SettlementMethod = 'INTERNAL' | 'STRIPE';
+/**
+ * How the money actually moves. There used to be a second way: INTERNAL, which
+ * moved a balance the platform held on the member's behalf. Holding a member
+ * balance and letting them spend or cash it out is stored value, and stored
+ * value is what money-transmitter licensing governs. Good Circles is a
+ * marketplace and is not going to need that licence, so the custodial wallet
+ * was removed on 22 December 2026 and card is the only way a sale settles.
+ *
+ * BALANCE, WALLET and INTERNAL are refused by name rather than dropped from the
+ * table, so an old client or a stale bookmark gets a clear 400 instead of
+ * "Unrecognised payment method" -- and never a silent fall-through, which is
+ * the mistake the rest of this file exists to prevent.
+ */
+export type SettlementMethod = 'STRIPE';
 
 const ALIASES: Record<string, SettlementMethod> = {
-  INTERNAL: 'INTERNAL',
-  BALANCE: 'INTERNAL',
-  WALLET: 'INTERNAL',
   STRIPE: 'STRIPE',
   CARD: 'STRIPE',
 };
@@ -37,6 +46,9 @@ const ALIASES: Record<string, SettlementMethod> = {
 const NOT_COLLECTIBLE_ONLINE: Record<string, string> = {
   CASH: 'Cash is collected in person, so it cannot be used for an online checkout.',
   QR: 'In-person QR payment is not available yet; it settles through Stripe Connect once that is live.',
+  BALANCE: 'Paying from a Good Circles balance is no longer available. Please pay by card.',
+  WALLET: 'Paying from a Good Circles balance is no longer available. Please pay by card.',
+  INTERNAL: 'Paying from a Good Circles balance is no longer available. Please pay by card.',
 };
 
 export function normalizePaymentMethod(raw: unknown): SettlementMethod {
@@ -69,13 +81,12 @@ export function normalizePaymentMethod(raw: unknown): SettlementMethod {
 /**
  * Whether the sale is settled by the time the row is written.
  *
- * INTERNAL moves wallet balance inside the same database transaction, and a
- * zero balance due is settled by definition. STRIPE is DEFERRED: the neighbor
- * has not paid until `checkout.session.completed` arrives, so the row must be
- * PENDING and no receipt, merchant notification or credit redemption may fire
- * until the webhook promotes it.
+ * Only one case remains: nothing is owed, which is settled by definition. A
+ * card sale is DEFERRED -- the neighbor has not paid until
+ * `checkout.session.completed` arrives, so the row must be PENDING and no
+ * receipt, merchant notification or credit redemption may fire until the
+ * webhook promotes it.
  */
-export function settlesImmediately(method: SettlementMethod, amountDue: { equals(n: number): boolean }): boolean {
-  if (method === 'INTERNAL') return true;
+export function settlesImmediately(_method: SettlementMethod, amountDue: { equals(n: number): boolean }): boolean {
   return amountDue.equals(0);
 }

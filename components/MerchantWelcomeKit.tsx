@@ -216,7 +216,7 @@ export const MerchantWelcomeKit: React.FC<Props> = ({ merchantName, onClose }) =
                       </div>
                       <div className="space-y-1">
                         <p className="text-sm font-black text-black">QR Code Tent Card</p>
-                        <p className="text-xs text-slate-500 font-medium leading-relaxed">4" × 6" folded card with your unique QR code for in-store payments via the Good Circles wallet.</p>
+                        <p className="text-xs text-slate-500 font-medium leading-relaxed">4" × 6" folded card introducing Good Circles to customers at your counter.</p>
                       </div>
                     </div>
                   </div>

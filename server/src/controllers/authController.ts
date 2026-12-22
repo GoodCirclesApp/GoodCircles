@@ -459,7 +459,6 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
     const user = await prisma.user.findUnique({
       where: { id: req.user.id },
       include: {
-        wallet: true,
         merchant: true,
         nonprofit: true,
         electedNonprofit: true,
@@ -491,7 +490,7 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
 async function fullUserForResponse(userId: string) {
   const full = await prisma.user.findUnique({
     where: { id: userId },
-    include: { wallet: true, merchant: true, nonprofit: true, electedNonprofit: true, cdfiPartner: true },
+    include: { merchant: true, nonprofit: true, electedNonprofit: true, cdfiPartner: true },
   });
   if (!full) return null;
   const { passwordHash, ...safeUser } = full;
@@ -518,7 +517,6 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
       where: { id: req.user.id },
       data: data.email ? { ...data, email: normaliseEmail(data.email) } : data,
       include: {
-        wallet: true,
         merchant: true,
         nonprofit: true,
         electedNonprofit: true,

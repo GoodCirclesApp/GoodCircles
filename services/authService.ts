@@ -5,7 +5,6 @@ export interface AuthResponse {
   user: User;
   token: string;
   refreshToken?: string;
-  wallet?: { balance: number; currency: string };
 }
 
 /**

@@ -1,5 +1,6 @@
 import { prisma } from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
+import { logger } from '../utils/logger';
 
 
 
@@ -126,32 +127,22 @@ export class CDFIService {
         }
       });
 
-      // Disburse to merchant's wallet
+      // A loan disbursement used to be credited to the merchant's custodial
+      // wallet. Those were removed on 22 December 2026, because holding a
+      // balance a merchant can draw on is stored value. The deployment row
+      // above records the obligation -- how much this fund has committed to
+      // which merchant -- and paying it needs a real transfer to the merchant's
+      // own bank account through Stripe Connect, which is a separate build.
+      //
+      // The CDFI fund is behind enable_cdfi_fund and is off, so nothing reaches
+      // here today. Recording the commitment without claiming the money moved
+      // is the honest half, and it is the half that survives.
       if (deployment.recipientMerchantId) {
-        const merchant = await tx.merchant.findUnique({
-          where: { id: deployment.recipientMerchantId }
+        logger.info('[CdfiService] deployment recorded as a commitment; disbursement requires a Stripe transfer', {
+          deploymentId: deployment.id,
+          merchantId: deployment.recipientMerchantId,
+          amount: String(deployment.amount),
         });
-
-        if (merchant) {
-          const wallet = await tx.wallet.findUnique({ where: { userId: merchant.userId } });
-          if (!wallet) throw new Error(`Wallet not found for merchant ${merchant.id}`);
-          await tx.ledgerEntry.create({
-            data: {
-              walletId: wallet.id,
-              entryType: 'CREDIT',
-              amount: deployment.amount,
-              balanceAfter: wallet.balance.add(deployment.amount),
-              description: `Loan disbursement from ${deployment.fund.name}`
-            }
-          });
-
-          await tx.wallet.update({
-            where: { userId: merchant.userId },
-            data: {
-              balance: { increment: deployment.amount }
-            }
-          });
-        }
       }
 
       return updatedDeployment;

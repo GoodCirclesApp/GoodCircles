@@ -319,7 +319,7 @@ export const PurchaseImpactAnimation: React.FC<Props> = ({
                       <p className="text-[9px] font-black uppercase tracking-widest text-white/60 text-center">Your Discount</p>
                       <p className="text-xl font-black italic tracking-tighter text-white">{fmt(discountCount)}</p>
                       <p className="text-[8px] font-medium text-white/50 text-center leading-tight">
-                        Back to your wallet
+                        Back to the marketplace
                       </p>
                     </motion.div>
                   )}

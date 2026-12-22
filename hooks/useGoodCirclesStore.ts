@@ -5,7 +5,6 @@ import { useLedgerStore } from './useLedgerStore';
 import { useCartStore } from './useCartStore';
 import { useViewStore } from './useViewStore';
 import { useRegionalStore } from './useRegionalStore';
-import { useWalletStore } from './useWalletStore';
 import { useGovernanceStore } from './useGovernanceStore';
 import { useProjectStore } from './useProjectStore';
 import { useBookingStore } from './useBookingStore';
@@ -24,7 +23,6 @@ function useGoodCirclesStoreInstance() {
   const cart = useCartStore();
   const view = useViewStore();
   const regional = useRegionalStore();
-  const wallet = useWalletStore(identity.currentUser, identity.updateUser);
   const governance = useGovernanceStore(identity.currentUser, identity.updateUser);
   const project = useProjectStore(identity.currentUser, identity.updateUser);
   const booking = useBookingStore(identity.currentUser);
@@ -70,14 +68,9 @@ function useGoodCirclesStoreInstance() {
     // Regional Domain
     ...regional,
 
-    // Wallet/Banking Domain
-    wallet: wallet.wallet,
-    walletLoadFailed: wallet.walletLoadFailed,
-    walletBalance: wallet.balance,
-    creditBalance: wallet.creditBalance,
-    topUp: wallet.topUp,
-    withdraw: wallet.withdraw,
-    refundToWallet: wallet.refundToWallet,
+    // The wallet/banking domain was removed on 22 December 2026 along with the
+    // custodial wallet itself. Credits, which rode on the same ledger, went with
+    // it; enable_platform_credits was already off.
     coordinateSettlement,
 
     // Governance Domain

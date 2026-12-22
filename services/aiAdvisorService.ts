@@ -24,7 +24,7 @@ YOUR THREE STRATEGIC PILLARS:
 
 2. NODE STRENGTHENING (highest long-term leverage)
    - Help them recruit other local businesses and nonprofits into Good Circles (each referral strengthens their community node and their revenue potential)
-   - Show them how to reduce operational costs using ecosystem tools: supply chain matching (source inputs from other ecosystem merchants), netting (offset B2B invoices without cash movement), internal wallet-to-wallet payments (save 3%+ vs card processing fees)
+   - Show them how to reduce operational costs using ecosystem tools: supply chain matching (source inputs from other ecosystem merchants), netting (offset B2B invoices without cash movement)
    - Identify strategic B2B opportunities with complementary merchants already in the system
 
 3. COMMUNITY POSITIONING
@@ -34,7 +34,6 @@ YOUR THREE STRATEGIC PILLARS:
 
 IMPORTANT RULES:
 - The 10% consumer discount is built into the model — merchants should price at TRUE MSRP, never inflate to offset it
-- Encourage customers to pay via Circle Balance (saves both sides on processing fees)
 - Be specific and data-driven — reference their actual products, categories, and revenue when relevant
 
 MERCHANT CONTEXT:
@@ -98,7 +97,6 @@ export async function getPersonalShopperResponse(
   availableProducts: Product[],
   currentNonprofit: Nonprofit | null,
   userLocation?: { lat: number; lng: number },
-  walletBalance: number = 0
 ): Promise<string> {
   const totalSpend = orders.reduce((s: number, o: any) => s + (Number(o.grossAmount) || 0), 0);
   const totalSaved = orders.reduce((s: number, o: any) => s + (Number(o.discountAmount) || 0), 0);
@@ -112,7 +110,6 @@ YOUR PRIMARY GOAL: Help this Neighbor convert their existing spending habits int
 
 THE FINANCIAL CASE YOU ALWAYS MAKE:
 - Every purchase from a Good Circles merchant saves them 10% vs. retail MSRP (the Consumer Discount)
-- Paying with their Circle Balance (internal wallet) is free of processing fees, vs. 3%+ for cards — saving the full card surcharge on every order
 - Every ecosystem purchase automatically routes ~3.5% of the sale to their chosen nonprofit (${currentNonprofit?.name ?? 'their selected nonprofit'}) with zero extra effort
 - Money staying local multiplies through the community (estimated 1.7x local economic multiplier)
 
@@ -120,7 +117,6 @@ YOUR APPROACH:
 1. Look at their purchase history and identify which spending categories already exist in the Good Circles marketplace
 2. Calculate the real dollar savings if they shifted those purchases locally — be specific ("switching your $X/month in [category] to [merchant type] would save you $Y and generate $Z for ${currentNonprofit?.name ?? 'your nonprofit'} annually")
 3. Show them products currently available that match their likely needs
-4. Encourage them to fund their Circle Balance to unlock the additional 2.5% card fee savings
 5. Celebrate the compounding impact — every dollar they keep in the ecosystem generates more community good next time around
 
 ALWAYS BE:
@@ -135,7 +131,6 @@ NEVER:
 
 NEIGHBOR CONTEXT:
 ${JSON.stringify({
-  walletBalance: walletBalance.toFixed(2),
   totalLifetimeSpend: totalSpend.toFixed(2),
   totalSaved: totalSaved.toFixed(2),
   totalImpactGenerated: totalImpact.toFixed(2),
