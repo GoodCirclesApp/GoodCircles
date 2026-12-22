@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { apiClient } from '../services/apiClient';
 import { NettingStatus, NettingBatch, ComplianceData } from '../types';
 import { motion } from 'motion/react';
 import { Activity, Shield, TrendingUp, FileText, Download, AlertCircle, CheckCircle2 } from 'lucide-react';
@@ -14,15 +15,13 @@ export const NettingDashboard: React.FC<{ merchantId: string }> = ({ merchantId 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [statusRes, historyRes] = await Promise.all([
-          fetch('/api/netting/status'),
-          fetch('/api/netting/history')
+        // nettingRoutes.ts guards the whole router with authenticateToken, and
+        // these were raw fetches with no header, so every netting screen could
+        // only ever show its error state.
+        const [statusData, historyData] = await Promise.all([
+          apiClient.get<any>('/netting/status'),
+          apiClient.get<any>('/netting/history'),
         ]);
-
-        if (!statusRes.ok || !historyRes.ok) throw new Error('Failed to fetch netting data');
-
-        const statusData = await statusRes.json();
-        const historyData = await historyRes.json();
 
         setStatus(statusData);
         setHistory(historyData);
@@ -38,9 +37,7 @@ export const NettingDashboard: React.FC<{ merchantId: string }> = ({ merchantId 
 
   const handleDownloadCompliance = async () => {
     try {
-      const res = await fetch(`/api/netting/compliance/${merchantId}?year=${new Date().getFullYear()}`);
-      if (!res.ok) throw new Error('Failed to fetch compliance data');
-      const data: ComplianceData = await res.json();
+      const data = await apiClient.get<ComplianceData>(`/netting/compliance/${merchantId}?year=${new Date().getFullYear()}`);
       
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = window.URL.createObjectURL(blob);

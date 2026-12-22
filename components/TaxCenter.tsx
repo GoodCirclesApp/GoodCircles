@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { apiClient } from '../services/apiClient';
 import { Order, User, ComplianceData } from '../types';
 import { generateTaxStatement } from '../services/aiReportingService';
 import { BrandLogo, BrandSubmark } from './BrandAssets';
@@ -33,9 +34,7 @@ export const TaxCenter: React.FC<Props> = ({ orders, user }) => {
   const handleDownload1099B = async () => {
     if (!user.merchantId) return;
     try {
-      const res = await fetch(`/api/netting/compliance/${user.merchantId}?year=${selectedYear}`);
-      if (!res.ok) throw new Error('Failed to fetch 1099-B data');
-      const data: ComplianceData = await res.json();
+      const data = await apiClient.get<ComplianceData>(`/netting/compliance/${user.merchantId}?year=${selectedYear}`);
       
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = window.URL.createObjectURL(blob);

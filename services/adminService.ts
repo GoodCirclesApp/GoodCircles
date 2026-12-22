@@ -14,7 +14,9 @@ export const adminService = {
   issueCredits: (userId: string, amount: number, reason: string) =>
     apiClient.post<any>(`/admin/users/${userId}/credits`, { amount, reason }),
   adjustWalletBalance: (userId: string, amount: number, type: 'CREDIT' | 'DEBIT', reason: string) =>
-    apiClient.post<any>(`/admin/users/${userId}/balance`, { amount, type, reason }),
+    // The controller's zod schema requires `entryType`, not `type` -- sending
+    // the wrong key made every balance correction fail validation with a 400.
+    apiClient.post<any>(`/admin/users/${userId}/balance`, { amount, entryType: type, reason }),
   getTransactions: () => apiClient.get<any[]>('/admin/transactions'),
   refundTransaction: (txId: string) =>
     apiClient.post<any>(`/admin/transactions/${txId}/refund`, {}),

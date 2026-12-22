@@ -67,7 +67,11 @@ export function useBookingStore(currentUser: User | null) {
 
   const updateAvailability = useCallback(async (newAvailability: Partial<MerchantAvailability>[]) => {
     try {
-      await apiClient.put('/merchant/availability', { availability: newAvailability });
+      // The controller parses req.body as a BARE array. Wrapping it in an
+      // object meant zod saw { availability: [...] } and refused, so the
+      // Schedule view could never save. merchantService.ts:99 already sent it
+      // correctly -- two client paths, and this was the broken one.
+      await apiClient.put('/merchant/availability', newAvailability as any);
       await fetchAvailability();
     } catch (error) {
       console.error('Failed to update availability:', error);

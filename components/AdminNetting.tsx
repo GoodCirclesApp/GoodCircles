@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { apiClient } from '../services/apiClient';
 import { NettingStatus, NettingBatch } from '../types';
 import { Play, RefreshCw, Activity, ShieldAlert, CheckCircle2, Info } from 'lucide-react';
 
@@ -12,13 +13,12 @@ export const AdminNetting: React.FC = () => {
 
   const fetchData = async () => {
     try {
-      const [statusRes, historyRes] = await Promise.all([
-        fetch('/api/netting/status'),
-        fetch('/api/netting/history')
+      const [statusData, historyData] = await Promise.all([
+        apiClient.get<any>('/netting/status'),
+        apiClient.get<any>('/netting/history'),
       ]);
-      if (!statusRes.ok || !historyRes.ok) throw new Error('Failed to fetch data');
-      setStatus(await statusRes.json());
-      setHistory(await historyRes.json());
+      setStatus(statusData);
+      setHistory(historyData);
     } catch (err: any) {
       setMessage({ type: 'error', text: err.message });
     } finally {
@@ -33,8 +33,10 @@ export const AdminNetting: React.FC = () => {
   const handleEvaluate = async () => {
     setActionLoading(true);
     try {
-      const res = await fetch('/api/netting/evaluate', { method: 'POST' });
-      const result = await res.json();
+      // This never checked res.ok, so a 403 body -- which has no is_active --
+      // was reported as a confident green "Evaluation complete: DORMANT".
+      // apiClient throws on a non-2xx, so a refusal now reads as a refusal.
+      const result = await apiClient.post<any>('/netting/evaluate', {});
       setMessage({ type: 'success', text: `Evaluation complete: ${result.is_active ? 'ACTIVE' : 'DORMANT'}` });
       fetchData();
     } catch (err: any) {
@@ -48,8 +50,7 @@ export const AdminNetting: React.FC = () => {
     if (!confirm('Are you sure you want to manually run a netting cycle? This will process all pending obligations.')) return;
     setActionLoading(true);
     try {
-      const res = await fetch('/api/netting/run', { method: 'POST' });
-      const result = await res.json();
+      const result = await apiClient.post<any>('/netting/run', {});
       setMessage({ type: 'success', text: `Cycle complete. Gross: $${result.grossObligations.toFixed(2)}, Net: $${result.netSettled.toFixed(2)}` });
       fetchData();
     } catch (err: any) {

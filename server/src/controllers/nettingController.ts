@@ -33,7 +33,10 @@ export const getSavings = async (req: AuthRequest, res: Response) => {
 };
 
 export const getActivationHistory = async (req: AuthRequest, res: Response) => {
-  if (req.user?.role !== 'ADMIN') return res.status(403).json({ error: 'Admin only' });
+  // 'ADMIN' is not a role in this system -- types.ts has NEIGHBOR, MERCHANT,
+  // NONPROFIT, PLATFORM, PLATFORM_VIEWER and CDFI -- so this refused everyone,
+  // including platform staff, and netting could never be evaluated or run.
+  if (req.user?.role !== 'PLATFORM') return res.status(403).json({ error: 'Platform staff only' });
   try {
     const history = await NettingService.getActivationHistory();
     res.json(history);
@@ -43,7 +46,10 @@ export const getActivationHistory = async (req: AuthRequest, res: Response) => {
 };
 
 export const triggerEvaluation = async (req: AuthRequest, res: Response) => {
-  if (req.user?.role !== 'ADMIN') return res.status(403).json({ error: 'Admin only' });
+  // 'ADMIN' is not a role in this system -- types.ts has NEIGHBOR, MERCHANT,
+  // NONPROFIT, PLATFORM, PLATFORM_VIEWER and CDFI -- so this refused everyone,
+  // including platform staff, and netting could never be evaluated or run.
+  if (req.user?.role !== 'PLATFORM') return res.status(403).json({ error: 'Platform staff only' });
   try {
     const result = await NettingService.evaluateTriggers();
     res.json(result);
@@ -53,7 +59,10 @@ export const triggerEvaluation = async (req: AuthRequest, res: Response) => {
 };
 
 export const runCycle = async (req: AuthRequest, res: Response) => {
-  if (req.user?.role !== 'ADMIN') return res.status(403).json({ error: 'Admin only' });
+  // 'ADMIN' is not a role in this system -- types.ts has NEIGHBOR, MERCHANT,
+  // NONPROFIT, PLATFORM, PLATFORM_VIEWER and CDFI -- so this refused everyone,
+  // including platform staff, and netting could never be evaluated or run.
+  if (req.user?.role !== 'PLATFORM') return res.status(403).json({ error: 'Platform staff only' });
   try {
     const result = await NettingService.runNettingCycle();
     res.json(result);
@@ -70,7 +79,7 @@ export const getCompliance = async (req: AuthRequest, res: Response) => {
   try {
     // Only the merchant themselves or an admin can see this
     const userMerchant = await prisma.merchant.findUnique({ where: { userId: req.user?.id } });
-    if (req.user?.role !== 'ADMIN' && userMerchant?.id !== merchantId) {
+    if (req.user?.role !== 'PLATFORM' && userMerchant?.id !== merchantId) {
       return res.status(403).json({ error: 'Unauthorized' });
     }
 

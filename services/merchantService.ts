@@ -104,10 +104,16 @@ export const merchantService = {
   },
 
   downloadCalendarFeed: async (): Promise<void> => {
-    const token = localStorage.getItem('gc_token') || '';
+    // WAS localStorage.getItem('gc_token') -- a key nothing in the app has ever
+    // written. The header went out as "Bearer " and the route answered 401,
+    // and with no ok check the error body was saved to disk as the calendar.
+    const token = localStorage.getItem('gc_auth_token') || '';
     const response = await fetch('/api/merchant/calendar/feed.ics', {
       headers: { Authorization: `Bearer ${token}` }
     });
+    if (!response.ok) {
+      throw new Error('Your calendar could not be downloaded. Please sign in again and retry.');
+    }
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
