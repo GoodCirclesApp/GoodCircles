@@ -139,3 +139,55 @@ export async function sendWaitlistInviteEmail(params: WaitlistInviteParams): Pro
     meta: { triggerSource: 'WAITLIST_INVITE', layoutVariant: 'TRANSACTIONAL' },
   });
 }
+
+/**
+ * The welcome email, sent server-side at registration.
+ *
+ * This used to live in the CLIENT (services/welcomeEmailService.ts), which
+ * posted to /api/email/send with no Authorization header. That route has
+ * always required a token, so the call answered 401, `response.ok` was false
+ * and nothing was ever surfaced -- the welcome email has never sent to anyone.
+ * The verification email, which does send, comes from a different path
+ * entirely, which is why the gap was invisible in the mail logs.
+ *
+ * Sent from the server for the same reason sendVerification is: the member has
+ * just been created here, and nothing about welcoming them should depend on the
+ * browser staying open or on holding a token the client should not need.
+ */
+export interface WelcomeParams {
+  email:     string;
+  role:      string;
+  firstName?: string;
+  appUrl:    string;
+}
+
+export async function sendWelcomeEmail(params: WelcomeParams): Promise<boolean> {
+  const { email, role, firstName, appUrl } = params;
+  const accent    = ROLE_ACCENTS[role] ?? BRAND.purple;
+  const roleLabel = ROLE_LABELS[role] ?? role;
+  const greeting  = firstName ? `Welcome, ${firstName}.` : 'Welcome.';
+
+  const firstSteps: Record<string, string> = {
+    NEIGHBOR:  'Choose the cause your purchases will fund, then shop the marketplace as you normally would.',
+    MERCHANT:  'Finish your payout setup so you can be paid, then put your first listing in front of your neighbours.',
+    NONPROFIT: 'Finish your payout setup, then write the mission statement neighbours read when choosing a cause.',
+    CDFI:      'Tell us the regions you lend into, so we can surface the businesses already building there.',
+  };
+
+  const body = `
+    ${heading(greeting)}
+    ${paragraph(`Your account is set up as a <strong style="color:${BRAND.ink};">${roleLabel}</strong>. Good Circles exists so that money spent locally stays local: shoppers save, the nonprofit they choose is funded automatically, and the business keeps the large majority of its profit.`)}
+    ${callout('First step', firstSteps[role] ?? 'Open your dashboard and take a look around.', accent)}
+    ${button('Open your dashboard →', appUrl)}
+    ${paragraph('If anything looks wrong or confusing, reply to this email. A person reads it.')}
+  `;
+
+  return sendEmail({
+    to: email,
+    toName: firstName || roleLabel,
+    subject: 'Welcome to Good Circles',
+    from: FROM_ADDRESSES.transactional,
+    html: wrap({ body, footerVariant: 'TRANSACTIONAL' }),
+    meta: { triggerSource: 'WELCOME', layoutVariant: 'TRANSACTIONAL' },
+  });
+}

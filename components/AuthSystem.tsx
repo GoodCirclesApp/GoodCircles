@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useId } from 'react';
 import { BrandLogo } from './BrandAssets';
 import { authService } from '../services/authService';
-import { WelcomeEmailService } from '../services/welcomeEmailService';
 import { MerchantOnboarding } from './MerchantOnboarding';
 import { SignupFlow, type SignupRole } from './SignupFlow';
 import { LegalDoc, TERMS_VERSION } from './LegalPages';
@@ -169,14 +168,7 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, 
                     agreementVersion: d.agreementVersion,
                     acceptedTermsVersion: TERMS_VERSION,
                   });
-                  if (finalUser?.user) {
-                    WelcomeEmailService.startSequence({
-                      id: finalUser.user.id,
-                      email: finalUser.user.email,
-                      firstName: (d.ownerName || d.name || '').split(' ')[0],
-                      role: 'MERCHANT',
-                    });
-                  }
+                  // Welcome email now sent server-side at registration.
                   await onLogin(d.email!, d.password);
                 } catch (err: any) {
                   setError(err.message || 'Registration failed. Please try again.');

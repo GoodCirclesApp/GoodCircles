@@ -9,6 +9,7 @@ import { IrsVerificationService } from '../services/irsVerificationService';
 import { decideNonprofitVerification } from '../services/nonprofitVerificationService';
 import { sendMerchantWelcomeEmail, sendNonprofitWelcomeEmail } from '../services/emailService';
 import { sendVerification } from '../services/emailVerificationService';
+import { sendWelcomeEmail } from '../services/waitlistEmailService';
 
 /**
  * A bcrypt hash of a value nobody can present. The user-miss path compares
@@ -230,6 +231,23 @@ export const register = async (req: Request, res: Response) => {
     // fail the registration, and the member is already signed in by the response
     // below. Nothing is gated on confirmation yet, so an unsent link costs the
     // member nothing today beyond an unconfirmed flag.
+    // The welcome email. Fire-and-forget beside the confirmation for the same
+    // reason: a mail failure must not fail a registration that has succeeded.
+    if (process.env.APP_URL) {
+      sendWelcomeEmail({
+        email: data.email,
+        role: data.role,
+        firstName: data.firstName,
+        appUrl: process.env.APP_URL,
+      }).catch((err) => {
+        logger.error('[Auth] failed to send the welcome email', {
+          requestId: (req as any).id,
+          userId: result.id,
+          detail: err?.stack ?? String(err?.message ?? err),
+        });
+      });
+    }
+
     sendVerification(result.id).catch((err) => {
       logger.error('[Auth] failed to send the confirmation email', {
         userId: result.id,

@@ -6,6 +6,7 @@ const router = Router();
 
 router.use(authenticateToken);
 
+router.get('/', bookingController.listMyBookings);
 router.post('/', bookingController.createBooking);
 router.put('/:id/confirm', bookingController.confirmBooking);
 router.post('/:id/complete', bookingController.completeBooking);

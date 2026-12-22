@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { UserRole } from '../types';
 import { screenEntity } from '../services/entityScreening';
 import { authService } from '../services/authService';
-import { WelcomeEmailService } from '../services/welcomeEmailService';
 import { NonprofitSelector } from './NonprofitSelector';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LegalDoc, TERMS_VERSION } from './LegalPages';
@@ -194,14 +193,10 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
         acceptedTermsVersion: TERMS_VERSION,
       });
 
-      if (finalUser && finalUser.user) {
-        WelcomeEmailService.startSequence({
-          id: finalUser.user.id,
-          email: finalUser.user.email,
-          firstName: name.split(' ')[0],
-          role: role as UserRole,
-        });
-      }
+      // The welcome email is sent by the server at registration now
+      // (authController -> sendWelcomeEmail). This client sequence posted to
+      // /api/email/send with no Authorization header, so it answered 401 and
+      // silently never sent, to anyone.
 
       if (role === 'CDFI') {
         // CDFI accounts require admin activation — show confirmation, don't auto-login

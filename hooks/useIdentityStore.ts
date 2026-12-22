@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { User, UserRole } from '../types';
 import { authService } from '../services/authService';
-import { WelcomeEmailService } from '../services/welcomeEmailService';
 
 export function useIdentityStore() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -49,15 +48,10 @@ export function useIdentityStore() {
       if (refreshToken) localStorage.setItem('gc_refresh_token', refreshToken);
       localStorage.setItem('gc_session_user', JSON.stringify(user));
       
-      // FIXED: Use startSequence instead of checkPendingEmails
-      if (user) {
-        WelcomeEmailService.startSequence({
-          id: user.id,
-          email: user.email,
-          firstName: user.name?.split(' ')[0],
-          role: user.role
-        });
-      }
+      // The welcome email is sent by the server at registration now
+      // (authController -> sendWelcomeEmail). This client sequence posted to
+      // /api/email/send with no Authorization header, so it answered 401 and
+      // silently never sent, to anyone.
       
       return user;
     } catch (error) {

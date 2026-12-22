@@ -11,6 +11,33 @@ const bookingSchema = z.object({
   durationMinutes: z.number().min(15).max(480)
 });
 
+/**
+ * The bookings a member has made.
+ *
+ * useBookingStore has always called GET /bookings for a neighbour, and the
+ * route did not exist -- bookingRoutes had a POST and three mutations and no
+ * GET at all, so a neighbour's booking list 404'd on every load and could
+ * never show anything. Shaped to match /merchant/schedule, which returns rows
+ * with the listing name and the counterparty included, because the client
+ * renders both lists through the same Booking type.
+ */
+export const listMyBookings = async (req: AuthRequest, res: Response) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const bookings = await prisma.booking.findMany({
+      where: { consumerId: req.user.id },
+      include: {
+        listing: { select: { name: true } },
+        merchant: { select: { businessName: true } },
+      },
+      orderBy: { scheduledDate: 'desc' },
+    });
+    res.json(bookings);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
 export const createBooking = async (req: AuthRequest, res: Response) => {
   if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 

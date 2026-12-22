@@ -1,3 +1,21 @@
+// SUPERSEDED, 21 December 2026 — kept for its email copy only.
+//
+// This sequence never sent a single email. sendEmail() below posts to
+// /api/email/send with no Authorization header, and that route has always been
+// behind authenticateToken, so every call answered 401, `response.ok` was
+// false, markEmailSent() never ran, and nothing was surfaced anywhere. The
+// emails members DID receive were the verification emails, which come from the
+// server on a different path — which is why this gap was invisible in Resend.
+//
+// The welcome email is now sent by the server at registration
+// (authController -> sendWelcomeEmail in waitlistEmailService). Nothing calls
+// startSequence any more.
+//
+// The three later steps — gettingStarted (day 1), impact (day 3), community
+// (day 7) — were never reachable in any case: startSequence only ever attempts
+// the step with delayMs === 0, and there is no scheduler. Sending those needs a
+// server-side job, which is a separate piece of work.
+
 // ═══════════════════════════════════════════════════
 // GOOD CIRCLES WELCOME EMAIL SEQUENCE
 // Automated onboarding emails for new signups
