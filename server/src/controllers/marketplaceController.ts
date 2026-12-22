@@ -5,7 +5,7 @@ import { AvailabilityService } from '../services/availabilityService';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { sendCustomerReceiptEmail, sendMerchantOrderEmail } from '../services/emailService';
 import { normalizePaymentMethod } from '../lib/paymentMethod';
-import { GC_DISCOUNT_RATE, NONPROFIT_RATE, PLATFORM_RATE } from '../lib/splitRates';
+import { GC_DISCOUNT_RATE, NONPROFIT_RATE, PLATFORM_RATE, neighborPaysFromTransaction } from '../lib/splitRates';
 import { CARD_RATE_PCT, CARD_RATE_FIXED } from '../lib/cardPricing';
 
 /**
@@ -205,7 +205,22 @@ export const listOrders = async (req: AuthRequest, res: Response) => {
       }
     });
     const total = await prisma.transaction.count({ where: { status: 'COMPLETED', neighborId: req.user.id } });
-    res.json({ orders, total });
+
+    // What the neighbor actually paid is NOT persisted on Transaction, and the
+    // receipt was deriving it as `grossAmount * 0.9` -- correct only in
+    // PRICE_REDUCTION mode with the discount not waived. For a waived discount
+    // or a PLATFORM_CREDITS order the member pays full MSRP, so the receipt was
+    // telling them they had received 10% off and paid 90% when they had not.
+    // splitRates says every caller must use its one function; the client cannot
+    // import it, so the server sends the answer rather than the inputs.
+    const withTotals = orders.map((o) => ({
+      ...o,
+      neighborPays: neighborPaysFromTransaction(o).toNumber(),
+      discountApplied:
+        !o.discountWaived && o.discountMode === 'PRICE_REDUCTION' ? Number(o.discountAmount) : 0,
+    }));
+
+    res.json({ orders: withTotals, total });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

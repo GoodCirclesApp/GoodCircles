@@ -190,11 +190,21 @@ export const MerchantSettings: React.FC = () => {
             <div className="space-y-6">
               <div className="p-6 bg-slate-50 rounded-[2rem] border border-slate-100">
                 <p className="text-[10px] font-black text-slate-400 uppercase mb-2 tracking-widest">Stripe Connection</p>
+                {/* WAS keyed on stripeAccountId existing. StripeOnboardingCard,
+                    rendered at the top of this same page, documents why that is
+                    wrong: an account id exists from the moment onboarding
+                    STARTS, so someone who opened the form and walked away read
+                    as "Connected" and could not be paid -- and this page could
+                    say "Setup unfinished" and "Connected" at the same time.
+                    Deferring to that card rather than asserting a second,
+                    weaker answer beside it. */}
                 {profile.stripeAccountId ? (
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-emerald-600">
+                    <div className="flex items-center gap-2 text-slate-500">
                       <Check size={16} />
-                      <span className="text-xs font-black uppercase tracking-widest">Connected</span>
+                      <span className="text-xs font-black uppercase tracking-widest">
+                        Started &mdash; see Payout Readiness above
+                      </span>
                     </div>
                   </div>
                 ) : (

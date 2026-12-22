@@ -107,13 +107,16 @@ export const NeighborLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp }
                 Join Free <ArrowRight size={18} />
               </button>
             </div>
-            <div className="flex items-center gap-6 mt-10">
-              <div className="flex -space-x-2">
-                {['A', 'B', 'C', 'D', 'E'].map((l, i) => (
-                  <div key={i} className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-black border-2 border-white">{l}</div>
-                ))}
-              </div>
-              <p className="text-xs text-slate-400"><strong className="text-slate-700">Hundreds of neighbors</strong> already saving and giving</p>
+            {/* WAS five invented avatars and "Hundreds of neighbors already
+                saving and giving" -- a hardcoded membership claim. Nothing reads
+                a member count, and on 1 January there is no count to read. The
+                honest version is what the member gets, which is true on day
+                one and does not go stale. */}
+            <div className="flex items-center gap-3 mt-10">
+              <p className="text-xs text-slate-400">
+                <strong className="text-slate-700">Free to join</strong> · no fees, and you choose the cause your
+                shopping funds
+              </p>
             </div>
           </motion.div>
 
@@ -259,7 +262,7 @@ export const NonprofitLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp 
     <section className="py-20">
       <div className="max-w-xl mx-auto px-6 text-center">
         <motion.div {...fadeUp()}>
-          <h2 className="text-4xl font-black tracking-tight mb-4">Your community is already shopping.</h2>
+          <h2 className="text-4xl font-black tracking-tight mb-4">Shop the way you already do.</h2>
           <p className="text-slate-400 mb-8">Make sure your nonprofit is there to receive the funding.</p>
           <button onClick={onSignUp} className="px-10 py-4 rounded-2xl font-black text-sm uppercase tracking-wider text-white hover:shadow-2xl transition-all" style={{ background: BRAND.crimson }}>
             Register Your Organization →

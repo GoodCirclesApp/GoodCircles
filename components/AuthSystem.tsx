@@ -129,7 +129,7 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, 
   };
 
   return (
-    <div className="min-h-screen bg-[#FDFCFE] flex flex-col items-center justify-center p-6 pb-44 relative overflow-hidden font-sans">
+    <div className="min-h-screen bg-[#FDFCFE] flex flex-col items-center justify-center p-6 pb-10 sm:pb-44 relative overflow-hidden font-sans">
       <div className="absolute top-0 right-0 w-96 h-96 bg-[#7851A9]/5 rounded-full blur-[120px] -mr-48 -mt-48" />
 
       <main id="main-content" className="w-full max-w-xl z-10 space-y-12">

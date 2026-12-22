@@ -425,7 +425,11 @@ const App: React.FC = () => {
         {/* ── Pre-login role selector bar ─────────────────────────────────────
             Two rows: primary actions (top) and partner channels (bottom).
             Each button uses the same elevated glass-pill treatment. ───────── */}
-        <div className="fixed bottom-6 left-0 right-0 z-50 flex flex-col items-center gap-2 px-4">
+        {/* In flow on a phone, floating from sm up. At 375px these six pills
+            wrap to six rows and, fixed, covered the ACCESS CIRCLE button, the
+            signup link and the Terms/Privacy links on first paint -- on the
+            device most launch traffic arrives on. */}
+        <div className="relative mt-10 pb-10 flex flex-col items-center gap-2 px-4 sm:fixed sm:bottom-6 sm:left-0 sm:right-0 sm:mt-0 sm:pb-0 sm:z-50">
           {/* Row 1 — primary audience CTAs */}
           <div className="flex flex-wrap justify-center gap-2">
             <button

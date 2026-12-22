@@ -84,13 +84,21 @@ export const OrderHistoryView: React.FC = () => {
                   <span className="text-slate-400">Subtotal</span>
                   <span className="font-black">${selectedOrder.grossAmount.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-sm font-medium text-emerald-600">
-                  <span>Neighbor Discount</span>
-                  <span className="font-black">-${(selectedOrder.grossAmount * 0.1).toFixed(2)}</span>
-                </div>
+                {/* Was `grossAmount * 0.1` and `grossAmount * 0.9`, which is only
+                    right in PRICE_REDUCTION mode with the discount not waived. The
+                    server now sends what was actually paid and actually discounted,
+                    derived through splitRates. */}
+                {(selectedOrder as any).discountApplied > 0 && (
+                  <div className="flex justify-between text-sm font-medium text-emerald-600">
+                    <span>Neighbor Discount</span>
+                    <span className="font-black">-${Number((selectedOrder as any).discountApplied).toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="pt-4 border-t border-slate-50 flex justify-between">
                   <span className="text-lg font-black italic uppercase tracking-tighter">Total Paid</span>
-                  <span className="text-lg font-black italic tracking-tighter">${(selectedOrder.grossAmount * 0.9).toFixed(2)}</span>
+                  <span className="text-lg font-black italic tracking-tighter">
+                    ${Number((selectedOrder as any).neighborPays ?? selectedOrder.grossAmount).toFixed(2)}
+                  </span>
                 </div>
               </div>
 

@@ -32,13 +32,21 @@ export const MerchantPortalView: React.FC = () => {
   // Guarded by a ref and only ever redirects ONCE, and only away from the
   // default tab -- it must never yank someone out of a tab they chose, and
   // once setup is complete it never fires again.
+  // null until known: "we could not ask" is not the same as "not ready".
+  const [payoutReady, setPayoutReady] = useState<boolean | null>(null);
   const payoutNudged = useRef(false);
   useEffect(() => {
     let alive = true;
     merchantService
       .getStripeStatus()
       .then((s) => {
-        if (!alive || payoutNudged.current) return;
+        if (!alive) return;
+        // Drives the header, which used to assert "Active & Verified" and
+        // "healthy and synced" as literal strings -- while this very effect
+        // was redirecting the merchant to Settings precisely BECAUSE they were
+        // not ready, which is the common case before launch.
+        setPayoutReady(s?.isReady === true ? true : s?.isReady === false ? false : null);
+        if (payoutNudged.current) return;
         payoutNudged.current = true;
         if (s?.isReady !== true) {
           setActiveSubView((cur) => (cur === 'DASHBOARD' ? 'SETTINGS' : cur));
@@ -225,17 +233,23 @@ export const MerchantPortalView: React.FC = () => {
                 Welcome back, {(currentUser as any)?.merchant?.businessName || currentUser?.firstName || currentUser?.name?.split(' ')[0] || 'Merchant'}.
               </h2>
               <p className="text-slate-400 text-xs font-medium">
-                Your merchant node is healthy and synced with the global ledger.
+                {payoutReady === true
+                  ? 'Your account is set up and ready to take payment.'
+                  : payoutReady === false
+                  ? 'Your payout setup is not finished yet, so you cannot be paid.'
+                  : 'Checking your account status\u2026'}
               </p>
             </div>
           </div>
           <div className="flex gap-4">
             <div className="bg-white px-6 py-3 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
               <div className="text-right">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Node Status</p>
-                <p className="text-[10px] font-black uppercase text-emerald-500">Active & Verified</p>
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Payout Status</p>
+                <p className={`text-[10px] font-black uppercase ${payoutReady === true ? 'text-emerald-500' : payoutReady === false ? 'text-amber-600' : 'text-slate-400'}`}>
+                  {payoutReady === true ? 'Ready for payouts' : payoutReady === false ? 'Setup unfinished' : 'Checking\u2026'}
+                </p>
               </div>
-              <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+              <div className={`w-2 h-2 rounded-full ${payoutReady === true ? 'bg-emerald-500 animate-pulse' : payoutReady === false ? 'bg-amber-500' : 'bg-slate-300'}`} />
             </div>
           </div>
         </header>
