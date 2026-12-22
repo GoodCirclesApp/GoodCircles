@@ -81,6 +81,8 @@ interface Props {
   onTopUp: (amount: number) => Promise<void>;
   onWithdraw: (amount: number) => Promise<void>;
   isLoading: boolean;
+  /** True when the wallet could not be read. A failed read is not a $0 balance. */
+  loadFailed?: boolean;
   onToast?: (message: string, type?: 'success' | 'error') => void;
 }
 
@@ -93,6 +95,7 @@ export const WalletView: React.FC<Props> = ({
   onTopUp,
   onWithdraw,
   isLoading,
+  loadFailed,
   onToast,
 }) => {
   const [amount, setAmount] = useState('');
@@ -130,6 +133,13 @@ export const WalletView: React.FC<Props> = ({
         <h2 className="text-4xl sm:text-7xl font-black text-black tracking-tighter italic uppercase leading-[0.9]">My Wallet.</h2>
         <p className="text-slate-500 text-2xl font-medium mt-6">Manage your capital and track your platform rewards.</p>
       </header>
+
+      {loadFailed && (
+        <div className="bg-red-50 border border-red-200 text-red-800 rounded-2xl px-5 py-4 text-sm font-semibold">
+          Your wallet could not be loaded, so the balance and statement below are not a record of your money.
+          Please reload before relying on them.
+        </div>
+      )}
 
       {/* Tab switcher */}
       <div className="flex gap-3">

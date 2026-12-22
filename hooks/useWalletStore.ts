@@ -4,6 +4,11 @@ import { walletService } from '../services/walletService';
 
 export function useWalletStore(user: User | null, onUpdateUser: (user: User) => void) {
     const [wallet, setWallet] = useState<Wallet | null>(null);
+    // A read that failed is not a member with no money. Without this,
+    // `balance: wallet?.balance ?? 0` showed a confident $0.00 and an empty
+    // statement, and it disabled paying by balance at checkout as
+    // "Insufficient Funds".
+    const [loadFailed, setLoadFailed] = useState(false);
     const [creditBalance, setCreditBalance] = useState(0);
     const [isLoading, setIsLoading] = useState(false);
 
@@ -49,8 +54,9 @@ export function useWalletStore(user: User | null, onUpdateUser: (user: User) => 
 
           setWallet(updatedWallet);
                 setCreditBalance(credits);
+                setLoadFailed(false);
         } catch (error) {
-                console.error('Failed to fetch wallet data:', error);
+                setLoadFailed(true);
         } finally {
                 setIsLoading(false);
         }
@@ -89,6 +95,7 @@ export function useWalletStore(user: User | null, onUpdateUser: (user: User) => 
 
   return {
         wallet,
+        walletLoadFailed: loadFailed,
         balance: wallet?.balance ?? 0,
         creditBalance,
         isLoading,

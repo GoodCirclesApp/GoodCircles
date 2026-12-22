@@ -655,6 +655,7 @@ const App: React.FC = () => {
                 onTopUp={store.topUp}
                 onWithdraw={store.withdraw}
                 isLoading={store.isLoading}
+                loadFailed={store.walletLoadFailed}
                 onToast={showToast}
               />
             )}

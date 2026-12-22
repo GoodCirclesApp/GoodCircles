@@ -72,6 +72,7 @@ function useGoodCirclesStoreInstance() {
 
     // Wallet/Banking Domain
     wallet: wallet.wallet,
+    walletLoadFailed: wallet.walletLoadFailed,
     walletBalance: wallet.balance,
     creditBalance: wallet.creditBalance,
     topUp: wallet.topUp,

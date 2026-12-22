@@ -18,17 +18,30 @@ export const NonprofitPayouts: React.FC = () => {
   // Readiness, NOT 'an account exists'. An account id is created the moment
   // onboarding starts, so the old isConnected check showed "Stripe Connected"
   // to an organization that had abandoned the form and could not be paid.
-  const [ready, setReady] = useState(false);
+  // `ready` is tri-state on purpose: merchantService documents that isReady
+  // null means Stripe could not be REACHED, which is deliberately distinct from
+  // a setup the organisation has not finished. Collapsing it to false told a
+  // nonprofit it had unfinished paperwork when the truth was an outage.
+  const [ready, setReady] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
+  // A payout history that failed to load is not an organisation that has been
+  // paid nothing. `.catch(() => [])` made those identical, and the totals then
+  // reduced to $0.00 and were presented as a statement of fact about its
+  // finances.
+  const [payoutsFailed, setPayoutsFailed] = useState(false);
 
   useEffect(() => {
     Promise.all([
-      nonprofitService.getPayouts().catch(() => []),
-      nonprofitService.getStripeStatus().catch(() => ({ isReady: false } as any)),
+      nonprofitService.getPayouts().then(
+        (p) => ({ ok: true as const, p }),
+        () => ({ ok: false as const, p: [] as any[] }),
+      ),
+      nonprofitService.getStripeStatus().catch(() => ({ isReady: null } as any)),
     ])
-      .then(([p, s]: any) => {
-        setPayouts(Array.isArray(p) ? p : []);
-        setReady(s?.isReady === true);
+      .then(([res, s]: any) => {
+        setPayouts(Array.isArray(res.p) ? res.p : []);
+        setPayoutsFailed(!res.ok);
+        setReady(s?.isReady === true ? true : s?.isReady === false ? false : null);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -51,10 +64,15 @@ export const NonprofitPayouts: React.FC = () => {
                 <h3 className="text-3xl font-black italic uppercase tracking-tighter mb-2">Payout Hub</h3>
                 <p className="text-slate-400 text-xs font-medium">Automated fund distribution via Stripe Connect</p>
               </div>
-              {ready ? (
+              {ready === true ? (
                 <div className="px-6 py-3 bg-emerald-50 text-emerald-600 rounded-2xl border border-emerald-100 flex items-center gap-3">
                   <ShieldCheck size={18} />
                   <span className="text-[10px] font-black uppercase tracking-widest">Ready for payouts</span>
+                </div>
+              ) : ready === null ? (
+                <div className="px-6 py-3 bg-slate-50 text-slate-500 rounded-2xl border border-slate-200 flex items-center gap-3">
+                  <ShieldAlert size={18} />
+                  <span className="text-[10px] font-black uppercase tracking-widest">Payout status unavailable</span>
                 </div>
               ) : (
                 <div className="px-6 py-3 bg-amber-50 text-amber-600 rounded-2xl border border-amber-100 flex items-center gap-3">
@@ -84,8 +102,10 @@ export const NonprofitPayouts: React.FC = () => {
         <div className="bg-black text-white p-12 rounded-[4rem] shadow-2xl space-y-8">
           <h4 className="text-xl font-black italic uppercase tracking-tighter">Stripe Settings</h4>
           <p className="text-slate-400 text-xs font-medium leading-relaxed italic">
-            {ready
+            {ready === true
               ? 'Your bank account, tax information and payout schedule are managed on Stripe.'
+              : ready === null
+              ? 'We could not reach Stripe just now, so we cannot tell you whether your payout setup is complete. This is not a decision about your account.'
               : 'Funds route to you automatically as neighbors who chose your cause make purchases — once Stripe setup is finished above.'}
           </p>
           <div className="space-y-4 pt-4">
@@ -103,6 +123,14 @@ export const NonprofitPayouts: React.FC = () => {
         </div>
         {loading ? (
           <div className="py-16 text-center text-slate-400 text-xs font-black uppercase tracking-widest">Loading…</div>
+        ) : payoutsFailed ? (
+          <div className="py-16 px-8 text-center">
+            <p className="text-red-700 font-black uppercase tracking-widest">Payout history could not be loaded</p>
+            <p className="text-slate-500 text-sm mt-2 max-w-md mx-auto">
+              The figures above are not a record of what your organization has received. Please reload, and tell us
+              if it keeps happening.
+            </p>
+          </div>
         ) : payouts.length === 0 ? (
           <div className="py-16 px-8 text-center">
             <p className="text-[#7851A9] font-black uppercase tracking-widest">No payouts yet</p>

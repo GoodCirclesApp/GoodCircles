@@ -14,6 +14,7 @@ export const MerchantDashboard: React.FC<Props> = ({ onOpenAdvisor }) => {
   const [chartData, setChartData] = useState<any[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -26,8 +27,9 @@ export const MerchantDashboard: React.FC<Props> = ({ onOpenAdvisor }) => {
         setMetrics(m);
         setChartData(c);
         setTransactions(t.slice(0, 5)); // Only show recent 5
+        setLoadFailed(false);
       } catch (err) {
-        console.error('Failed to fetch dashboard data', err);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
@@ -43,7 +45,11 @@ export const MerchantDashboard: React.FC<Props> = ({ onOpenAdvisor }) => {
     );
   }
 
-  const isDemo = !metrics || (metrics.totalSales ?? 0) === 0; // "no sales yet" — show real zeros, never fabricated traction
+  // isDemo used to be `!metrics || totalSales === 0`, which made a failed read
+  // indistinguishable from a merchant who has not sold anything -- so someone
+  // whose dashboard request failed was told, calmly and specifically, that they
+  // had made no sales. A failure now says so instead.
+  const isDemo = !loadFailed && (!metrics || (metrics.totalSales ?? 0) === 0);
   const activeMetrics = metrics ?? {};
   const activeChart = chartData;
   const activeTransactions = transactions;
@@ -58,6 +64,14 @@ export const MerchantDashboard: React.FC<Props> = ({ onOpenAdvisor }) => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
+      {loadFailed && (
+        <div className="px-5 py-3 bg-red-50 border border-red-200 rounded-2xl">
+          <p className="text-[10px] font-black uppercase tracking-widest text-red-700">
+            Your dashboard could not be loaded — the figures below are not your sales
+          </p>
+        </div>
+      )}
+
       {isDemo && (
         <div className="flex items-center gap-3 px-5 py-3 bg-amber-50 border border-amber-200 rounded-2xl w-fit">
           <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
