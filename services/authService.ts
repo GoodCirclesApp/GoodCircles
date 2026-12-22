@@ -37,6 +37,8 @@ export const authService = {
     electedNonprofitId?: string;
     // Consent
     acceptedTermsVersion?: string;
+    /** Founding invite code from an early-access link. */
+    inviteCode?: string;
   }): Promise<AuthResponse> {
     const nameParts = (userData.name || '').trim().split(/\s+/);
     const firstName = nameParts[0] || 'Beta';
@@ -62,6 +64,7 @@ export const authService = {
       lendingRegions: userData.lendingRegions,
       electedNonprofitId: userData.electedNonprofitId,
       acceptedTermsVersion: userData.acceptedTermsVersion,
+      inviteCode: userData.inviteCode,
     });
   },
 

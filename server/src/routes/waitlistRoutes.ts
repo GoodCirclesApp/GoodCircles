@@ -22,5 +22,9 @@ router.delete('/admin/briefings/:id', authenticateToken, authorizeRole(['PLATFOR
 router.post('/admin/resend-confirm', authenticateToken, authorizeRole(['PLATFORM']), waitlistController.resendConfirmEmail);
 router.get('/admin', authenticateToken, authorizeRole(['PLATFORM', 'PLATFORM_VIEWER']), waitlistController.listForAdmin);
 router.get('/admin/overflow', authenticateToken, authorizeRole(['PLATFORM', 'PLATFORM_VIEWER']), waitlistController.listOverflow);
+// Sends the early-access invite. PLATFORM only -- a read-only staff account
+// must not be able to mail the whole waitlist. Pass { dryRun: true } first to
+// see exactly who it would write to.
+router.post('/admin/send-invites', authenticateToken, authorizeRole(['PLATFORM']), waitlistController.sendInvites);
 
 export default router;

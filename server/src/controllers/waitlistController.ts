@@ -3,7 +3,8 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import { prisma } from '../lib/prisma';
 import { z } from 'zod';
 import crypto from 'crypto';
-import { sendWaitlistConfirmEmail, sendWaitlistOverflowEmail } from '../services/waitlistEmailService';
+import { sendWaitlistConfirmEmail, sendWaitlistOverflowEmail, sendWaitlistInviteEmail } from '../services/waitlistEmailService';
+import { logger } from '../utils/logger';
 
 const COUNT_FLOOR  = 2847;
 const WAITLIST_CAP = parseInt(process.env.WAITLIST_CAP ?? '10000', 10);
@@ -308,3 +309,103 @@ export const lookupInviteCode = async (req: Request, res: Response) => {
   });
 };
 
+
+/**
+ * Send the early-access invite to waitlist members.
+ *
+ * The FAQ and the signup confirmation both promise this email. Nothing could
+ * send it before: invitedAt was never written, there was no template and no
+ * trigger, so the entire waitlist -> invite -> founding-status path existed
+ * only on its redemption side.
+ *
+ * Deliberately NOT automatic. It goes out once, close to launch, to a small
+ * list, and a send that fires itself is the kind that goes out twice or goes
+ * out early. Staff trigger it.
+ *
+ * Defaults are the safe ones:
+ *   - skips anyone who has already redeemed their code (they have an account)
+ *   - skips anyone already invited, unless resend is true
+ *   - dryRun returns exactly who WOULD be written to, and sends nothing
+ *
+ * invitedAt is stamped only after the send succeeds, so a provider outage
+ * leaves those members eligible for the next run rather than silently skipped.
+ */
+export const sendInvites = async (req: AuthRequest, res: Response) => {
+  const schema = z.object({
+    ids:         z.array(z.string()).optional(),
+    role:        z.string().optional(),
+    resend:      z.boolean().optional(),
+    dryRun:      z.boolean().optional(),
+    launchLabel: z.string().max(60).optional(),
+  });
+
+  const parsed = schema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Invalid request.', detail: parsed.error.flatten() });
+  }
+  const { ids, role, resend, dryRun, launchLabel } = parsed.data;
+
+  const appUrl = process.env.APP_URL;
+  if (!appUrl) {
+    // The whole point of the email is the link. Refuse rather than send 23
+    // people an invite pointing at nowhere.
+    return res.status(503).json({ error: 'APP_URL is not set, so the invite link cannot be built. Nothing was sent.' });
+  }
+
+  try {
+    const where: any = { redeemedAt: null };
+    if (!resend) where.invitedAt = null;
+    if (role) where.role = role;
+    if (ids?.length) where.id = { in: ids };
+
+    const entries = await prisma.waitlistEntry.findMany({
+      where,
+      orderBy: { position: 'asc' },
+      select: { id: true, email: true, role: true, inviteCode: true, firstName: true, position: true, invitedAt: true },
+    });
+
+    if (dryRun) {
+      return res.json({
+        dryRun: true,
+        total: entries.length,
+        recipients: entries.map((e) => ({
+          id: e.id, position: e.position, email: e.email, role: e.role,
+          alreadyInvited: e.invitedAt !== null,
+        })),
+      });
+    }
+
+    const results: { id: string; email: string; status: 'SENT' | 'FAILED'; error?: string }[] = [];
+
+    for (const entry of entries) {
+      try {
+        const ok = await sendWaitlistInviteEmail({
+          email: entry.email,
+          role: entry.role,
+          inviteCode: entry.inviteCode,
+          firstName: entry.firstName ?? undefined,
+          appUrl,
+          launchLabel,
+        });
+        if (ok) {
+          await prisma.waitlistEntry.update({ where: { id: entry.id }, data: { invitedAt: new Date() } });
+          results.push({ id: entry.id, email: entry.email, status: 'SENT' });
+        } else {
+          results.push({ id: entry.id, email: entry.email, status: 'FAILED', error: 'The mail provider rejected it.' });
+        }
+      } catch (err: any) {
+        // One bad address must not stop the other twenty-two.
+        results.push({ id: entry.id, email: entry.email, status: 'FAILED', error: err?.message ?? 'Unknown error' });
+      }
+    }
+
+    const sent   = results.filter((r) => r.status === 'SENT').length;
+    const failed = results.length - sent;
+    logger.info('[Waitlist] invite run finished', { requestId: (req as any).id, actor: req.user?.id, sent, failed, resend: !!resend });
+
+    return res.json({ total: entries.length, sent, failed, results });
+  } catch (err: any) {
+    logger.error('[Waitlist] invite run failed', { requestId: (req as any).id, detail: err?.stack ?? String(err?.message ?? err) });
+    return res.status(500).json({ error: 'The invite run could not be completed.' });
+  }
+};

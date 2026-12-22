@@ -80,3 +80,62 @@ export async function sendWaitlistConfirmEmail(params: WaitlistConfirmParams): P
     meta: { triggerSource: 'WAITLIST_CONFIRM', layoutVariant: 'TRANSACTIONAL' },
   });
 }
+
+/**
+ * The early-access invite.
+ *
+ * Both the public FAQ and the confirmation email promise this: "you'll receive
+ * an exclusive early-access email with your personalized sign-in link". Until
+ * 21 December nothing could send it -- invitedAt was a column no code ever
+ * wrote, and there was no template and no trigger. This is that email.
+ *
+ * The link carries the member's invite code, which register() validates, marks
+ * redeemed and ties to the new account, so founding status is locked in without
+ * them having to copy anything by hand. The code is also shown in full, because
+ * a link can be mangled by a mail client and they may be signing up on another
+ * device.
+ */
+export interface WaitlistInviteParams {
+  email:      string;
+  role:       string;
+  inviteCode: string;
+  firstName?: string;
+  /** Where the marketplace lives, e.g. https://app.goodcircles.org */
+  appUrl:     string;
+  /** Shown in the opening line. Keep it plain: "January 1" reads better than a timestamp. */
+  launchLabel?: string;
+}
+
+export async function sendWaitlistInviteEmail(params: WaitlistInviteParams): Promise<boolean> {
+  const { email, role, inviteCode, firstName, appUrl, launchLabel } = params;
+  const accent    = ROLE_ACCENTS[role] ?? BRAND.purple;
+  const roleLabel = ROLE_LABELS[role] ?? role;
+  const greeting  = firstName ? `Hi ${firstName},` : 'Hello,';
+  const opensOn   = launchLabel ?? 'January 1';
+  const inviteUrl = `${appUrl.replace(/\/+$/, '')}/?invite=${encodeURIComponent(inviteCode)}`;
+
+  const body = `
+    ${heading('Your early access is ready.')}
+    ${paragraph(`${greeting} Good Circles opens on <strong style="color:${BRAND.ink};">${opensOn}</strong>, and you are on the list ahead of it. Thank you for waiting through a build that took longer than we first planned — we took the extra time because the people who will depend on this deserve something that works properly on day one.`)}
+    ${paragraph(`Your spot as a <strong style="color:${BRAND.ink};">${roleLabel}</strong> is held. The link below carries your founding invite code, so your role and founding status are applied the moment you create your account — nothing to copy, nothing to remember.`)}
+    ${button('Claim your founding account →', inviteUrl)}
+    ${highlightCard(
+      'Your Founding Invite Code',
+      inviteCode,
+      'If the button above does not work, enter this code when you sign up.<br/>It can only be used once, and it is tied to you.',
+      accent,
+    )}
+    ${paragraph('If you have any trouble at all, reply to this email and a person will read it.')}
+  `;
+
+  // Transactional: fulfils the early-access promise made when they joined the
+  // waitlist, to a list that asked for exactly this. Not a marketing send.
+  return sendEmail({
+    to: email,
+    toName: firstName || roleLabel,
+    subject: `Your Good Circles early access — we open ${opensOn}`,
+    from: FROM_ADDRESSES.transactional,
+    html: wrap({ body, footerVariant: 'TRANSACTIONAL', footerExtra: WAITLIST_FOOTER }),
+    meta: { triggerSource: 'WAITLIST_INVITE', layoutVariant: 'TRANSACTIONAL' },
+  });
+}

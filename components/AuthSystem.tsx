@@ -20,9 +20,11 @@ interface Props {
   initialView?: 'LOGIN' | 'SIGNUP';
   /** Role to preselect on the signup form, from that same landing page. */
   initialRole?: SignupRole;
+  /** Founding invite code from an early-access link. */
+  inviteCode?: string | null;
 }
 
-export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, initialView, initialRole }) => {
+export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, initialView, initialRole, inviteCode }) => {
   const [view, setView] = useState<'LOGIN' | 'SIGNUP' | 'RECOVERY' | 'RESET' | 'MERCHANT_ONBOARDING'>(
     resetToken ? 'RESET' : (initialView ?? 'LOGIN'),
   );
@@ -185,6 +187,7 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, 
               onMerchantOnboarding={() => setView('MERCHANT_ONBOARDING')}
               onShowLegal={onShowLegal}
               initialRole={initialRole}
+              inviteCode={inviteCode}
             />
           )}
 

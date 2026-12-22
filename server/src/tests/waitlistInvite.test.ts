@@ -1,0 +1,174 @@
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import { prisma } from '../lib/prisma';
+
+/**
+ * The waitlist early-access invite.
+ *
+ * Both the public FAQ and the signup confirmation email promise this email.
+ * Until 21 December nothing could send it: `invitedAt` was a column no code
+ * ever wrote, there was no template, and there was no trigger. So the whole
+ * waitlist -> invite -> founding-status path existed only on its redemption
+ * side.
+ *
+ * What matters here is who it writes to and who it must not: a member who has
+ * already redeemed has an account and must not be invited again, a member
+ * already invited must not be mailed twice by accident, and a send that the
+ * provider rejected must leave that member eligible for the next run rather
+ * than silently marked as done.
+ */
+
+const sendMock = vi.fn();
+vi.mock('../services/waitlistEmailService', async (importOriginal) => {
+  const actual = await importOriginal<any>();
+  return { ...actual, sendWaitlistInviteEmail: (...args: any[]) => sendMock(...args) };
+});
+
+// Imported after the mock is registered so the controller picks up the stub.
+const { sendInvites } = await import('../controllers/waitlistController');
+
+const uniq = `inv-${Date.now()}`;
+const ids: Record<string, string> = {};
+
+const mkRes = () => {
+  const r: any = {
+    statusCode: 200,
+    payload: null as any,
+    status(c: number) { this.statusCode = c; return this; },
+    json(p: any) { this.payload = p; return this; },
+  };
+  return r;
+};
+
+const run = async (body: any) => {
+  const res = mkRes();
+  await sendInvites({ body, user: { id: 'staff', role: 'PLATFORM', email: 'staff@x.com' } } as any, res);
+  return res;
+};
+
+async function mkEntry(key: string, over: Partial<any> = {}) {
+  const e = await prisma.waitlistEntry.create({
+    data: {
+      email: `${uniq}-${key}@example.com`,
+      role: 'NEIGHBOR',
+      inviteCode: `GC-${uniq}-${key}`.toUpperCase(),
+      ...over,
+    },
+    select: { id: true },
+  });
+  ids[key] = e.id;
+  return e.id;
+}
+
+beforeAll(async () => {
+  process.env.APP_URL = 'https://app.goodcircles.org';
+  await mkEntry('fresh');
+  await mkEntry('invited', { invitedAt: new Date() });
+  await mkEntry('redeemed', { redeemedAt: new Date() });
+  await mkEntry('merchant', { role: 'MERCHANT' });
+});
+
+beforeEach(() => {
+  sendMock.mockReset();
+  sendMock.mockResolvedValue(true);
+});
+
+afterAll(async () => {
+  await prisma.waitlistEntry.deleteMany({ where: { email: { contains: uniq } } });
+});
+
+const only = (res: any, key: string) => res.payload.results?.find((r: any) => r.id === ids[key]);
+
+describe('waitlist invite send', () => {
+  it('a dry run reports who it would write to and sends nothing', async () => {
+    const res = await run({ dryRun: true, ids: [ids.fresh, ids.invited, ids.redeemed] });
+    expect(res.statusCode).toBe(200);
+    expect(res.payload.dryRun).toBe(true);
+    expect(sendMock).not.toHaveBeenCalled();
+    const emails = res.payload.recipients.map((r: any) => r.id);
+    expect(emails).toContain(ids.fresh);
+    // already invited and already redeemed are both out by default
+    expect(emails).not.toContain(ids.invited);
+    expect(emails).not.toContain(ids.redeemed);
+  });
+
+  it('a dry run does not stamp invitedAt', async () => {
+    await run({ dryRun: true, ids: [ids.fresh] });
+    const row = await prisma.waitlistEntry.findUnique({ where: { id: ids.fresh } });
+    expect(row?.invitedAt).toBeNull();
+  });
+
+  it('sends to an uninvited member and stamps invitedAt', async () => {
+    const res = await run({ ids: [ids.fresh] });
+    expect(res.statusCode).toBe(200);
+    expect(res.payload.sent).toBe(1);
+    expect(res.payload.failed).toBe(0);
+    expect(only(res, 'fresh').status).toBe('SENT');
+    const row = await prisma.waitlistEntry.findUnique({ where: { id: ids.fresh } });
+    expect(row?.invitedAt).not.toBeNull();
+  });
+
+  it('does not mail the same member twice', async () => {
+    // `fresh` was stamped by the previous test, so it is now out of scope.
+    const res = await run({ ids: [ids.fresh] });
+    expect(res.payload.total).toBe(0);
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it('resend reaches an already-invited member on purpose', async () => {
+    const res = await run({ ids: [ids.fresh], resend: true });
+    expect(res.payload.sent).toBe(1);
+    expect(sendMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('never writes to someone who has already redeemed, even on a resend', async () => {
+    const res = await run({ ids: [ids.redeemed], resend: true });
+    expect(res.payload.total).toBe(0);
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it('a rejected send leaves the member eligible for the next run', async () => {
+    sendMock.mockResolvedValue(false);
+    const res = await run({ ids: [ids.merchant] });
+    expect(res.payload.sent).toBe(0);
+    expect(res.payload.failed).toBe(1);
+    expect(only(res, 'merchant').status).toBe('FAILED');
+    const row = await prisma.waitlistEntry.findUnique({ where: { id: ids.merchant } });
+    expect(row?.invitedAt).toBeNull();
+  });
+
+  it('one bad address does not stop the rest of the run', async () => {
+    const good = await mkEntry('good');
+    sendMock.mockImplementation((p: any) =>
+      p.email.includes('-boom@') ? Promise.reject(new Error('bad address')) : Promise.resolve(true),
+    );
+    const boom = await mkEntry('boom');
+    const res = await run({ ids: [good, boom] });
+    expect(res.payload.sent).toBe(1);
+    expect(res.payload.failed).toBe(1);
+    expect((await prisma.waitlistEntry.findUnique({ where: { id: good } }))?.invitedAt).not.toBeNull();
+    expect((await prisma.waitlistEntry.findUnique({ where: { id: boom } }))?.invitedAt).toBeNull();
+  });
+
+  it('filters by role', async () => {
+    const res = await run({ dryRun: true, role: 'MERCHANT' });
+    const roles = res.payload.recipients.map((r: any) => r.id);
+    expect(roles).toContain(ids.merchant);
+    expect(roles).not.toContain(ids.fresh);
+  });
+
+  it('refuses rather than sending a link to nowhere when APP_URL is unset', async () => {
+    const saved = process.env.APP_URL;
+    delete process.env.APP_URL;
+    const res = await run({ ids: [ids.fresh], resend: true });
+    expect(res.statusCode).toBe(503);
+    expect(sendMock).not.toHaveBeenCalled();
+    process.env.APP_URL = saved;
+  });
+
+  it('the invite carries the member’s own code and a link built from it', async () => {
+    await run({ ids: [ids.fresh], resend: true });
+    const arg = sendMock.mock.calls[0][0];
+    expect(arg.inviteCode).toBe(`GC-${uniq}-FRESH`.toUpperCase());
+    expect(arg.appUrl).toBe('https://app.goodcircles.org');
+  });
+});

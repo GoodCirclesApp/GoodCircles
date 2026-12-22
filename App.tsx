@@ -142,6 +142,22 @@ const VERIFY_TOKEN_FROM_URL: string | null = (() => {
   }
 })();
 
+/**
+ * Founding invite links arrive as /?invite=CODE from the waitlist early-access
+ * email. Until this existed the code travelled no further than the email: the
+ * client never sent inviteCode on register, so the whole waitlist-to-founding-
+ * status path worked only on the server's redemption side and never fired.
+ */
+const INVITE_CODE_FROM_URL: string | null = (() => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const code = new URLSearchParams(window.location.search).get('invite');
+    return code && code.trim() ? code.trim() : null;
+  } catch {
+    return null;
+  }
+})();
+
 const App: React.FC = () => {
   const store = useGoodCirclesStore();
   const [verifyToken, setVerifyToken] = useState<string | null>(VERIFY_TOKEN_FROM_URL);
@@ -402,7 +418,8 @@ const App: React.FC = () => {
           onLogin={store.login}
           onShowLegal={setLegalDoc}
           resetToken={RESET_TOKEN_FROM_URL}
-          initialView={signupIntent ? 'SIGNUP' : undefined}
+          initialView={signupIntent || INVITE_CODE_FROM_URL ? 'SIGNUP' : undefined}
+          inviteCode={INVITE_CODE_FROM_URL}
           initialRole={signupIntent?.role}
         />
         {/* ── Pre-login role selector bar ─────────────────────────────────────

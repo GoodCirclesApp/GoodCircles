@@ -13,6 +13,8 @@ interface Props {
   onShowLegal?: (doc: LegalDoc) => void;
   /** Preselect the role when signup was reached from a role landing page. */
   initialRole?: SignupRole;
+  /** Founding invite code from an early-access link, applied at registration. */
+  inviteCode?: string | null;
 }
 
 export type SignupRole = 'NEIGHBOR' | 'MERCHANT' | 'NONPROFIT' | 'CDFI';
@@ -75,7 +77,7 @@ const ROLE_CONFIG: Record<SignupRole, {
   },
 };
 
-export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, onShowLegal, initialRole }) => {
+export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, onShowLegal, initialRole, inviteCode }) => {
   const [role, setRole] = useState<SignupRole>(initialRole ?? 'NEIGHBOR');
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [email, setEmail] = useState('');
@@ -169,6 +171,7 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
         name,
         role: role as UserRole,
         password,
+        ...(inviteCode ? { inviteCode } : {}),
         ...(role === 'NEIGHBOR' && { electedNonprofitId: selectedNonprofit }),
         ...(role === 'NONPROFIT' && {
           orgName: name,
@@ -273,6 +276,14 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
 
   return (
     <div className="space-y-6">
+      {inviteCode && (
+        <div className="rounded-2xl border-2 border-[#C2A76F] bg-[#FDFBF5] px-5 py-4 space-y-1">
+          <p className="text-[10px] font-black uppercase tracking-widest text-[#9a7d3a]">Founding invite applied</p>
+          <p className="text-sm font-bold text-slate-700">
+            Code <span className="font-black tracking-wider">{inviteCode}</span> is attached to this signup. Your founding status is locked in when you create the account.
+          </p>
+        </div>
+      )}
       {/* Role selector — 2×2 grid */}
       <div className="space-y-2">
         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">I am joining as a…</p>
