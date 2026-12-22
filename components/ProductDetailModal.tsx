@@ -18,6 +18,10 @@ interface Props {
   orders: Order[];
   onToast?: (message: string, type?: 'success' | 'error') => void;
   selectedNonprofitName?: string;
+  /** The signed-in member's id. The purchase gate below used to ask about
+   *  'neighbor-1', a seed-data user who is nobody, so it answered the same for
+   *  every real member regardless of what they had bought. */
+  currentUserId?: string;
 }
 
 export const ProductDetailModal: React.FC<Props> = ({
@@ -30,6 +34,7 @@ export const ProductDetailModal: React.FC<Props> = ({
   orders,
   onToast,
   selectedNonprofitName,
+  currentUserId,
 }) => {
   const [quantity, setQuantity] = useState(1);
   const [selectedDate, setSelectedDate] = useState(format(addDays(new Date(), 1), 'yyyy-MM-dd'));
@@ -76,15 +81,15 @@ export const ProductDetailModal: React.FC<Props> = ({
     }
   };
 
-  // Safeguard #5: Verified Purchase Enforcement
-  // Check if neighbor-1 (mock user) has a settled order for this product
+  // Safeguard #5: Verified Purchase Enforcement -- only somebody who bought
+  // this product may review it.
   const hasPurchased = useMemo(() => {
-    if (!product) return false;
-    return orders.some(order => 
-      order.neighborId === 'neighbor-1' && 
+    if (!product || !currentUserId) return false;
+    return orders.some(order =>
+      order.neighborId === currentUserId &&
       order.items.some(item => item.product.id === product.id)
     );
-  }, [orders, product?.id]);
+  }, [orders, product?.id, currentUserId]);
 
   if (!product) return null;
 
@@ -261,7 +266,7 @@ export const ProductDetailModal: React.FC<Props> = ({
               </button>
             </div>
 
-            <ProductReviews product={product} reviews={reviews} onAddReview={onAddReview} canReview={hasPurchased} />
+            <ProductReviews product={product} reviews={reviews} onAddReview={onAddReview} canReview={hasPurchased} authorId={currentUserId} />
           </div>
 
           <footer className="p-10 border-t border-[#CA9CE1]/20 bg-slate-50 flex items-center justify-between">

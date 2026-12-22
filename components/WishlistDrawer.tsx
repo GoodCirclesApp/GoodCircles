@@ -21,7 +21,14 @@ export const WishlistDrawer: React.FC<Props> = ({
   onAddToCart, 
   onRemoveFromWishlist 
 }) => {
+  // `products` is only the CURRENT PAGE of search results -- useInventoryStore
+  // replaces it on every page change and every search -- so saved items
+  // vanished from this drawer as soon as the member paged or searched, while
+  // the nav badge went on counting them. The drawer cannot fetch by id (there
+  // is no such endpoint yet), so rather than silently showing fewer items than
+  // the badge promises, it now says how many it cannot display.
   const wishlistProducts = products.filter(p => wishlistIds.includes(p.id));
+  const notShown = wishlistIds.length - wishlistProducts.length;
   const potentialSavings = wishlistProducts.reduce((sum, p) => sum + (p.price * GC_DISCOUNT_RATE), 0);
 
   if (!isOpen) return null;
@@ -46,7 +53,11 @@ export const WishlistDrawer: React.FC<Props> = ({
           {wishlistProducts.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center space-y-8">
               <BrandSubmark size={120} color="#CA9CE1" className="opacity-20" />
-              <p className="text-slate-400 font-bold text-lg">Your impact circle is open for new saved items.</p>
+              <p className="text-slate-400 font-bold text-lg">
+                {notShown > 0
+                  ? `You have ${notShown} saved ${notShown === 1 ? 'item' : 'items'}, but they are not on the page you are browsing. Search for them to see them here.`
+                  : 'Your impact circle is open for new saved items.'}
+              </p>
               <button onClick={onClose} className="text-[#7851A9] font-black text-[10px] uppercase tracking-[0.2em] hover:underline font-accent">Return to Catalog</button>
             </div>
           ) : (
@@ -59,6 +70,12 @@ export const WishlistDrawer: React.FC<Props> = ({
                 </div>
               </div>
               
+              {notShown > 0 && (
+                <p className="text-xs font-bold text-slate-400 mb-4">
+                  {notShown} more saved {notShown === 1 ? 'item is' : 'items are'} not on the page you are browsing.
+                </p>
+              )}
+
               <div className="space-y-6">
                 {wishlistProducts.map(product => (
                   <div key={product.id} className="flex gap-8 bg-white p-8 rounded-[3rem] border border-[#CA9CE1]/20 group transition-all hover:border-[#7851A9] hover:shadow-xl shadow-sm">

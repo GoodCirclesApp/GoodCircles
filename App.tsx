@@ -860,6 +860,7 @@ const App: React.FC = () => {
           onAddToWishlist={handleAddToWishlist}
           reviews={reviews}
           onAddReview={handleAddReview}
+          currentUserId={store.currentUser?.id}
           orders={store.orders}
           onToast={showToast}
           selectedNonprofitName={selectedRealNonprofit?.orgName ?? (selectedNonprofit?.name ?? '')}

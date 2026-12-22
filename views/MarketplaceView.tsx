@@ -163,10 +163,23 @@ export const MarketplaceView: React.FC<Props> = ({
               const justAdded = recentlyAdded === p.id;
 
               return (
+                // Was a div with onClick, no role and no tabIndex, so the
+                // primary interaction of the marketplace -- opening a product --
+                // could not be reached by keyboard or announced to a screen
+                // reader. A real button carries Enter, Space and focus for free.
                 <div
                   key={p.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View ${p.name}`}
                   onClick={() => onProductClick(p)}
-                  className="group bg-white rounded-2xl sm:rounded-[3rem] border border-[#CA9CE1]/20 overflow-hidden hover:shadow-2xl hover:scale-[1.02] transition-all duration-200 cursor-pointer relative"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onProductClick(p);
+                    }
+                  }}
+                  className="group bg-white rounded-2xl sm:rounded-[3rem] border border-[#CA9CE1]/20 overflow-hidden hover:shadow-2xl hover:scale-[1.02] transition-all duration-200 cursor-pointer relative focus:outline-none focus:ring-4 focus:ring-[#7851A9]/40"
                 >
                   <div className="relative">
                     {p.imageUrl ? (

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useId } from 'react';
 import { UserRole } from '../types';
 import { screenEntity } from '../services/entityScreening';
 import { authService } from '../services/authService';
@@ -8,7 +8,7 @@ import { LegalDoc, TERMS_VERSION } from './LegalPages';
 
 interface Props {
   onComplete: (email: string, password?: string) => Promise<any>;
-  onMerchantOnboarding: () => void;
+  onMerchantOnboarding: (prefill: { ownerName: string; email: string; password: string }) => void;
   onShowLegal?: (doc: LegalDoc) => void;
   /** Preselect the role when signup was reached from a role landing page. */
   initialRole?: SignupRole;
@@ -112,7 +112,11 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
     }
 
     if (role === 'MERCHANT') {
-      onMerchantOnboarding();
+      // Carry what they already typed into the merchant form rather than
+      // handing them an empty one.
+      if (password !== confirmPassword) { setError('Passwords do not match.'); return; }
+      if (password.length < 10) { setError('Password must be at least 10 characters.'); return; }
+      onMerchantOnboarding({ ownerName: name, email, password });
       return;
     }
 
@@ -544,8 +548,22 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
   );
 };
 
+/**
+ * The label and the input were siblings with no htmlFor and no id, so every
+ * field in signup announced as an unnamed edit box, and with no autoComplete a
+ * password manager could not fill or save any of it. AuthSystem's LoginInput
+ * was fixed for exactly this and carries a useId comment saying so; these were
+ * missed.
+ */
+const AUTOCOMPLETE: Record<string, string> = {
+  email: 'email',
+  password: 'new-password',
+  tel: 'tel',
+  url: 'url',
+};
+
 const SignupInput = ({
-  label, value, onChange, placeholder, type = 'text', helper,
+  label, value, onChange, placeholder, type = 'text', helper, autoComplete,
 }: {
   label: string;
   value: string;
@@ -553,12 +571,17 @@ const SignupInput = ({
   placeholder: string;
   type?: string;
   helper?: string;
-}) => (
+  autoComplete?: string;
+}) => {
+  const id = useId();
+  return (
   <div className="space-y-2">
-    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">{label}</label>
+    <label htmlFor={id} className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">{label}</label>
     <input
+      id={id}
       type={type}
       required
+      autoComplete={autoComplete ?? AUTOCOMPLETE[type] ?? 'on'}
       value={value}
       onChange={e => onChange(e.target.value)}
       className="w-full px-8 py-5 rounded-2xl border border-slate-100 bg-slate-50 focus:bg-white focus:ring-4 focus:ring-[#7851A9]/10 outline-none transition-all font-bold"
@@ -568,4 +591,5 @@ const SignupInput = ({
       <p className="text-[10px] font-bold text-[#7851A9] uppercase tracking-widest ml-2 opacity-70">{helper}</p>
     )}
   </div>
-);
+  );
+};

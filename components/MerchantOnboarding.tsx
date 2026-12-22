@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useId } from 'react';
 import { User } from '../types';
 import { screenEntity, type EntityScreen } from '../services/entityScreening';
 
@@ -16,18 +16,31 @@ interface MerchantCompleteData extends Partial<User> {
   agreementVersion?: string;
 }
 
+export interface MerchantPrefill {
+  ownerName?: string;
+  email?: string;
+  password?: string;
+}
+
 interface Props {
   onComplete: (merchantData: MerchantCompleteData) => void;
   onCancel: () => void;
+  /**
+   * What the merchant already typed in the signup form before choosing the
+   * merchant role. Without it they filled in name, email and password, picked
+   * MERCHANT, and were handed a fresh three-step form asking for all three
+   * again -- the first thing a new merchant saw was their own work discarded.
+   */
+  prefill?: MerchantPrefill;
 }
 
-export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel }) => {
+export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel, prefill }) => {
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
-    ownerName: '',
+    ownerName: prefill?.ownerName ?? '',
     businessName: '',
-    email: '',
-    password: '',
+    email: prefill?.email ?? '',
+    password: prefill?.password ?? '',
     taxId: '',
     website: '',
     businessType: 'GOODS' as 'GOODS' | 'SERVICES' | 'BOTH',
@@ -81,7 +94,7 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel }) =>
     { label: 'Both Products & Services', value: 'BOTH' },
   ];
 
-  const step1Valid = formData.ownerName.trim() && formData.businessName.trim() && formData.email.trim() && formData.password.length >= 8;
+  const step1Valid = formData.ownerName.trim() && formData.businessName.trim() && formData.email.trim() && formData.password.length >= 10;
   const step2Valid = formData.taxId.trim() && formData.physicalAddress.trim() && formData.physicalCity.trim() && formData.physicalState.trim() && formData.physicalZip.trim() && agreementAccepted;
 
   return (
@@ -131,7 +144,7 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel }) =>
               type="password"
               value={formData.password}
               onChange={v => update('password', v)}
-              placeholder="Min. 8 characters"
+              placeholder="Min. 10 characters"
             />
           </div>
         </div>
@@ -339,19 +352,27 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel }) =>
   );
 };
 
+// label and input were siblings with no htmlFor and no id, so every field in
+// merchant onboarding -- tax ID, address, password -- announced as an unnamed
+// edit box, and nothing could be filled or saved by a password manager.
 const InputField = ({
-  label, value, onChange, placeholder, type = 'text',
+  label, value, onChange, placeholder, type = 'text', autoComplete,
 }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder: string; type?: string;
-}) => (
+  label: string; value: string; onChange: (v: string) => void; placeholder: string; type?: string; autoComplete?: string;
+}) => {
+  const id = useId();
+  return (
   <div className="space-y-2">
-    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">{label}</label>
+    <label htmlFor={id} className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">{label}</label>
     <input
+      id={id}
       type={type}
+      autoComplete={autoComplete ?? (type === 'password' ? 'new-password' : type === 'email' ? 'email' : 'on')}
       value={value}
       onChange={e => onChange(e.target.value)}
       className="w-full px-8 py-5 rounded-2xl border border-slate-100 bg-slate-50 focus:bg-white focus:ring-4 focus:ring-[#7851A9]/10 outline-none transition-all font-bold"
       placeholder={placeholder}
     />
   </div>
-);
+  );
+};

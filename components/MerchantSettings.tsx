@@ -218,12 +218,17 @@ export const MerchantSettings: React.FC = () => {
               </div>
 
               <div className="p-6 bg-slate-50 rounded-[2rem] border border-slate-100">
+                {/* WAS a select with no value, no onChange, no name and no
+                    form binding -- the merchant's choice about when they get
+                    their money was read by nothing and saved nowhere. Stripe
+                    owns the payout schedule for a connected account, and there
+                    is no column for it here, so this now says where the setting
+                    actually lives instead of pretending to be it. */}
                 <p className="text-[10px] font-black text-slate-400 uppercase mb-2 tracking-widest">Payout Frequency</p>
-                <select className="w-full bg-transparent text-sm font-black uppercase tracking-widest outline-none">
-                  <option>Daily</option>
-                  <option>Weekly</option>
-                  <option>Monthly</option>
-                </select>
+                <p className="text-sm font-black uppercase tracking-widest text-slate-500">Set on Stripe</p>
+                <p className="text-[10px] font-medium text-slate-400 mt-2 normal-case tracking-normal">
+                  Your payout schedule is managed in your Stripe dashboard, alongside your bank account and tax details.
+                </p>
               </div>
             </div>
           </div>

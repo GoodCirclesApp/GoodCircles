@@ -27,6 +27,7 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, 
   const [view, setView] = useState<'LOGIN' | 'SIGNUP' | 'RECOVERY' | 'RESET' | 'MERCHANT_ONBOARDING'>(
     resetToken ? 'RESET' : (initialView ?? 'LOGIN'),
   );
+  const [merchantPrefill, setMerchantPrefill] = useState<{ ownerName: string; email: string; password: string } | undefined>(undefined);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -177,6 +178,7 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, 
                   setIsLoading(false);
                 }
               }}
+              prefill={merchantPrefill}
               onCancel={() => setView('SIGNUP')}
             />
           )}
@@ -185,7 +187,7 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, 
           {view === 'SIGNUP' && (
             <SignupFlow
               onComplete={onLogin}
-              onMerchantOnboarding={() => setView('MERCHANT_ONBOARDING')}
+              onMerchantOnboarding={(prefill) => { setMerchantPrefill(prefill); setView('MERCHANT_ONBOARDING'); }}
               onShowLegal={onShowLegal}
               initialRole={initialRole}
               inviteCode={inviteCode}

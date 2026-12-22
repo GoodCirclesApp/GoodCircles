@@ -9,13 +9,17 @@ interface Props {
   reviews: Review[];
   onAddReview: (review: Review) => void;
   canReview: boolean;
+  /** The signed-in member's id. Every review used to be filed under
+   *  'neighborId: neighbor-1' -- a seed user -- so no review could be traced
+   *  to its author and a member could not tell their own from anyone else's. */
+  authorId?: string;
 }
 
 const BRAND_RED = '#A20021';
 const BRAND_PURPLE = '#7851A9';
 const BRAND_GOLD = '#C2A76F';
 
-export const ProductReviews: React.FC<Props> = ({ product, reviews, onAddReview, canReview }) => {
+export const ProductReviews: React.FC<Props> = ({ product, reviews, onAddReview, canReview, authorId }) => {
   const [showForm, setShowForm] = useState(false);
   const [rating, setRating] = useState(5);
   const [text, setText] = useState('');
@@ -28,6 +32,11 @@ export const ProductReviews: React.FC<Props> = ({ product, reviews, onAddReview,
     e.preventDefault();
     if (!text.trim()) return;
 
+    if (!authorId) {
+      setError('Please sign in again before posting a review.');
+      return;
+    }
+
     setIsSubmitting(true);
     setError(null);
 
@@ -37,7 +46,7 @@ export const ProductReviews: React.FC<Props> = ({ product, reviews, onAddReview,
       const newReview: Review = {
         id: `rev-${Date.now()}`,
         productId: product.id,
-        neighborId: 'neighbor-1',
+        neighborId: authorId,
         rating,
         text,
         date: new Date().toISOString(),
@@ -55,8 +64,14 @@ export const ProductReviews: React.FC<Props> = ({ product, reviews, onAddReview,
 
   return (
     <div className="mt-12 space-y-8 animate-in fade-in duration-500">
+      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+        Reviews are saved to this device for now. Shared community reviews open once the review service ships.
+      </p>
       <div className="flex items-center justify-between border-b border-[#CA9CE1]/20 pb-4">
-        <h4 className="text-2xl font-black text-black tracking-tighter italic uppercase">Community Insights ({productReviews.length})</h4>
+        {/* Reviews are held on this device: there is no reviews API yet, so a
+            member sees only their own and the merchant sees none of them.
+            Called what it is until the review service ships. */}
+        <h4 className="text-2xl font-black text-black tracking-tighter italic uppercase">Your Reviews ({productReviews.length})</h4>
         {canReview && !showForm && (
           <button 
             onClick={() => setShowForm(true)}
