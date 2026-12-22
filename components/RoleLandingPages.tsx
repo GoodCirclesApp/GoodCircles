@@ -30,8 +30,8 @@ interface LandingProps {
 }
 
 function LandingNav({
-  label, ctaLabel, accent, onBack, onSignUp,
-}: { label: string; ctaLabel: string; accent: string; onBack: () => void; onSignUp: () => void }) {
+  label, ctaLabel, accent, onBack, onSignUp, ctaHref,
+}: { label: string; ctaLabel: string; accent: string; onBack: () => void; onSignUp: () => void; ctaHref?: string }) {
   return (
     <nav className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-slate-100 px-6 py-4">
       <div className="max-w-6xl mx-auto flex items-center justify-between">
@@ -41,9 +41,15 @@ function LandingNav({
         </div>
         <div className="flex items-center gap-3">
           <button onClick={onBack} className="px-4 py-2 text-xs font-bold text-slate-400 hover:text-slate-600 transition-colors">Back</button>
-          <button onClick={onSignUp} className="px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-white hover:shadow-lg transition-all" style={{ background: accent }}>
-            {ctaLabel}
-          </button>
+          {ctaHref ? (
+            <a href={ctaHref} className="px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-white hover:shadow-lg transition-all" style={{ background: accent }}>
+              {ctaLabel}
+            </a>
+          ) : (
+            <button onClick={onSignUp} className="px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-white hover:shadow-lg transition-all" style={{ background: accent }}>
+              {ctaLabel}
+            </button>
+          )}
         </div>
       </div>
     </nav>
@@ -372,7 +378,7 @@ export const CdfiLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp }) =>
 
 export const MunicipalLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp }) => (
   <div className="min-h-screen bg-[#FDFCFE] overflow-x-hidden">
-    <LandingNav label="Municipal Partnership" ctaLabel="Express Interest →" accent="#1e3a5f" onBack={onBack} onSignUp={onSignUp} />
+    <LandingNav label="Municipal Partnership" ctaLabel="Email Us →" accent="#1e3a5f" onBack={onBack} onSignUp={onSignUp} ctaHref="mailto:hello@goodcircles.org?subject=Municipal%20partnership%20enquiry&body=City%2For%20county%3A%0APopulation%20served%3A%0AYour%20role%3A%0AWhat%20you%20are%20hoping%20to%20achieve%3A%0A" />
 
     {/* Hero */}
     <section className="relative overflow-hidden">
@@ -393,10 +399,18 @@ export const MunicipalLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp 
             <p className="text-xl text-slate-500 mt-8 leading-relaxed max-w-lg">
               Partner with Good Circles to build a self-sustaining local economy — where every transaction <strong className="text-slate-700">keeps dollars in your district</strong>, funds community organizations, and generates real economic data for planners.
             </p>
-            <button onClick={onSignUp} className="mt-10 px-8 py-4 rounded-2xl font-black text-sm uppercase tracking-wider text-white hover:shadow-2xl transition-all flex items-center gap-2" style={{ background: '#1e3a5f' }}>
-              Express Partnership Interest <ArrowRight size={18} />
-            </button>
-            <p className="text-xs text-slate-400 mt-4">Municipal partnerships are reviewed by our government relations team. Response within 3 business days.</p>
+            {/* This used to call onSignUp, dropping a city official into the
+                consumer signup form with NEIGHBOR preselected. Nothing in the
+                codebase sends a partnership enquiry, so it now opens an email
+                to the address a person actually reads. */}
+            <a
+              href="mailto:hello@goodcircles.org?subject=Municipal%20partnership%20enquiry&body=City%2For%20county%3A%0APopulation%20served%3A%0AYour%20role%3A%0AWhat%20you%20are%20hoping%20to%20achieve%3A%0A"
+              className="mt-10 px-8 py-4 rounded-2xl font-black text-sm uppercase tracking-wider text-white hover:shadow-2xl transition-all inline-flex items-center gap-2"
+              style={{ background: '#1e3a5f' }}
+            >
+              Email Us About a Partnership <ArrowRight size={18} />
+            </a>
+            <p className="text-xs text-slate-400 mt-4">Municipal partnerships are handled directly by the founder while the platform is new. Expect a reply within three business days.</p>
           </motion.div>
 
           <motion.div {...fadeUp(0.25)}>
@@ -434,7 +448,7 @@ export const MunicipalLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp 
           <motion.div {...fadeUp(0.3)}><FeatureCard icon={DollarSign} title="Fiscal Policy Integration" body="Configure region-specific discount rates, nonprofit allocation percentages, and tax incentive eligibility criteria through the municipal partner portal." accent={BRAND.emerald} /></motion.div>
         </div>
         <StepRow accent="#1e3a5f" steps={[
-          { n: '1', text: 'Express interest. Our government relations team will schedule a briefing within 72 hours.' },
+          { n: '1', text: 'Email us. We will arrange a briefing and walk through what a partnership in your district would involve.' },
           { n: '2', text: 'Define your region, partner nonprofits, and any local fiscal policy parameters.' },
           { n: '3', text: 'Launch. Residents and merchants onboard through the existing Good Circles platform.' },
         ]} />
@@ -449,9 +463,9 @@ export const MunicipalLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp 
           <p className="text-slate-300 text-lg leading-relaxed mb-8 max-w-2xl mx-auto">
             Good Circles captures the community development data federal programs require — census tract economic activity, low-income community investment, and local job support metrics — as a native output of normal marketplace operations.
           </p>
-          <button onClick={onSignUp} className="px-10 py-4 rounded-2xl font-black text-sm uppercase tracking-wider bg-white hover:shadow-2xl transition-all" style={{ color: '#1e3a5f' }}>
-            Schedule a Government Relations Briefing →
-          </button>
+          <a href="mailto:hello@goodcircles.org?subject=Municipal%20partnership%20enquiry&body=City%2For%20county%3A%0APopulation%20served%3A%0AYour%20role%3A%0AWhat%20you%20are%20hoping%20to%20achieve%3A%0A" className="px-10 py-4 rounded-2xl font-black text-sm uppercase tracking-wider bg-white hover:shadow-2xl transition-all inline-block" style={{ color: '#1e3a5f' }}>
+            Email Us to Arrange a Briefing →
+          </a>
         </motion.div>
       </div>
     </section>

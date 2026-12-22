@@ -215,10 +215,16 @@ export const ImpactMapView: React.FC<Props> = ({ currentUser }) => {
   const [liveStateDetail, setLiveStateDetail] = useState<StateDetail | null>(null);
   const [showPrint, setShowPrint] = useState(false);
   const [loading, setLoading] = useState(false);
+  // A swallowed fetch error used to leave every tile at 0 while the header
+  // still read "Live data" and Export Report produced a federally-framed
+  // report of zeros. A read that failed is not a measurement of zero.
+  const [overviewFailed, setOverviewFailed] = useState(false);
 
   // Fetch live data
   useEffect(() => {
-    impactService.getOverview().then(r => setLiveOverview(r)).catch(() => {});
+    impactService.getOverview()
+      .then(r => { setLiveOverview(r); setOverviewFailed(false); })
+      .catch(() => setOverviewFailed(true));
   }, []);
 
   useEffect(() => {
@@ -326,7 +332,9 @@ export const ImpactMapView: React.FC<Props> = ({ currentUser }) => {
         <div>
           <h1 className="text-2xl font-black tracking-tight text-black italic uppercase">Impact Map</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            {'Live data — '}
+            {overviewFailed
+              ? 'Could not load impact data — figures below are incomplete. '
+              : liveOverview ? 'Live data — ' : 'Loading data — '}
             {breadcrumb}
           </p>
         </div>
@@ -334,7 +342,9 @@ export const ImpactMapView: React.FC<Props> = ({ currentUser }) => {
         <div className="flex items-center gap-3">
           <button
             onClick={handlePrint}
-            className="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider bg-[#7851A9] text-white hover:bg-[#6040a0] transition-all"
+            disabled={overviewFailed || !liveOverview}
+            title={overviewFailed ? 'Impact data could not be loaded, so there is nothing to report' : undefined}
+            className="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider bg-[#7851A9] text-white hover:bg-[#6040a0] transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#7851A9]"
           >
             Export Report
           </button>
@@ -371,7 +381,20 @@ export const ImpactMapView: React.FC<Props> = ({ currentUser }) => {
                   const y = row * STEP + 2;
                   const fill = intensityColor(d?.volume ?? 0, maxVolume);
                   return (
-                    <g key={abbr} onClick={() => handleStateClick(abbr)} className="cursor-pointer group">
+                    <g
+                      key={abbr}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`View ${abbr} impact detail`}
+                      onClick={() => handleStateClick(abbr)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleStateClick(abbr);
+                        }
+                      }}
+                      className="cursor-pointer group focus:outline-none"
+                    >
                       <rect
                         x={x} y={y} width={TILE_SIZE} height={TILE_SIZE}
                         fill={fill}
