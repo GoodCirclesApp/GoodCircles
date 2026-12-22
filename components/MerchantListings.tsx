@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 export const MerchantListings: React.FC = () => {
   const [listings, setListings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -34,8 +35,11 @@ export const MerchantListings: React.FC = () => {
     try {
       const data = await merchantService.getListings();
       setListings(data);
+      setLoadFailed(false);
     } catch (err) {
-      console.error('Failed to fetch listings', err);
+      // A failed read rendered as "No matching listings found" -- a merchant
+      // with a shop full of products told they had none.
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -82,8 +86,12 @@ export const MerchantListings: React.FC = () => {
       setEditingId(null);
       setFormData({ name: '', description: '', price: '', cogs: '', category: PRODUCT_CATEGORIES[0], type: 'PRODUCT', imageUrl: '' });
       fetchListings();
-    } catch (err) {
-      console.error('Failed to save listing', err);
+    } catch (err: any) {
+      // Was console.error alone: on a failed save the modal simply stayed open
+      // with the merchant's data in it, nothing published, and no message. The
+      // only signal was that the dialog did not close. This file already uses
+      // showToast for image-upload errors, so the omission was inconsistent.
+      showToast(err?.message || 'That listing could not be saved. Please try again.', 'error');
     }
   };
 
@@ -92,8 +100,8 @@ export const MerchantListings: React.FC = () => {
     try {
       await merchantService.deleteListing(id);
       fetchListings();
-    } catch (err) {
-      console.error('Failed to delete listing', err);
+    } catch (err: any) {
+      showToast(err?.message || 'That listing could not be deactivated. Please try again.', 'error');
     }
   };
 
@@ -144,7 +152,11 @@ export const MerchantListings: React.FC = () => {
       <div className="grid grid-cols-1 gap-4">
         {filteredListings.length === 0 ? (
           <div className="py-24 text-center border-2 border-dashed border-slate-100 rounded-[4rem]">
-            <p className="text-slate-400 font-bold italic">No matching listings found.</p>
+            <p className={loadFailed ? 'text-red-700 font-bold' : 'text-slate-400 font-bold italic'}>
+              {loadFailed
+                ? 'Your listings could not be loaded — this is not a count of your products.'
+                : 'No matching listings found.'}
+            </p>
           </div>
         ) : (
           filteredListings.map(l => (

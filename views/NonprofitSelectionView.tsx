@@ -18,6 +18,10 @@ export const NonprofitSelectionView: React.FC<Props> = ({ currentNonprofitId, on
   const [nonprofits, setNonprofits] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  // A failed read used to leave the list empty, which then rendered as "No
+  // nonprofits found matching your search" -- a confident answer about a search
+  // that never ran.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [isSelecting, setIsSelecting] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [celebratingId, setCelebratingId] = useState<string | null>(null);
@@ -27,8 +31,9 @@ export const NonprofitSelectionView: React.FC<Props> = ({ currentNonprofitId, on
       try {
         const data = await neighborService.listNonprofits();
         setNonprofits(data);
+        setLoadFailed(false);
       } catch (err) {
-        console.error('Failed to fetch nonprofits:', err);
+        setLoadFailed(true);
       } finally {
         setIsLoading(false);
       }
@@ -81,9 +86,18 @@ export const NonprofitSelectionView: React.FC<Props> = ({ currentNonprofitId, on
           Array(4).fill(0).map((_, i) => (
             <div key={i} className="h-64 bg-slate-100 animate-pulse rounded-[4rem]"></div>
           ))
+        ) : loadFailed ? (
+          <div className="col-span-full py-24 text-center border-2 border-dashed border-red-200 rounded-[4rem] space-y-2">
+            <p className="text-red-700 font-bold">The list of causes could not be loaded.</p>
+            <p className="text-slate-400 text-sm">This is not a result for your search. Please reload and try again.</p>
+          </div>
         ) : filtered.length === 0 ? (
           <div className="col-span-full py-24 text-center border-2 border-dashed border-slate-100 rounded-[4rem]">
-            <p className="text-slate-400 font-bold italic">No nonprofits found matching your search.</p>
+            <p className="text-slate-400 font-bold italic">
+              {nonprofits.length === 0
+                ? 'No nonprofits have joined yet. They are being onboarded now.'
+                : 'No nonprofits found matching your search.'}
+            </p>
           </div>
         ) : (
           filtered.map(n => {
@@ -108,7 +122,10 @@ export const NonprofitSelectionView: React.FC<Props> = ({ currentNonprofitId, on
                 <div className="relative z-10 space-y-6">
                   <div className="flex justify-between items-start">
                      <div>
-                       <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${isSelected ? 'text-[#C2A76F]' : 'text-[#7851A9]'}`}>Verified Partner</p>
+                       {/* Was the literal "Verified Partner" on every card. */}
+                       <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${isSelected ? 'text-[#C2A76F]' : 'text-[#7851A9]'}`}>
+                         {n.isVerified ? 'Verified Partner' : 'Verification pending'}
+                       </p>
                        <h3 className="text-3xl font-black italic uppercase tracking-tighter">{n.orgName}</h3>
                      </div>
                      {isSelected && (
