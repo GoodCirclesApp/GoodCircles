@@ -183,7 +183,25 @@ const App: React.FC = () => {
   // Prefer the user's elected real nonprofit; fall back to first real, then mock
   const electedReal = realNonprofits.find(n => n.id === store.currentUser?.electedNonprofitId);
   const selectedRealNonprofit = electedReal ?? realNonprofits[0] ?? null;
-  const selectedNonprofit = nonprofits[0] ?? null;
+  // WAS: `nonprofits[0] ?? null`. `nonprofits` is seeded [] and its only setter
+  // is `setNonprofits(prev => prev.map(...))`, which can never add an element --
+  // so this was permanently null, and CartDrawer dereferenced `.id` off it on
+  // every Place Order click. Checkout threw a TypeError in the click handler
+  // before any request was sent: no order, no toast, no error. Nobody could buy
+  // anything. It also hid the commercial co-venture disclosure, which renders
+  // behind `{selectedNonprofit && ...}`.
+  //
+  // `realNonprofits` IS populated (neighborService.listNonprofits below), so the
+  // cart now takes its cause from there, mapped onto the Nonprofit shape.
+  const selectedNonprofit: Nonprofit | null = selectedRealNonprofit
+    ? {
+        id: selectedRealNonprofit.id,
+        name: selectedRealNonprofit.orgName ?? selectedRealNonprofit.name ?? '',
+        description: selectedRealNonprofit.missionStatement ?? selectedRealNonprofit.description ?? '',
+        category: selectedRealNonprofit.category ?? '',
+        logoUrl: selectedRealNonprofit.logoUrl ?? '',
+      }
+    : null;
 
   const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
     if (toastTimer.current) clearTimeout(toastTimer.current);

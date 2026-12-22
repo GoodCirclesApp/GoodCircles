@@ -42,7 +42,11 @@ export const ProductDetailModal: React.FC<Props> = ({
       fetch(`/api/marketplace/listings/${product.id}/availability?date=${selectedDate}`)
         .then(res => res.json())
         .then(data => {
-          setAvailableSlots(data.availableSlots || []);
+          // The route answers `{ date, slots }` (marketplaceController.ts:301),
+          // and services/marketplaceService types it that way too. Reading
+          // `availableSlots` always yielded undefined, so every date showed
+          // "No slots available" and Request Booking stayed disabled forever.
+          setAvailableSlots(data.slots || []);
           setSelectedSlot(null);
         })
         .catch(err => console.error('Failed to fetch availability:', err));

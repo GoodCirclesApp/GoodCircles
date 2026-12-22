@@ -9,7 +9,7 @@ import { showToast } from '../hooks/toast';
 interface Props {
   orders: Order[];
   bookings: Booking[];
-  selectedNonprofit: Nonprofit;
+  selectedNonprofit: Nonprofit | null;
   onInvoiceClick: (order: Order) => void;
   onCancelBooking: (id: string, reason: string, paymentMethod: string) => void;
   currentUser?: User | null;
@@ -264,7 +264,7 @@ export const TimelineView: React.FC<Props> = ({
       {/* Community Outcomes */}
       <section className="space-y-12">
         <h3 className="text-3xl font-black italic uppercase tracking-tighter border-b border-slate-100 pb-6">Community Outcomes</h3>
-        {(!selectedNonprofit.impactStories || selectedNonprofit.impactStories.length === 0) ? (
+        {(!selectedNonprofit?.impactStories || selectedNonprofit.impactStories.length === 0) ? (
           <div className="py-20 text-center border-2 border-dashed border-slate-100 rounded-[4rem] space-y-4">
             <div className="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center mx-auto">
               <svg className="w-8 h-8 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
@@ -282,7 +282,7 @@ export const TimelineView: React.FC<Props> = ({
           </div>
         ) : (
           <div className="space-y-12">
-            {selectedNonprofit.impactStories.map(story => (
+            {selectedNonprofit!.impactStories!.map(story => (
               <div key={story.id} className="flex flex-col xl:flex-row gap-10 bg-white p-10 rounded-[4rem] border border-[#CA9CE1]/20 shadow-xl relative overflow-hidden group">
                 <div className="xl:w-1/3 aspect-video rounded-[3rem] overflow-hidden shadow-2xl"><img src={story.imageUrl} className="w-full h-full object-cover group-hover:scale-105 transition-all duration-1000" /></div>
                 <div className="flex-1 space-y-4">

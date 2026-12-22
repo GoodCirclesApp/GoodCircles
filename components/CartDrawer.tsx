@@ -11,7 +11,7 @@ interface Props {
   updateQuantity: (productId: string, quantity: number) => void;
   removeFromCart: (productId: string) => void;
   paymentMethod: 'CASH' | 'CARD' | 'BALANCE'; setPaymentMethod: (method: 'CASH' | 'CARD' | 'BALANCE') => void;
-  selectedNonprofit: Nonprofit; onCheckout: (order: Order) => void;
+  selectedNonprofit: Nonprofit | null; onCheckout: (order: Order) => void;
   currentUser: User | null;
   policy: FiscalPolicy;
   projects: CommunityProject[];
@@ -38,6 +38,8 @@ export const CartDrawer: React.FC<Props> = ({
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
   const [appliedCredits, setAppliedCredits] = useState(0);
 
+  const [noCauseError, setNoCauseError] = useState<string | null>(null);
+
   const totals = calculateOrderTotals(
     cart, 
     paymentMethod, 
@@ -48,6 +50,14 @@ export const CartDrawer: React.FC<Props> = ({
   );
 
   const handleCheckoutClick = () => {
+    // Every purchase directs a share to a nonprofit, so there is nothing
+    // sensible to submit without one. Refuse clearly instead of dereferencing
+    // null, which is what this did before and why no order could be placed.
+    if (!selectedNonprofit) {
+      setNoCauseError('We could not load the cause this purchase would support, so we have not placed the order. Please reload and try again.');
+      return;
+    }
+    setNoCauseError(null);
     const orderData: any = {
       id: `ord-${Date.now()}`, date: new Date().toISOString(), items: [...cart],
       ...totals, 
@@ -349,6 +359,11 @@ export const CartDrawer: React.FC<Props> = ({
                     <p className={`text-4xl font-black italic tracking-tighter ${isInsufficientBalance ? 'text-red-500' : ''}`}>${totals.totalPaid.toFixed(2)}</p>
                     {isInsufficientBalance && <p className="text-[10px] font-bold text-red-500 uppercase mt-1">Insufficient Funds</p>}
                  </div>
+                 {noCauseError && (
+                   <p className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-3">
+                     {noCauseError}
+                   </p>
+                 )}
                  <button 
                    onClick={handleCheckoutClick}
                    disabled={isProcessing || isInsufficientBalance}

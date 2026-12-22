@@ -96,7 +96,7 @@ export async function getPersonalShopperResponse(
   userQuery: string,
   orders: Order[],
   availableProducts: Product[],
-  currentNonprofit: Nonprofit,
+  currentNonprofit: Nonprofit | null,
   userLocation?: { lat: number; lng: number },
   walletBalance: number = 0
 ): Promise<string> {

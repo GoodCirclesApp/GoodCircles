@@ -15,7 +15,7 @@ interface Props {
   onClose: () => void;
   orders: Order[];
   availableProducts: Product[];
-  currentNonprofit: Nonprofit;
+  currentNonprofit: Nonprofit | null;
   userLocation?: { lat: number, lng: number };
   onAddToCart: (product: Product) => void;
 }
