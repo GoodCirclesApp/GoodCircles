@@ -154,11 +154,15 @@ export const MarketplaceView: React.FC<Props> = ({
             {products.map(p => {
               const rates = getEffectiveRates(p.category, policy);
               const cartItem = cart.find(item => item.product.id === p.id);
-              // Donation is 10% of NET PROFIT (discounted revenue − COGS), matching the canonical
-              // split in calculateDistribution / ProductDetailModal — not 10% of revenue.
               const discountedPrice = p.price * (1 - rates.discountRate);
-              const netProfit = Math.max(0, discountedPrice - (p.cogs ?? 0));
-              const donationAmt = netProfit * rates.donationRate;
+              // The donation is ten percent of NET PROFIT, which means it
+              // depends on the merchant's cost. This used to be computed here
+              // from `p.cogs` -- which is why the cost had to be sent to every
+              // shopper in the first place. The server computes it now and
+              // sends the figure, so the cost stays with its merchant.
+              const donationAmt = p.splitPreview?.toYourNonprofit
+                ?? p.projectedSavings?.nonprofitContribution
+                ?? 0;
               const isWishlisted = wishlistIds.includes(p.id);
               const justAdded = recentlyAdded === p.id;
 

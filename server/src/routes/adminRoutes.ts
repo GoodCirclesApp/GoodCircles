@@ -70,6 +70,8 @@ router.get('/data-coop', adminController.getDataCoopStatus);
 
 // Price sentinel
 router.get('/sentinel-flags', adminController.getSentinelFlags);
+// Read-only by design: no admin route writes a merchant's cost of goods.
+router.get('/cogs/flags', adminController.getCogsFlags);
 router.post('/sentinel-flags/:flagId/resolve', adminController.resolveSentinelFlag);
 
 // Nonprofits

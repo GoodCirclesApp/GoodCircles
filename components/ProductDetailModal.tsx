@@ -95,11 +95,15 @@ export const ProductDetailModal: React.FC<Props> = ({
 
   const discountedPrice = product.price * (1 - GC_DISCOUNT_RATE);
   const discountAmt = product.price * GC_DISCOUNT_RATE;
-  // 10/10/1 splits apply to net profit (revenue after COGS), not to gross revenue
-  const netProfit = Math.max(0, discountedPrice - (product.cogs ?? 0));
-  const nonprofitAmt = netProfit * 0.10;
-  const platformAmt = netProfit * 0.01;
-  const merchantAmt = (product.cogs ?? 0) + netProfit * 0.89;
+  // The 10/10/1 split is taken on net profit, so every figure below depends on
+  // the merchant's cost. It used to be computed here from `product.cogs`, which
+  // is why the cost was sent to every shopper. The server computes the split
+  // and sends the three figures; the cost itself stays with its merchant.
+  const nonprofitAmt = product.splitPreview?.toYourNonprofit
+    ?? product.projectedSavings?.nonprofitContribution
+    ?? 0;
+  const platformAmt = product.splitPreview?.platformFee ?? 0;
+  const merchantAmt = product.splitPreview?.toMerchant ?? Math.max(0, discountedPrice - nonprofitAmt - platformAmt);
 
   return (
     <div className="fixed inset-0 z-[105] flex items-center justify-center p-0 sm:p-6">

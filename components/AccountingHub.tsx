@@ -1,5 +1,6 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { apiClient } from '../services/apiClient';
 import { Order, UserRole, Product } from '../types';
 import { GlobalStats } from '../hooks/useGoodCirclesStore';
 import { useLedgerStore } from '../hooks/useLedgerStore';
@@ -24,11 +25,21 @@ interface Props {
 }
 
 export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, onUpdateProduct, globalStats }) => {
-  // Same predicate ComplianceAudit uses, so the headline figure and the list agree.
-  const flaggedListings = products.filter(
-    p => p.cogsAuditStatus === 'SUSPICIOUS' || p.msrpAuditStatus === 'FLAGGED'
-  ).length;
-  const flaggedListingRate = products.length > 0 ? (flaggedListings / products.length) * 100 : 0;
+  // This counted listings whose `cogsAuditStatus` was 'SUSPICIOUS' -- a field
+  // the server has never set, so the count was always zero and the Integrity
+  // Index always read 100%. It now comes from the real flag queue, the same one
+  // ComplianceAudit lists, so the headline and the list agree because they come
+  // from the same place rather than because they share a predicate.
+  const [openFlagCount, setOpenFlagCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (currentRole !== 'PLATFORM' && currentRole !== 'PLATFORM_VIEWER') return;
+    apiClient.get<{ flags: unknown[] }>('/admin/cogs/flags')
+      .then(d => setOpenFlagCount(Array.isArray(d.flags) ? d.flags.length : 0))
+      .catch(() => setOpenFlagCount(null));
+  }, [currentRole]);
+  const flaggedListingRate = openFlagCount !== null && products.length > 0
+    ? (openFlagCount / products.length) * 100
+    : null;
 
   const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'LEDGER' | 'INTEGRITY' | 'CATALOG' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'NOTES' | 'REGIONS' | 'TREASURY' | 'MEDIATION'>('HEALTH');
   
@@ -71,7 +82,7 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
           <EcosystemHealthHUD
             totalFeesSaved={globalStats.totalFeesSaved}
             activeNodes={globalStats.merchantCount + globalStats.nonprofitCount}
-            anomalyRate={flaggedListingRate}
+            anomalyRate={flaggedListingRate ?? 0}
             listingCount={products.length}
             merchantCount={globalStats.merchantCount}
             nonprofitCount={globalStats.nonprofitCount}
@@ -126,7 +137,7 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
 
       {governanceTab === 'TREASURY' && <TreasuryDashboard stats={treasuryStats} />}
       {governanceTab === 'APPROVALS' && <MerchantApprovals />}
-      {governanceTab === 'COMPLIANCE' && <ComplianceAudit products={products} onUpdateProduct={onUpdateProduct} />}
+      {governanceTab === 'COMPLIANCE' && <ComplianceAudit />}
       {governanceTab === 'NOTES' && <GovernanceNotes />}
       {governanceTab === 'INTEGRITY' && <IntegrityTestSuite />}
       {/* Reads real CatalogImport / CatalogBilling rows via /admin/catalog/metrics.

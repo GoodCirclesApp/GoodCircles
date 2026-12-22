@@ -187,6 +187,7 @@ model Merchant {
   donationReceipts          DonationReceipt[]
   cogsSuggestions           CogsSuggestion[]
   cdfiPackages              MerchantCdfiPackage[]
+  cogsChangeLogs            CogsChangeLog[]
 }
 
 model DataCoopMember {
@@ -395,6 +396,7 @@ model ProductService {
   catalogProducts    CatalogProduct[]
   priceSentinelFlags PriceSentinelFlag[]
   cogsSuggestions    CogsSuggestion[]
+  cogsChangeLogs     CogsChangeLog[]
 }
 
 model Transaction {
@@ -1268,6 +1270,32 @@ model AffiliateConversion {
 // ─────────────────────────────────────────────────────────────────────────────
 // Price Sentinel
 // ─────────────────────────────────────────────────────────────────────────────
+
+/// Every change a merchant makes to a listing's cost of goods.
+///
+/// COGS decides the nonprofit's share: the split is taken on net profit, so a
+/// cost that is quietly raised shrinks what the nonprofit receives while the
+/// shelf price stays the same. Nobody could have noticed that before, because
+/// nothing recorded what a cost used to be. This is the record.
+///
+/// It is append-only in practice -- nothing updates or deletes a row -- so it
+/// can answer "what did this cost say in October" long after the fact.
+model CogsChangeLog {
+  id           String         @id @default(uuid())
+  listingId    String
+  listing      ProductService @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  merchantId   String
+  merchant     Merchant       @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  previousCogs Decimal        @db.Decimal(10, 2)
+  newCogs      Decimal        @db.Decimal(10, 2)
+  /// The listing's price at the time, so a reviewer can see the margin this
+  /// change produced without having to reconstruct the price history too.
+  priceAtChange Decimal       @db.Decimal(10, 2)
+  changedAt    DateTime       @default(now())
+
+  @@index([listingId, changedAt])
+  @@index([merchantId, changedAt])
+}
 
 model PriceSentinelFlag {
   id           String         @id @default(uuid())

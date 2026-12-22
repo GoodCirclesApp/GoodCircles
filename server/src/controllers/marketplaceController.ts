@@ -99,12 +99,16 @@ export const searchMarketplace = async (req: Request, res: Response) => {
       const netProfit = memberPrice - cogs;
       const nonprofitShare = netProfit * NONPROFIT_RATE;
 
+      // `cogs` is NOT returned. It was, to every caller of this endpoint --
+      // signed in or not -- so any shopper could read every merchant's cost of
+      // goods straight out of the JSON. It is the merchant's own figure and
+      // belongs to them. The client used to recompute the nonprofit's share
+      // from it; the share is computed here instead and sent as a figure.
       return {
         id: listing.id,
         name: listing.name,
         description: listing.description || '',
         price,
-        cogs,
         type: listing.type,
         category: listing.category,
         isActive: listing.isActive,
@@ -123,6 +127,13 @@ export const searchMarketplace = async (req: Request, res: Response) => {
           discountAmount: Math.round(discountAmount * 100) / 100,
           memberPrice: Math.round(memberPrice * 100) / 100,
           nonprofitContribution: Math.round(nonprofitShare * 100) / 100,
+        },
+        // The shopper-facing split, computed here from the cost rather than
+        // handing the cost over for the client to do it.
+        splitPreview: {
+          toYourNonprofit: Math.round(nonprofitShare * 100) / 100,
+          platformFee: Math.round(netProfit * PLATFORM_RATE * 100) / 100,
+          toMerchant: Math.round((memberPrice - nonprofitShare - netProfit * PLATFORM_RATE) * 100) / 100,
         }
       };
     });
@@ -264,8 +275,11 @@ export const getListingDetail = async (req: Request, res: Response) => {
     const merchantNet = price - discountAmount - nonprofitShare - platformFee;
     const cardProcessingFee = memberPrice * CARD_RATE_PCT + CARD_RATE_FIXED;
 
+    // `...listing` spread the whole database row, cogs included, to anyone who
+    // opened a product page. The fields a product page needs are named instead.
+    const { cogs: _cogs, ...listingWithoutCost } = listing as typeof listing & { cogs: unknown };
     res.json({
-      ...listing,
+      ...listingWithoutCost,
       merchantName: listing.merchant?.businessName || 'Local Merchant',
       imageUrl: listing.imageUrl ?? null,
       priceBreakdown: {
@@ -278,11 +292,14 @@ export const getListingDetail = async (req: Request, res: Response) => {
           processingFee: Math.round(cardProcessingFee * 100) / 100,
           total: Math.round((memberPrice + cardProcessingFee) * 100) / 100,
         },
-        payWithBalance: {
+        // payWithBalance / savingsWithBalance described paying from a custodial
+        // balance, removed on 22 December 2026. Cash is the remaining way to
+        // avoid a card fee, and it is settled in person.
+        payWithCash: {
           processingFee: 0,
           total: Math.round(memberPrice * 100) / 100,
         },
-        savingsWithBalance: Math.round(cardProcessingFee * 100) / 100,
+        savingsWithCash: Math.round(cardProcessingFee * 100) / 100,
       }
     });
   } catch (err: any) {

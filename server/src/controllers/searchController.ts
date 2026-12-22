@@ -97,11 +97,12 @@ export const unifiedSearch = async (req: Request, res: Response) => {
 
     res.json({
       query,
-      internal: internalResults.map(p => ({
+      // cogs deliberately absent: search returned every merchant's cost of
+      // goods to anyone who typed a query. See marketplaceController.
+      internal: internalResults.map(({ cogs: _cogs, ...p }) => ({
         ...p,
         resultType: 'INTERNAL' as const,
         price: Number(p.price),
-        cogs: Number(p.cogs),
       })),
       affiliate: affiliateResults.map(a => ({
         ...a,

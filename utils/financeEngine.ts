@@ -15,6 +15,22 @@ export const getEffectiveRates = (category: string, policy: FiscalPolicy) => {
   };
 };
 
+/**
+ * Recovers the cost a server-sent donation figure implies, for the cart.
+ * donation = donationRate x (discountedPrice - cost), so
+ * cost = discountedPrice - donation / donationRate.
+ */
+function effectiveCogsFromDonation(
+  product: { price: number; splitPreview?: { toYourNonprofit: number }; projectedSavings?: { nonprofitContribution: number } },
+  rates: { discountRate: number; donationRate: number },
+): number {
+  const donation = product.splitPreview?.toYourNonprofit
+    ?? product.projectedSavings?.nonprofitContribution;
+  if (donation === undefined || rates.donationRate <= 0) return 0;
+  const discountedPrice = product.price * (1 - rates.discountRate);
+  return Math.max(0, discountedPrice - donation / rates.donationRate);
+}
+
 export const calculateItemAccounting = (
   productPrice: number,
   category: string,
@@ -62,12 +78,27 @@ export const calculateOrderTotals = (
   // whether the neighbor keeps the discount, waives it, or takes it as credit. Only what the
   // neighbor PAYS (subtotal, below) and the destination of the 10% differ between modes.
   cart.forEach(item => {
+    // The cart's figures need the cost, and the marketplace no longer sends it:
+    // it was going to every shopper in plain JSON. Where it is absent, the cost
+    // is derived from the donation figure the server DOES send, since the
+    // donation is ten percent of (discounted price - cost).
+    //
+    // Worth being clear about what that means: because the donation is
+    // published per item, the cost is recoverable by arithmetic whatever this
+    // client does. Removing the raw field stops it being handed over directly;
+    // it does not make the cost unknowable while a per-item donation is shown.
+    // Closing that properly is a decision about what the product displays, not
+    // a thing code can fix. The server remains the authority either way -- it
+    // recomputes every split at checkout and never trusts these numbers.
+    const itemCogs = item.product.cogs
+      ?? effectiveCogsFromDonation(item.product, getEffectiveRates(item.product.category, policy));
+
     const acc = calculateItemAccounting(
       item.product.price,
       item.product.category,
       item.quantity,
       policy,
-      item.product.cogs,
+      itemCogs,
       true // split basis is always the discounted revenue
     );
     totalMsrp += item.product.price * item.quantity;

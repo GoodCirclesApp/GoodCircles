@@ -44,7 +44,14 @@ export interface Product {
   name: string;
   description: string;
   price: number; 
-  cogs: number; // Product-specific COGS (mandatory)
+  /**
+   * The merchant's cost of goods. Present ONLY on a merchant's own listings,
+   * from GET /merchant/listings. The marketplace, search and product-detail
+   * endpoints no longer send it: it used to go to every shopper in plain JSON.
+   * Anything shopper-facing reads `splitPreview` or `projectedSavings` instead,
+   * which the server computes from the cost without handing the cost over.
+   */
+  cogs?: number;
   category: string;
   merchantId: string;
   merchantName: string;
@@ -56,6 +63,18 @@ export interface Product {
   longitude?: number;
   cogsAuditStatus?: 'VERIFIED' | 'SUSPICIOUS' | 'REJECTED';
   msrpAuditStatus?: 'VERIFIED' | 'FLAGGED';
+  /** Server-computed split, so the client never needs the cost to show it. */
+  splitPreview?: {
+    toYourNonprofit: number;
+    platformFee: number;
+    toMerchant: number;
+  };
+  projectedSavings?: {
+    originalPrice: number;
+    discountAmount: number;
+    memberPrice: number;
+    nonprofitContribution: number;
+  };
 }
 
 export interface Booking {

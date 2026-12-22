@@ -7,6 +7,7 @@ import { AvailabilityService } from '../services/availabilityService';
 import { BookingService } from '../services/bookingService';
 
 import { CreditService } from '../services/creditService';
+import { CogsSentinelService } from '../services/cogsSentinelService';
 import { PriceSentinelService } from '../services/priceSentinelService';
 import { TransactionService } from '../services/transactionService';
 import { QrCheckoutService } from '../services/qrCheckoutService';
@@ -137,8 +138,13 @@ export const createListing = async (req: AuthRequest, res: Response) => {
       data: { ...data, merchantId: merchant.id },
     });
 
-    // Non-blocking price sentinel check
+    // Non-blocking sentinel checks. Both are deliberately fire-and-forget: a
+    // merchant saving a legitimate listing must not have it fail because a
+    // watchdog query did.
     PriceSentinelService.checkListing(listing.id, data.price, data.category).catch(() => {});
+    CogsSentinelService.checkListing(
+      listing.id, data.price, data.cogs, data.category, data.isClearance ?? false,
+    ).catch(() => {});
 
     res.status(201).json(listing);
   } catch (err: any) {
@@ -190,11 +196,27 @@ export const updateListing = async (req: AuthRequest, res: Response) => {
 
     const updated = await prisma.productService.update({ where: { id }, data });
 
-    // Re-check sentinel whenever price changes
+    const finalPrice = data.price ?? Number(listing.price);
+    const finalCategory = data.category ?? listing.category;
+
+    // Re-check the price sentinel whenever price or category changes
     if (data.price !== undefined || data.category !== undefined) {
-      const finalPrice = data.price ?? Number(listing.price);
-      const finalCategory = data.category ?? listing.category;
       PriceSentinelService.checkListing(id, finalPrice, finalCategory).catch(() => {});
+    }
+
+    // Cost of goods decides the nonprofit's share -- the split is taken on net
+    // profit, so raising a declared cost quietly shrinks what the cause
+    // receives while the shelf price and every figure a shopper sees stay the
+    // same. Record every change to it, and re-check the listing when the cost
+    // or the price moves, since it is the RATIO of the two that is judged.
+    const previousCogs = Number(listing.cogs);
+    if (data.cogs !== undefined && data.cogs !== previousCogs) {
+      CogsSentinelService.recordChange(id, merchant.id, previousCogs, data.cogs, finalPrice).catch(() => {});
+    }
+    if (data.cogs !== undefined || data.price !== undefined || data.category !== undefined) {
+      CogsSentinelService.checkListing(
+        id, finalPrice, mergedCogs, finalCategory, mergedIsClearance,
+      ).catch(() => {});
     }
 
     res.json(updated);

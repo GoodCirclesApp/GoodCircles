@@ -5,6 +5,7 @@ import { logger } from '../utils/logger';
 import { IrsVerificationService } from '../services/irsVerificationService';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
+import { CogsSentinelService } from '../services/cogsSentinelService';
 import { PriceSentinelService } from '../services/priceSentinelService';
 import { FeatureFlagService, FeatureFlags } from '../services/featureFlagService';
 import { ErrorLogService } from '../services/errorLogService';
@@ -443,6 +444,33 @@ export const getSystemHealth = async (req: AuthRequest, res: Response) => {
       apiResponseTime: 0,
       errorRate: 0,
       jobs,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+/**
+ * Cost-of-goods flags awaiting review.
+ *
+ * READ ONLY, and that is the whole design. Cost of goods is the merchant's own
+ * figure: platform staff must be able to see it to keep the split honest -- the
+ * nonprofit's share is ten percent of price minus cost, so a wrong cost is a
+ * wrong donation -- but staff editing a merchant's costs would be staff
+ * deciding what a merchant's margins are. There is deliberately no admin route
+ * that writes cogs, and this one only reads.
+ */
+export const getCogsFlags = async (req: AuthRequest, res: Response) => {
+  if (!req.user || (req.user.role !== 'PLATFORM' && req.user.role !== 'PLATFORM_VIEWER')) {
+    return res.status(403).json({ error: 'Unauthorized' });
+  }
+  try {
+    const flags = await CogsSentinelService.getOpenFlags();
+    res.json({
+      flags,
+      // Said plainly in the payload so it reaches whoever reads this screen:
+      // these are peer comparisons on this platform, not market-rate checks.
+      basis: 'Compared against other active listings in the same category on this platform. Not a market-rate verification. A flag means a person should look, not that a cost is wrong.',
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
