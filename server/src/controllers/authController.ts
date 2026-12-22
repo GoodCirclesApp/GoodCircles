@@ -30,7 +30,11 @@ function normaliseEmail(email: string): string {
 
 const registerSchema = z.object({
   email: z.string().trim().email(),
-  password: z.string().min(8),
+  // Registration accepted 8 while password reset demanded 10, so a member who
+  // signed up with 8 or 9 characters was refused their own password when
+  // resetting it. Raised rather than lowered: the reset rule is the stricter
+  // one and only four accounts exist.
+  password: z.string().min(10),
   role: z.enum(['NEIGHBOR', 'MERCHANT', 'NONPROFIT', 'CDFI', 'MUNICIPAL']),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
@@ -276,7 +280,7 @@ export const register = async (req: Request, res: Response) => {
 
     const tokens = generateTokens(result);
     const response: Record<string, any> = {
-      user: { id: result.id, email: result.email, role: result.role },
+      user: (await fullUserForResponse(result.id)) ?? { id: result.id, email: result.email, role: result.role },
       token: tokens.accessToken,
       refreshToken: tokens.refreshToken,
     };
@@ -385,7 +389,7 @@ export const login = async (req: Request, res: Response) => {
 
     const tokens = generateTokens(user);
     res.json({
-      user: { id: user.id, email: user.email, role: user.role },
+      user: (await fullUserForResponse(user.id)) ?? { id: user.id, email: user.email, role: user.role },
       token: tokens.accessToken,
       refreshToken: tokens.refreshToken,
     });
@@ -473,6 +477,26 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
     res.status(500).json({ error: 'Something went wrong loading your profile. Please try again.' });
   }
 };
+
+/**
+ * The user as the client's User type expects it: relations included so the id
+ * fields can be flattened, password hash never.
+ *
+ * login and register used to answer { id, email, role } alone, while nineteen
+ * client call sites read currentUser.merchantId -- so after signing in, the
+ * netting, supply-chain and tax screens rendered blank until the member
+ * happened to reload the page, at which point initAuth called getProfile and
+ * the gap closed. Both now return what getProfile returns.
+ */
+async function fullUserForResponse(userId: string) {
+  const full = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { wallet: true, merchant: true, nonprofit: true, electedNonprofit: true, cdfiPartner: true },
+  });
+  if (!full) return null;
+  const { passwordHash, ...safeUser } = full;
+  return safeUser;
+}
 
 const updateProfileSchema = z.object({
   firstName: z.string().optional(),

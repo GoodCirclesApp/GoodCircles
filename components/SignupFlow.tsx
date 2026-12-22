@@ -118,7 +118,7 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
 
     if (role === 'NEIGHBOR' && !showNonprofitSelector) {
       if (password !== confirmPassword) { setError('Passwords do not match.'); return; }
-      if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
+      if (password.length < 10) { setError('Password must be at least 10 characters.'); return; }
       setShowNonprofitSelector(true);
       return;
     }
@@ -130,7 +130,7 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
     
 
     if (password !== confirmPassword) { setError('Passwords do not match.'); return; }
-    if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
+    if (password.length < 10) { setError('Password must be at least 10 characters.'); return; }
 
     setIsLoading(true);
 
@@ -486,7 +486,7 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
           type="password"
           value={password}
           onChange={setPassword}
-          placeholder="Min. 8 characters"
+          placeholder="Min. 10 characters"
         />
         {role !== 'MERCHANT' && (
           <SignupInput
@@ -531,6 +531,12 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
             ? 'Begin Merchant Onboarding →'
             : role === 'CDFI'
             ? 'Submit CDFI Application →'
+            : role === 'NONPROFIT'
+            // Only MERCHANT and CDFI were special-cased, so a nonprofit was
+            // shown the neighbour's label and promised a cause-selection step
+            // that is gated to NEIGHBOR and never comes. Reported by the first
+            // nonprofit to test the platform as shopper-facing language.
+            ? 'Create Nonprofit Account →'
             : 'Continue to Select Cause →'}
         </button>
       </form>

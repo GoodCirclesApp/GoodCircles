@@ -8,9 +8,25 @@ export interface AuthResponse {
   wallet?: { balance: number; currency: string };
 }
 
+/**
+ * The server sends relations (merchant, nonprofit, cdfiPartner); the client's
+ * User type wants flat ids. getProfile has always done this; login and register
+ * did not, because until 21 December they only returned { id, email, role }.
+ */
+function flattenUser(data: any): any {
+  if (!data) return data;
+  return {
+    ...data,
+    cdfiId: data.cdfiPartner?.id ?? data.cdfiId,
+    merchantId: data.merchant?.id ?? data.merchantId,
+    nonprofitId: data.nonprofit?.id ?? data.nonprofitId,
+  };
+}
+
 export const authService = {
   async login(email: string, password?: string): Promise<AuthResponse> {
-    return apiClient.post<AuthResponse>('/auth/login', { email, password });
+    const res = await apiClient.post<AuthResponse>('/auth/login', { email, password });
+    return { ...res, user: flattenUser(res.user) };
   },
 
   async register(userData: {
@@ -50,7 +66,7 @@ export const authService = {
     const firstName = nameParts[0] || 'Beta';
     const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : firstName;
 
-    return apiClient.post<AuthResponse>('/auth/register', {
+    const res = await apiClient.post<AuthResponse>('/auth/register', {
       email: userData.email,
       password: userData.password,
       role: userData.role,
@@ -78,6 +94,7 @@ export const authService = {
       acceptedTermsVersion: userData.acceptedTermsVersion,
       inviteCode: userData.inviteCode,
     });
+    return { ...res, user: flattenUser(res.user) };
   },
 
   /**
@@ -125,12 +142,7 @@ export const authService = {
 
   async getProfile(): Promise<User> {
     const data = await apiClient.get<any>('/auth/profile');
-    return {
-      ...data,
-      cdfiId: data.cdfiPartner?.id ?? data.cdfiId,
-      merchantId: data.merchant?.id ?? data.merchantId,
-      nonprofitId: data.nonprofit?.id ?? data.nonprofitId,
-    };
+    return flattenUser(data);
   },
 
   async updateProfile(userData: Partial<User>): Promise<User> {

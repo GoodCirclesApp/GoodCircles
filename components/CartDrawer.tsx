@@ -99,13 +99,22 @@ export const CartDrawer: React.FC<Props> = ({
         .finally(() => setIsProcessing(false));
     } else {
       setIsProcessing(true);
-      setTimeout(() => {
-        // Use the actual selected payment method (CARD or BALANCE)
-        onCheckout({ ...orderData, paymentMethod: paymentMethod });
-        setIsProcessing(false);
-        setCart([]);
-        onClose();
-      }, 1500);
+      // onCheckout is typed `(order: Order) => void` but App.handleCheckout is
+      // async, so it returns at its first await. Clearing the cart and closing
+      // the drawer on a 1.5s timer therefore happened regardless of the result
+      // -- including when handleCheckout landed in its catch, leaving the member
+      // with an empty cart and a red toast. App.tsx says in as many words that
+      // the cart is deliberately NOT cleared on an abandoned payment; this is
+      // the line that broke that promise.
+      Promise.resolve(onCheckout({ ...orderData, paymentMethod }))
+        .then(() => {
+          setCart([]);
+          onClose();
+        })
+        .catch(() => {
+          // handleCheckout already surfaces the reason. The cart stays as it is.
+        })
+        .finally(() => setIsProcessing(false));
     }
   };
 
