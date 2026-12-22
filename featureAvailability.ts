@@ -23,7 +23,8 @@ export type GatedFeature =
   | 'CDFI_FUND'
   | 'BENEFITS'
   | 'SUPPLY_CHAIN'
-  | 'NETTING_EXECUTION';
+  | 'NETTING_EXECUTION'
+  | 'CATALOG_IMPORT';
 
 export interface GateCopy {
   /** What the feature is, in a line a member would recognise. */
@@ -43,6 +44,7 @@ export const FEATURE_OPEN: Record<GatedFeature, boolean> = {
   BENEFITS: false,
   SUPPLY_CHAIN: false,
   NETTING_EXECUTION: false,
+  CATALOG_IMPORT: false,
 };
 
 export const FEATURE_COPY: Record<GatedFeature, GateCopy> = {
@@ -80,6 +82,11 @@ export const FEATURE_COPY: Record<GatedFeature, GateCopy> = {
     title: 'Supply Chain Matching',
     blurb: 'When one merchant sells what another buys, we connect them, so a dollar changes hands locally instead of leaving.',
     opensWhen: 'There are enough merchants on both sides of a supply relationship to match.',
+  },
+  CATALOG_IMPORT: {
+    title: 'Catalog Import',
+    blurb: 'Bring your existing product catalog across from Shopify, Square, Amazon or Etsy in one go, with pricing reworked for the Good Circles split, rather than typing every listing in by hand.',
+    opensWhen: 'The importer can actually fetch and transform a catalog end to end. It will not take payment before it can finish the job.',
   },
   NETTING_EXECUTION: {
     title: 'Invoice Netting',

@@ -12,6 +12,8 @@
 // =============================================================================
 
 import { useState, useEffect, useCallback } from 'react';
+import { isFeatureOpen } from '../featureAvailability';
+import { FeatureComingSoon } from '../components/FeatureComingSoon';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Upload, CheckCircle, AlertTriangle } from 'lucide-react';
 import { CatalogPlatformConnect } from '../components/CatalogPlatformConnect';
@@ -237,6 +239,18 @@ export function CatalogUploadView() {
     center: { opacity: 1, x: 0 },
     exit: { opacity: 0, x: -40 },
   };
+
+  // This flow charges a merchant $75-$500 through Stripe Checkout, and then
+  // nothing happens. Payment moves the import to FETCHING and no code anywhere
+  // in the server advances it any further: there is no worker, nothing writes a
+  // CatalogProduct row, and REVIEW_READY -- the state the review step waits
+  // for -- is never reached. A merchant who paid would watch a progress bar sit
+  // at 30% forever, then find an empty review screen.
+  //
+  // The gate sits below the hooks on purpose (see featureAvailability.ts).
+  if (!isFeatureOpen('CATALOG_IMPORT')) {
+    return <FeatureComingSoon feature="CATALOG_IMPORT" />;
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">

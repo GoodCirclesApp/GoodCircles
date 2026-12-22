@@ -6,6 +6,7 @@
 // =============================================================================
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { apiClient } from '../services/apiClient';
 import { motion } from 'framer-motion';
 import { Loader2, Download, Sparkles, CheckCircle, AlertTriangle, RefreshCw } from 'lucide-react';
 
@@ -77,15 +78,18 @@ export function CatalogImportProgress({ jobId, productCount, onComplete }: Catal
   });
 
   const [isRetrying, setIsRetrying] = useState(false);
+  const [pollError, setPollError] = useState<string | null>(null);
+  const [retryError, setRetryError] = useState<string | null>(null);
   const pollRef = useRef<NodeJS.Timeout | null>(null);
 
   // Poll job status
   const pollStatus = useCallback(async () => {
+    // This polled with a bare fetch carrying no Authorization header, so every
+    // poll came back 401 and `if (!response.ok) return` swallowed it, leaving
+    // the merchant watching a progress bar that could never move and nothing on
+    // screen saying why. apiClient attaches the token and throws on non-2xx.
     try {
-      const response = await fetch(`/api/catalog/import/${jobId}/status`);
-      if (!response.ok) return;
-
-      const data: JobStatus = await response.json();
+      const data = await apiClient.get<JobStatus>(`/catalog/import/${jobId}/status`);
       setJobStatus(data);
 
       // Stop polling on terminal states
@@ -98,8 +102,9 @@ export function CatalogImportProgress({ jobId, productCount, onComplete }: Catal
       if (data.status === 'FAILED') {
         if (pollRef.current) clearInterval(pollRef.current);
       }
-    } catch (err) {
-      console.error('[CatalogImportProgress] Poll failed:', err);
+    } catch (err: any) {
+      if (pollRef.current) clearInterval(pollRef.current);
+      setPollError(err?.message || 'We lost contact with this import. Reload the page to check on it.');
     }
   }, [jobId, onComplete]);
 
@@ -116,15 +121,14 @@ export function CatalogImportProgress({ jobId, productCount, onComplete }: Catal
   const handleRetry = useCallback(async () => {
     setIsRetrying(true);
     try {
-      const response = await fetch(`/api/catalog/import/${jobId}/resume`, {
-        method: 'POST',
-      });
-      if (response.ok) {
-        setJobStatus((prev) => ({ ...prev, status: 'QUEUED', error: null, progress: prev.progress }));
-        pollRef.current = setInterval(pollStatus, POLL_INTERVAL_MS);
-      }
-    } catch (err) {
-      console.error('[CatalogImportProgress] Retry failed:', err);
+      // This posted to /api/catalog/import/:id/resume, a route that has never
+      // been written, and then set the status to QUEUED locally whether or not
+      // the call succeeded -- showing the merchant a retry that had not
+      // happened. There is also nothing to resume TO: no code anywhere advances
+      // an import past FETCHING.
+      setRetryError('Retrying an import is not available yet. Contact us and we will look at it directly.');
+    } catch (err: any) {
+      setRetryError(err?.message || 'Retry failed.');
     } finally {
       setIsRetrying(false);
     }
@@ -232,6 +236,12 @@ export function CatalogImportProgress({ jobId, productCount, onComplete }: Catal
       )}
 
       {/* Error state */}
+      {pollError && (
+        <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl">
+          <p className="text-sm text-amber-800 font-medium">{pollError}</p>
+        </div>
+      )}
+
       {isFailed && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -244,17 +254,22 @@ export function CatalogImportProgress({ jobId, productCount, onComplete }: Catal
           {jobStatus.fetchedProducts > 0 && (
             <p className="text-xs text-red-600 mb-3">
               {jobStatus.fetchedProducts} of {jobStatus.totalProducts} products were fetched before
-              the error. You can resume from where it stopped.
+              the error.
             </p>
           )}
+          {/* "You can resume from where it stopped" was not true: the button
+              posted to a route that was never written. */}
           <button
             onClick={handleRetry}
             disabled={isRetrying}
             className="inline-flex items-center gap-2 px-4 py-2 bg-red-100 text-red-700 rounded-lg text-sm font-medium hover:bg-red-200 transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 ${isRetrying ? 'animate-spin' : ''}`} />
-            {isRetrying ? 'Resuming...' : 'Resume Import'}
+            {isRetrying ? 'Checking...' : 'Retry Import'}
           </button>
+          {retryError && (
+            <p className="text-xs text-red-700 font-bold mt-3">{retryError}</p>
+          )}
         </motion.div>
       )}
 

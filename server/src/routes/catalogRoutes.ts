@@ -23,6 +23,32 @@ const requireMerchant = [
   },
 ];
 
+/**
+ * Confirms the import belongs to the merchant asking about it.
+ *
+ * requireMerchant above proves WHO is calling. It says nothing about whether
+ * the import in the URL is theirs -- and every per-import route below looked it
+ * up by id alone. Import ids are cuids and not guessable, but that is not an
+ * authorization model: any merchant holding another's id could read their
+ * import status, read every imported product with its original titles,
+ * descriptions and costs, edit those products, run bulk actions over them, and
+ * publish another merchant's catalog into their own store.
+ *
+ * Returns the import, or answers 404 and returns null. 404 rather than 403, so
+ * the reply cannot be used to confirm that somebody else's import exists.
+ */
+async function importForCaller(req: AuthRequest, res: Response, importId: string) {
+  const merchant = (req as any).merchant as { id: string };
+  const record = await prisma.catalogImport.findFirst({
+    where: { id: importId, merchantId: merchant.id },
+  });
+  if (!record) {
+    res.status(404).json({ error: 'Import not found' });
+    return null;
+  }
+  return record;
+}
+
 // ── GoodCircles Revenue Split pricing breakdown ───────────────────────────────
 // Flow: MSRP × 0.90 = consumer price; net profit = consumer price − COGS
 // Nonprofit = 10% of net profit; Platform = 1% of net profit; Merchant = COGS + 89%
@@ -134,9 +160,8 @@ router.get('/import/:importId/status', ...requireMerchant, async (req: AuthReque
   try {
     const importId = String(req.params.importId);
 
-
-    const record = await prisma.catalogImport.findUnique({ where: { id: importId } });
-    if (!record) return res.status(404).json({ error: 'Import not found' });
+    const record = await importForCaller(req, res, importId);
+    if (!record) return;
 
     const productCount = await prisma.catalogProduct.count({ where: { importId } });
     const transformedCount = await prisma.catalogProduct.count({ where: { importId, status: { not: 'PENDING' } } });
@@ -156,7 +181,7 @@ router.get('/import/:importId/status', ...requireMerchant, async (req: AuthReque
 router.get('/import/:importId/products', ...requireMerchant, async (req: AuthRequest, res: Response) => {
   try {
     const importId = String(req.params.importId);
-
+    if (!(await importForCaller(req, res, importId))) return;
 
     const dbProducts = await prisma.catalogProduct.findMany({
       where: { importId },
@@ -198,6 +223,7 @@ router.get('/import/:importId/products', ...requireMerchant, async (req: AuthReq
 router.put('/import/:importId/products/:productId', ...requireMerchant, async (req: AuthRequest, res: Response) => {
   try {
     const importId = String(req.params.importId);
+    if (!(await importForCaller(req, res, importId))) return;
     const productId = String(req.params.productId);
     const updates = req.body;
 
@@ -224,6 +250,7 @@ router.put('/import/:importId/products/:productId', ...requireMerchant, async (r
 router.post('/import/:importId/bulk-action', ...requireMerchant, async (req: AuthRequest, res: Response) => {
   try {
     const importId = String(req.params.importId);
+    if (!(await importForCaller(req, res, importId))) return;
     const { action, productIds } = req.body;
 
 
@@ -247,7 +274,9 @@ router.post('/import/:importId/publish', ...requireMerchant, requireConfirmedEma
   try {
     const importId = String(req.params.importId);
     const merchant = (req as any).merchant;
-
+    // Without this, a merchant could publish ANOTHER merchant's imported
+    // catalog into their own store.
+    if (!(await importForCaller(req, res, importId))) return;
 
     // Fetch all accepted products
     const accepted = await prisma.catalogProduct.findMany({
