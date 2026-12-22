@@ -125,7 +125,11 @@ export const NeighborLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp }
                 {[
                   { label: 'You Pay',          amount: '$90.00', note: 'up to 10% off',        bar: '90%',  color: BRAND.emerald },
                   { label: 'You Save',         amount: '$10.00', note: 'instant price reduction',  bar: '10%',  color: BRAND.purple },
-                  { label: 'Nonprofit Funded', amount: '$3.12',  note: 'from merchant profit',     bar: '31%',  color: BRAND.crimson },
+                  // WAS: a hardcoded '$3.12 / 31%'. A dollar figure here depends on the
+                  // merchant's cost of goods, which this page never states, and it
+                  // disagreed with the worked example on the marketing site. The
+                  // share is the part that is actually guaranteed, so say that.
+                  { label: 'Nonprofit Funded', amount: '10%',    note: 'of the merchant\u2019s net profit', bar: '31%',  color: BRAND.crimson },
                   { label: 'Your Platform Fee', amount: '$0.00', note: 'free forever',             bar: '0%',   color: '#94a3b8' },
                 ].map((row) => (
                   <div key={row.label}>
@@ -214,8 +218,8 @@ export const NonprofitLandingPage: React.FC<LandingProps> = ({ onBack, onSignUp 
               <h3 className="text-lg font-black mb-2" style={{ color: BRAND.crimson }}>How Your Funding Works</h3>
               {[
                 { emoji: '🏪', label: 'Merchant completes a $100 sale', note: '' },
-                { emoji: '💸', label: '$10.10 gross profit allocated', note: 'after 10% discount + 1% fee' },
-                { emoji: '❤️', label: '$3.12 sent to your nonprofit', note: '~10% of gross profit — automatically' },
+                { emoji: '💸', label: 'Net profit is worked out on the discounted price', note: 'what the neighbor paid, less the merchant\u2019s cost of goods' },
+                { emoji: '❤️', label: '10% of that net profit goes to your nonprofit', note: 'automatically, on every transaction' },
                 { emoji: '📊', label: 'You see it in your dashboard', note: 'real-time, no paperwork' },
               ].map((row) => (
                 <div key={row.label} className="flex items-start gap-3">
