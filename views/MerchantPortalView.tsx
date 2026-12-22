@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { LayoutDashboard, Package, Calendar, BarChart3, ShoppingBag, Truck, Heart, Settings, Menu, X, ChevronRight, QrCode, Smartphone, TrendingUp } from 'lucide-react';
+import { LayoutDashboard, Package, Calendar, BarChart3, ShoppingBag, Truck, Heart, Settings, Menu, X, ChevronRight, QrCode, TrendingUp } from 'lucide-react';
 import { MerchantDashboard } from '../components/MerchantDashboard';
 import { MerchantListings } from '../components/MerchantListings';
 import { MerchantBookings } from '../components/MerchantBookings';
@@ -12,13 +12,20 @@ import { MerchantSettings } from '../components/MerchantSettings';
 import { MerchantOrders } from '../components/MerchantOrders';
 import { MarginCopilot } from '../components/MarginCopilot';
 import { HandshakeScanner } from '../components/HandshakeScanner';
-import { MerchantQRDisplay } from '../components/QRPaymentSystem';
+// MerchantQRDisplay is no longer rendered. It showed a code encoding
+// `gc:pay:<base64>`, which is not a URL, so no phone camera could do anything
+// with it; its "Copy Payment Link" produced a link to /pay, a route that does
+// not exist because this app has no router; and decodePaymentData was written
+// and never called. A merchant could have stood at a market stall holding a
+// code no customer could scan. The scanner below is a different thing and does
+// work: the neighbour's phone shows a server-signed token and the merchant
+// scans it to settle a cash sale.
 import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
 import { MerchantAdvisor } from '../components/MerchantAdvisor';
 import { MerchantWelcomeKit } from '../components/MerchantWelcomeKit';
 import { merchantService } from '../services/merchantService';
 
-type MerchantSubView = 'DASHBOARD' | 'LISTINGS' | 'MARGIN' | 'ORDERS' | 'BOOKINGS' | 'FINANCIALS' | 'COOP' | 'SUPPLY_CHAIN' | 'BENEFITS' | 'SETTLEMENT' | 'QR_PAY' | 'SETTINGS';
+type MerchantSubView = 'DASHBOARD' | 'LISTINGS' | 'MARGIN' | 'ORDERS' | 'BOOKINGS' | 'FINANCIALS' | 'COOP' | 'SUPPLY_CHAIN' | 'BENEFITS' | 'SETTLEMENT' | 'SETTINGS';
 
 export const MerchantPortalView: React.FC = () => {
   const [activeSubView, setActiveSubView] = useState<MerchantSubView>('DASHBOARD');
@@ -63,7 +70,7 @@ export const MerchantPortalView: React.FC = () => {
   const [advisorInitialQuery, setAdvisorInitialQuery] = useState<string | undefined>(undefined);
   const [showWelcomeKit, setShowWelcomeKit] = useState(false);
   const [merchantListings, setMerchantListings] = useState<{ id: string; name: string; price: number }[]>([]);
-  const { currentUser, orders, updateOrders, products } = useGoodCirclesStore();
+  const { currentUser, orders, products } = useGoodCirclesStore();
 
   // Accessing the merchant relation safely via a cast
   const merchantData = (currentUser as any)?.merchant;
@@ -77,6 +84,11 @@ export const MerchantPortalView: React.FC = () => {
     }
   }, [currentUser?.id]);
 
+  // A swallowed failure here is why a valid customer code could read "Invalid
+  // token" at the counter: with no listings loaded the merchant cannot pick
+  // what was bought, so settlement fell through to the local path, which
+  // recognised nothing. The merchant now learns the listings did not load.
+  const [listingsLoadFailed, setListingsLoadFailed] = useState(false);
   useEffect(() => {
     merchantService.getListings().then(listings => {
       setMerchantListings(
@@ -84,7 +96,8 @@ export const MerchantPortalView: React.FC = () => {
           .filter(l => l.isActive)
           .map(l => ({ id: l.id, name: l.name, price: l.price }))
       );
-    }).catch(() => {});
+      setListingsLoadFailed(false);
+    }).catch(() => setListingsLoadFailed(true));
   }, []);
 
   const handleVerifyHandshake = async (token: string, productServiceId?: string) => {
@@ -101,14 +114,14 @@ export const MerchantPortalView: React.FC = () => {
         return { success: false, message: err.message || 'Settlement failed.' };
       }
     }
-    // Fallback: local demo handshake via impact token
-    const order = orders.find(o => o.impactToken === token);
-    if (order) {
-      const updated = orders.map(o => o.id === order.id ? { ...o, handshakeStatus: 'COMPLETED' as const } : o);
-      updateOrders(updated);
-      return { success: true, message: 'Contribution secured.', amount: order.accounting.donationAmount };
+    // There used to be a fallback here that marked the order COMPLETED in this
+    // browser's localStorage and told the merchant "Contribution secured" --
+    // no server call, no money moved, and the neighbour's order still unsettled
+    // everywhere that counts. Settling a sale has to reach the server.
+    if (listingsLoadFailed) {
+      return { success: false, message: 'Your listings could not be loaded, so this sale cannot be settled yet. Reload the page and try again.' };
     }
-    return { success: false, message: 'Invalid token.' };
+    return { success: false, message: 'Choose which listing was purchased to settle this sale.' };
   };
 
   const navItems = [
@@ -118,8 +131,7 @@ export const MerchantPortalView: React.FC = () => {
     { id: 'ORDERS', label: 'Order Fulfillment', icon: ShoppingBag },
     { id: 'BOOKINGS', label: 'Service Schedule', icon: Calendar },
     { id: 'FINANCIALS', label: 'Financial Reports', icon: BarChart3 },
-    { id: 'QR_PAY', label: 'In-Person QR Pay', icon: Smartphone },
-    { id: 'SETTLEMENT', label: 'QR Settlement', icon: QrCode },
+    { id: 'SETTLEMENT', label: 'Settle a Cash Sale', icon: QrCode },
     { id: 'COOP', label: 'Co-op Purchasing', icon: ShoppingBag },
     { id: 'SUPPLY_CHAIN', label: 'Supply Chain Node', icon: Truck },
     { id: 'BENEFITS', label: 'Collective Benefits', icon: Heart },
@@ -134,14 +146,16 @@ export const MerchantPortalView: React.FC = () => {
       case 'ORDERS': return <MerchantOrders />;
       case 'BOOKINGS': return <MerchantBookings />;
       case 'FINANCIALS': return <MerchantFinancials />;
-      case 'QR_PAY': return (
-        <MerchantQRDisplay
-          merchantId={currentUser?.id || ''}
-          merchantName={(currentUser as any)?.merchant?.businessName || currentUser?.firstName || 'Merchant'}
-          products={[]}
-        />
+      case 'SETTLEMENT': return (
+        <>
+          {listingsLoadFailed && (
+            <div className="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold">
+              Your listings could not be loaded, so a scanned code cannot be matched to a purchase. Reload the page before settling a sale.
+            </div>
+          )}
+          <HandshakeScanner onVerify={handleVerifyHandshake} onCancel={() => setActiveSubView('DASHBOARD')} products={merchantListings} />
+        </>
       );
-      case 'SETTLEMENT': return <HandshakeScanner onVerify={handleVerifyHandshake} onCancel={() => setActiveSubView('DASHBOARD')} products={merchantListings} />;
       case 'COOP': return <MerchantCoop />;
       case 'SUPPLY_CHAIN': return <MerchantSupplyChain />;
       case 'BENEFITS': return <MerchantBenefits />;

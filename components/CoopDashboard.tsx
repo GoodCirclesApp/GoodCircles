@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Users, TrendingUp, Target, CheckCircle2, Clock, ShoppingBag, ShieldCheck, Info } from 'lucide-react';
 import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
+import { isFeatureOpen } from '../featureAvailability';
+import { FeatureComingSoon } from './FeatureComingSoon';
 
 interface CoopStatus {
   merchantCount: number;
@@ -39,6 +41,18 @@ export const CoopDashboard: React.FC = () => {
 
     fetchStatus();
   }, []);
+
+  // GET /api/coop/status does not exist: the co-op router has no status route,
+  // and this called it with a raw fetch carrying no token, so a signed-in
+  // merchant got a 404, `status` stayed null, and the component returned null --
+  // a blank screen behind a menu item. Co-op deals are behind enable_coop_deals,
+  // which is off, so there is nothing to show yet in any case.
+  // The gate sits below the hooks on purpose: a component must call the same
+  // hooks on every render, and returning above them would break that the moment
+  // this flag stops being a module constant.
+  if (!isFeatureOpen('COOP_DEALS')) {
+    return <FeatureComingSoon feature="COOP_DEALS" />;
+  }
 
   if (loading) {
     return (

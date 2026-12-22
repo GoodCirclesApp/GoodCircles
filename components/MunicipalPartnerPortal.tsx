@@ -1,3 +1,5 @@
+import { isFeatureOpen } from '../featureAvailability';
+import { FeatureComingSoon } from './FeatureComingSoon';
 import React, { useState } from 'react';
 import { ImpactDashboard } from './ImpactDashboard';
 import { Shield, Lock, ExternalLink, Activity, MapPin } from 'lucide-react';
@@ -6,6 +8,18 @@ export const MunicipalPartnerPortal: React.FC = () => {
   const [token, setToken] = useState('');
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [error, setError] = useState('');
+
+  // This portal sent an `x-municipal-token` header, but its router requires an
+  // `Authorization` bearer token, so every call was refused before it reached a
+  // handler. Municipal partnership is behind enable_municipal_dashboard, which
+  // is off, and no city has partnered yet -- so the screen has nothing to
+  // report even once the header is fixed.
+  // The gate sits below the hooks on purpose: a component must call the same
+  // hooks on every render, and returning above them would break that the moment
+  // this flag stops being a module constant.
+  if (!isFeatureOpen('MUNICIPAL')) {
+    return <FeatureComingSoon feature="MUNICIPAL" />;
+  }
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,4 +1,6 @@
 
+import { isFeatureOpen } from '../featureAvailability';
+import { FeatureComingSoon } from '../components/FeatureComingSoon';
 import React from 'react';
 import { Product, Nonprofit, CartItem } from '../types';
 import { BrandSubmark } from '../components/BrandAssets';
@@ -11,6 +13,16 @@ interface Props {
 }
 
 export const CommunityNeedsView: React.FC<Props> = ({ nonprofits, allProducts, cart, onFulfill }) => {
+  // A nonprofit's needs are `wishlistProductIds`, a field with no column in the
+  // schema and no mention anywhere in server/src -- so a nonprofit cannot record
+  // a need and nobody could see it if they did. The list was also fed the
+  // permanently-empty `nonprofits` array, so the page could only ever say "No
+  // Active Needs", which reads as "nobody needs anything" rather than "this is
+  // not built". Until the needs API exists, say what the feature is instead.
+  if (!isFeatureOpen('COMMUNITY_NEEDS')) {
+    return <FeatureComingSoon feature="COMMUNITY_NEEDS" />;
+  }
+
   return (
     <div className="space-y-16 animate-in fade-in duration-700">
       <header className="max-w-3xl">

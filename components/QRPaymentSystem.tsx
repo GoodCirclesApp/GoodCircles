@@ -54,6 +54,20 @@ interface MerchantQRProps {
   products?: { id: string; name: string; price: number }[];
 }
 
+/**
+ * NOT RENDERED since 22 December 2026.
+ *
+ * This displays a code encoding `gc:pay:<base64>` -- not a URL -- so a phone
+ * camera opening it finds nothing to do. "Copy Payment Link" produced a link to
+ * /pay, a route that does not exist: this app has no router. decodePaymentData
+ * below was written and never called from anywhere. A merchant trusting this at
+ * a market stall would have held up a code no customer could scan.
+ *
+ * Making it real means a code encoding a real URL, a page behind that URL, and
+ * Stripe settlement on it. Until then the merchant portal offers the cash
+ * handshake instead, which works: the neighbour's phone shows a server-signed
+ * token and the merchant scans it with HandshakeScanner in this same file.
+ */
 export const MerchantQRDisplay: React.FC<MerchantQRProps> = ({
   merchantId,
   merchantName,
@@ -364,7 +378,7 @@ export const ConsumerQRDisplay: React.FC<ConsumerQRDisplayProps> = ({ userName }
           'Open this screen and show the QR code to the merchant.',
           'The merchant scans your code on their Good Circles dashboard.',
           'They select the item you\'re buying and tap Confirm.',
-          'Payment debits your Circle Wallet instantly — no card needed.',
+          'Settlement runs through Stripe once this flow is built.',
         ].map((s, i) => (
           <div key={i} className="flex items-start gap-3">
             <div className="w-5 h-5 rounded-full bg-[#7851A9] text-white flex items-center justify-center text-[9px] font-black shrink-0 mt-0.5">{i + 1}</div>

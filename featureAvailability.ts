@@ -1,0 +1,93 @@
+/**
+ * Which features are open, and what to say about the ones that are not.
+ *
+ * These mirror the server's own flags in server/src/services/featureFlagService.ts,
+ * which is the authority: the server refuses a closed feature's routes whatever
+ * the client believes. This exists so a closed feature's screen can say what it
+ * will do when it opens, rather than rendering its machinery against endpoints
+ * that are not there -- which is what produced a "Cooperative Purchasing"
+ * dashboard calling a /api/coop/status route nobody ever wrote, and a
+ * "Community Needs" page that could only ever read "No Active Needs".
+ *
+ * Keeping the screens visible is deliberate. Someone deciding whether to invite
+ * their neighbours should be able to see what arrives as the circle grows.
+ * Showing it is fine; implying it already works is not.
+ *
+ * When a feature opens, flip it here AND in featureFlagService.ts.
+ */
+export type GatedFeature =
+  | 'COOP_DEALS'
+  | 'COMMUNITY_NEEDS'
+  | 'MUNICIPAL'
+  | 'DATA_COOP_INSIGHTS'
+  | 'CDFI_FUND'
+  | 'BENEFITS'
+  | 'SUPPLY_CHAIN'
+  | 'NETTING_EXECUTION';
+
+export interface GateCopy {
+  /** What the feature is, in a line a member would recognise. */
+  title: string;
+  /** What it does once it opens. Present tense, no promises about when. */
+  blurb: string;
+  /** What has to be true first. Plain, and honest about being volume-dependent. */
+  opensWhen: string;
+}
+
+export const FEATURE_OPEN: Record<GatedFeature, boolean> = {
+  COOP_DEALS: false,
+  COMMUNITY_NEEDS: false,
+  MUNICIPAL: false,
+  DATA_COOP_INSIGHTS: false,
+  CDFI_FUND: false,
+  BENEFITS: false,
+  SUPPLY_CHAIN: false,
+  NETTING_EXECUTION: false,
+};
+
+export const FEATURE_COPY: Record<GatedFeature, GateCopy> = {
+  COOP_DEALS: {
+    title: 'Cooperative Purchasing',
+    blurb: 'Merchants in the same category pool their orders for supplies both of them buy anyway — packaging, coffee, produce — and get the price a larger buyer would get.',
+    opensWhen: 'Enough merchants in one category have joined that a pooled order is actually bigger than a single order. Until then, pooling would not change anyone\u2019s price.',
+  },
+  COMMUNITY_NEEDS: {
+    title: 'Community Needs',
+    blurb: 'A nonprofit posts something it needs — a specific item, not a cash target — and neighbours buy it from a local merchant. The nonprofit gets the goods, the merchant gets the sale.',
+    opensWhen: 'Nonprofits can record what they need and neighbours can fulfil it. That part is still being built.',
+  },
+  MUNICIPAL: {
+    title: 'Municipal Partnership',
+    blurb: 'A city or county sees local economic activity by area — what is being spent, which businesses are growing, how much reached nonprofits — in a form that fits the reporting they already file.',
+    opensWhen: 'A city partners with us and there is enough local activity for the figures to mean something.',
+  },
+  DATA_COOP_INSIGHTS: {
+    title: 'Data Co-op Insights',
+    blurb: 'Merchants who contribute anonymised sales data get back what the pool shows: what is selling locally, at what price, in what season.',
+    opensWhen: 'Enough merchants contribute that no single business could be identified from the result.',
+  },
+  CDFI_FUND: {
+    title: 'Community Lending',
+    blurb: 'A community development lender funds local merchants, and neighbours can contribute to the fund.',
+    opensWhen: 'A CDFI partner is in place and the lending is properly licensed.',
+  },
+  BENEFITS: {
+    title: 'Collective Benefits',
+    blurb: 'Small merchants band together for the kind of insurance and benefits rates a single shop cannot get alone.',
+    opensWhen: 'Enough merchants have joined to form a group a broker will quote.',
+  },
+  SUPPLY_CHAIN: {
+    title: 'Supply Chain Matching',
+    blurb: 'When one merchant sells what another buys, we connect them, so a dollar changes hands locally instead of leaving.',
+    opensWhen: 'There are enough merchants on both sides of a supply relationship to match.',
+  },
+  NETTING_EXECUTION: {
+    title: 'Invoice Netting',
+    blurb: 'Merchants who owe each other settle the difference instead of paying in full both ways.',
+    opensWhen: 'Settlement between merchant bank accounts is in place. The amounts owed are already calculated and visible.',
+  },
+};
+
+export function isFeatureOpen(feature: GatedFeature): boolean {
+  return FEATURE_OPEN[feature] === true;
+}
