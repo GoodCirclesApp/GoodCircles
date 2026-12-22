@@ -89,7 +89,10 @@ export const MerchantCoop: React.FC = () => {
             </div>
           ))}
           
-          <div className="bg-slate-50 rounded-[3rem] border-2 border-dashed border-slate-200 p-8 flex flex-col items-center justify-center text-center space-y-4 group hover:border-[#7851A9] transition-all cursor-pointer">
+          {/* Not cursor-pointer and not hover-lit: there is no onClick behind
+              this and no route to propose a deal, so it was an invitation to
+              click something that does nothing. */}
+          <div className="bg-slate-50 rounded-[3rem] border-2 border-dashed border-slate-200 p-8 flex flex-col items-center justify-center text-center space-y-4">
             <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center text-slate-300 group-hover:text-[#7851A9] transition-all">
               <Plus size={32} />
             </div>
@@ -115,12 +118,17 @@ export const MerchantCoop: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 bg-white p-10 rounded-[4rem] border border-slate-100 shadow-sm">
             <h3 className="text-xl font-black italic uppercase tracking-tighter mb-8">Savings Velocity</h3>
+            <div className="py-16 text-center border-2 border-dashed border-slate-100 rounded-[3rem]">
+              <p className="text-slate-400 font-bold italic">No co-op purchases recorded yet.</p>
+              <p className="text-slate-300 text-sm mt-2">Your realised savings appear here once group purchasing is running.</p>
+            </div>
             <div className="space-y-6">
-              {[
-                { date: 'Mar 15', deal: 'Bulk Coffee Beans', savings: 145.20, status: 'COMPLETED' },
-                { date: 'Feb 28', deal: 'Eco-Packaging', savings: 89.50, status: 'COMPLETED' },
-                { date: 'Jan 12', deal: 'Organic Milk', savings: 210.00, status: 'COMPLETED' }
-              ].map((s, idx) => (
+              {/* WAS three hardcoded rows -- $145.20 of bulk coffee beans,
+                  $89.50 of eco-packaging, $210.00 of organic milk, all marked
+                  COMPLETED -- shown to every merchant as their own purchase
+                  history, directly beside a panel that says "We will not
+                  estimate a figure before there is one". */}
+              {([] as { date: string; deal: string; savings: number; status: string }[]).map((s, idx) => (
                 <div key={idx} className="flex items-center justify-between p-6 bg-slate-50 rounded-[2rem] border border-slate-100">
                   <div className="flex items-center gap-4">
                     <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-emerald-500 shadow-sm">

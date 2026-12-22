@@ -166,11 +166,14 @@ export interface TreasuryStats {
   totalFeesSaved: number;
   totalOrders: number;
   uniqueNeighbors: number;
-  totalExternalInflow: number;
-  totalExternalOutflow: number;
-  moneyMultiplier: number;
-  retentionRate: number;
-  circularVelocity: number;
+  // null means "not measured yet". These were literals and arbitrary multiples
+  // of a localStorage total, printed as live network telemetry; measuring them
+  // needs platform-wide transaction data the client does not hold.
+  totalExternalInflow: number | null;
+  totalExternalOutflow: number | null;
+  moneyMultiplier: number | null;
+  retentionRate: number | null;
+  circularVelocity: number | null;
 }
 
 export interface PayoutBatch {

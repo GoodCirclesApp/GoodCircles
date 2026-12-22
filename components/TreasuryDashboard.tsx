@@ -39,13 +39,13 @@ export const TreasuryDashboard: React.FC<Props> = ({ stats }) => {
 
   const flowData = [
     { name: 'Internal Economy', value: stats.totalInternalVolume, fill: '#7851A9' },
-    { name: 'External Inflow', value: stats.totalExternalInflow, fill: '#C2A76F' },
-    { name: 'External Outflow', value: stats.totalExternalOutflow, fill: '#A20021' },
+    { name: 'External Inflow', value: stats.totalExternalInflow ?? 0, fill: '#C2A76F' },
+    { name: 'External Outflow', value: stats.totalExternalOutflow ?? 0, fill: '#A20021' },
   ];
 
   const pieData = [
-    { name: 'Retained Community Wealth', value: stats.totalExternalInflow - stats.totalExternalOutflow },
-    { name: 'System Leakage', value: stats.totalExternalOutflow },
+    { name: 'Retained Community Wealth', value: (stats.totalExternalInflow ?? 0) - (stats.totalExternalOutflow ?? 0) },
+    { name: 'System Leakage', value: stats.totalExternalOutflow ?? 0 },
   ];
 
   return (
@@ -60,9 +60,12 @@ export const TreasuryDashboard: React.FC<Props> = ({ stats }) => {
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        <MultiplierCard label="Money Multiplier" value={`${stats.moneyMultiplier.toFixed(1)}x`} desc="Number of times capital circulates before exiting." />
-        <MultiplierCard label="Retention Rate" value={`${(stats.retentionRate * 100).toFixed(1)}%`} desc="Percentage of external inflow kept in the circle." />
-        <MultiplierCard label="Circular Velocity" value={stats.circularVelocity.toFixed(2)} desc="Overall health index of the local economy node." />
+        {/* These printed 2.8x, 82.0% and 1.95 -- all literals. Shown as "not
+            measured yet" until there is platform-wide data to compute them
+            from, rather than as figures nobody calculated. */}
+        <MultiplierCard label="Money Multiplier" value={stats.moneyMultiplier === null ? '—' : `${stats.moneyMultiplier.toFixed(1)}x`} desc="Number of times capital circulates before exiting. Not measured yet." />
+        <MultiplierCard label="Retention Rate" value={stats.retentionRate === null ? '—' : `${(stats.retentionRate * 100).toFixed(1)}%`} desc="Percentage of external inflow kept in the circle. Not measured yet." />
+        <MultiplierCard label="Circular Velocity" value={stats.circularVelocity === null ? '—' : stats.circularVelocity.toFixed(2)} desc="Overall health index of the local economy node. Not measured yet." />
         <MultiplierCard label="Internal Volume" value={`$${(stats.totalInternalVolume / 1000).toFixed(1)}k`} desc="Total economic activity settled within the GCLA." />
       </div>
 
@@ -141,7 +144,11 @@ export const TreasuryDashboard: React.FC<Props> = ({ stats }) => {
            </div>
            <div className="text-center z-10 mt-6">
               <p className="text-[10px] font-black uppercase text-white/40 mb-2">Internalized Capital</p>
-              <p className="text-4xl font-black italic text-[#C2A76F]">${(stats.totalExternalInflow - stats.totalExternalOutflow).toLocaleString()}</p>
+              <p className="text-4xl font-black italic text-[#C2A76F]">
+                {stats.totalExternalInflow === null || stats.totalExternalOutflow === null
+                  ? '—'
+                  : `$${(stats.totalExternalInflow - stats.totalExternalOutflow).toLocaleString()}`}
+              </p>
            </div>
            <div className="absolute top-0 right-0 p-12 opacity-5">
              <BrandSubmark size={140} variant="WHITE" showCrown={true} />

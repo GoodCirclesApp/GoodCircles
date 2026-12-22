@@ -539,12 +539,13 @@ const App: React.FC = () => {
               {currentViewLabel && (
                 <span className="text-xs font-bold text-slate-400 truncate max-w-[120px]">{currentViewLabel}</span>
               )}
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 border border-emerald-100 rounded-xl">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                <span className="text-[9px] font-black uppercase tracking-widest text-emerald-700 whitespace-nowrap">
-                  {store.globalStats.merchantCount + store.globalStats.nonprofitCount} nodes · ${(store.globalStats.totalInternalVolume / 1000).toFixed(1)}k flowing
-                </span>
-              </div>
+              {/* REMOVED: a pulsing live-telemetry pill reading
+                  "{N} nodes · $Xk flowing". merchantCount counted the distinct
+                  merchants on the CURRENT PAGE of listings and nonprofitCount
+                  the distinct causes in THIS user's own orders, while the
+                  volume came from this browser's localStorage -- all three
+                  presented as network-wide live figures. There is nothing to
+                  put here until platform-wide stats exist. */}
             </div>
             <div className="flex items-center gap-1 shrink-0">
               <button onClick={() => setIsWishlistOpen(true)} className="p-1.5 sm:p-2.5 bg-white rounded-xl sm:rounded-2xl border border-[#CA9CE1]/30 relative">
@@ -817,7 +818,7 @@ const App: React.FC = () => {
                         <SyncIndicator label="Network Nodes" value={(store.globalStats.merchantCount + store.globalStats.nonprofitCount).toString()} />
                       </div>
                       <p className="text-[10px] text-slate-400 italic font-medium">
-                        * All data points are real-time synced across Governance, Merchant, Neighbor, and Nonprofit portals via the Global Ledger Store.
+                        * Figures shown here are drawn from records on this device and from completed transactions. Network-wide measures are not yet available and are shown as — rather than estimated.
                       </p>
                     </div>
 

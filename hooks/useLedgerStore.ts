@@ -63,12 +63,22 @@ export function useLedgerStore() {
       totalFeesSaved,
       totalOrders,
       uniqueNeighbors,
-      // Macro-economic properties
-      totalExternalInflow: totalInternalVolume * 1.25,
-      totalExternalOutflow: totalInternalVolume * 0.35,
-      moneyMultiplier: 2.8,
-      retentionRate: 0.82,
-      circularVelocity: 1.95
+      // These were invented. moneyMultiplier 2.8, retentionRate 0.82 and
+      // circularVelocity 1.95 were literals, and inflow/outflow were arbitrary
+      // multiples (1.25 and 0.35) of a total summed from THIS BROWSER's
+      // localStorage orders -- all of it presented as live, network-wide
+      // telemetry, beneath a line claiming the figures are "real-time synced
+      // across Governance, Merchant, Neighbor, and Nonprofit portals via the
+      // Global Ledger Store".
+      //
+      // Measuring any of this needs platform-wide transaction data the client
+      // does not have. null means "we do not have this yet", and the dashboard
+      // says so rather than printing a number nobody measured.
+      totalExternalInflow: null as number | null,
+      totalExternalOutflow: null as number | null,
+      moneyMultiplier: null as number | null,
+      retentionRate: null as number | null,
+      circularVelocity: null as number | null
     };
   }, [orders]);
 
