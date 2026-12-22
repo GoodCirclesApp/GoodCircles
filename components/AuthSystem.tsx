@@ -158,6 +158,15 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, 
                     businessName: d.name,
                     businessType: d.businessType as 'GOODS' | 'SERVICES' | 'BOTH',
                     referralCode: d.referralCode,
+                    // MerchantOnboarding collects all of these and step 2 will
+                    // not advance without them; this call used to forward eight
+                    // fields and silently drop the rest.
+                    taxId: d.taxId,
+                    physicalAddress: d.physicalAddress,
+                    physicalCity: d.physicalCity,
+                    physicalState: d.physicalState,
+                    physicalZip: d.physicalZip,
+                    agreementVersion: d.agreementVersion,
                     acceptedTermsVersion: TERMS_VERSION,
                   });
                   if (finalUser?.user) {

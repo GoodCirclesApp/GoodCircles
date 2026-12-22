@@ -29,6 +29,12 @@ export const authService = {
     businessName?: string;
     businessType?: 'GOODS' | 'SERVICES' | 'BOTH';
     referralCode?: string;
+    taxId?: string;
+    physicalAddress?: string;
+    physicalCity?: string;
+    physicalState?: string;
+    physicalZip?: string;
+    agreementVersion?: string;
     // CDFI fields
     cdfiOrgName?: string;
     cdfiCertificationNumber?: string;
@@ -53,6 +59,12 @@ export const authService = {
       businessName: userData.businessName,
       businessType: userData.businessType,
       referralCode: userData.referralCode,
+      taxId: userData.taxId,
+      physicalAddress: userData.physicalAddress,
+      physicalCity: userData.physicalCity,
+      physicalState: userData.physicalState,
+      physicalZip: userData.physicalZip,
+      agreementVersion: userData.agreementVersion,
       orgName: userData.orgName,
       ein: userData.ein,
       missionStatement: userData.missionStatement,

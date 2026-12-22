@@ -124,10 +124,11 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
       return;
     }
 
-    if (role === 'NEIGHBOR' && !selectedNonprofit) {
-      setError('Please select a nonprofit to support.');
-      return;
-    }
+    // Deliberately NOT a hard requirement. On launch day no nonprofit has
+    // joined yet, and requiring one here meant a neighbour could not finish
+    // signing up at all. The share is held and they choose later from their
+    // profile; the selector offers an explicit way through.
+    
 
     if (password !== confirmPassword) { setError('Passwords do not match.'); return; }
     if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
@@ -172,7 +173,7 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
         role: role as UserRole,
         password,
         ...(inviteCode ? { inviteCode } : {}),
-        ...(role === 'NEIGHBOR' && { electedNonprofitId: selectedNonprofit }),
+        ...(role === 'NEIGHBOR' && selectedNonprofit ? { electedNonprofitId: selectedNonprofit } : {}),
         ...(role === 'NONPROFIT' && {
           orgName: name,
           ein: taxId,
@@ -262,10 +263,14 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={!selectedNonprofit || isLoading}
+            disabled={isLoading}
             className="flex-1 py-4 rounded-2xl bg-black text-white text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] disabled:opacity-50 transition-all"
           >
-            {isLoading ? 'Creating account...' : 'Complete Signup →'}
+            {isLoading
+              ? 'Creating account...'
+              : selectedNonprofit
+              ? 'Complete Signup →'
+              : 'Skip for now →'}
           </button>
         </div>
       </div>

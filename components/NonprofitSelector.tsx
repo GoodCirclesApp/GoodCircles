@@ -23,6 +23,11 @@ export const NonprofitSelector: React.FC<NonprofitSelectorProps> = ({
 }) => {
   const [nonprofits, setNonprofits] = useState<Nonprofit[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // An empty list and a pending read used to render identically: the component
+  // showed "Loading nonprofits..." whenever the array was empty, so a
+  // successful read of zero nonprofits -- the state this platform launches in
+  // -- span forever and a neighbour could not finish signing up.
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     fetchNonprofits();
@@ -39,7 +44,8 @@ export const NonprofitSelector: React.FC<NonprofitSelectorProps> = ({
       })));
     } catch (err) {
       setError('Could not load nonprofits. Please try again.');
-      console.error(err);
+    } finally {
+      setLoaded(true);
     }
   };
 
@@ -94,8 +100,13 @@ export const NonprofitSelector: React.FC<NonprofitSelectorProps> = ({
         {nonprofits.map((nonprofit) => {
           const isSelected = currentNonprofitId === nonprofit.id;
           return (
-            <div
+            <button
+              type="button"
               key={nonprofit.id}
+              // Was a div with onClick and no role or tabIndex, so this required
+              // step of neighbour signup could not be reached by keyboard or by
+              // a screen reader at all.
+              aria-pressed={isSelected}
               className={`${styles.card} ${isSelected ? styles.cardSelected : ''} relative`}
               onClick={() => handleSelect(nonprofit.id)}
             >
@@ -117,16 +128,26 @@ export const NonprofitSelector: React.FC<NonprofitSelectorProps> = ({
                 </span>
               </div>
               {isSelected && (
-                <div className={`${styles.checkmark} ${styles.cardSelectedCheckmark}`}>✓</div>
+                <div className={`${styles.checkmark} ${styles.cardSelectedCheckmark}`} aria-hidden="true">✓</div>
               )}
-            </div>
+            </button>
           );
         })}
       </div>
 
-      {nonprofits.length === 0 && !error && (
+      {!loaded && !error && (
         <div className={styles.loading}>
-          <p>Loading nonprofits...</p>
+          <p>Loading nonprofits…</p>
+        </div>
+      )}
+
+      {loaded && !error && nonprofits.length === 0 && (
+        <div className={styles.loading}>
+          <p style={{ fontWeight: 700 }}>No nonprofits have joined yet.</p>
+          <p>
+            You can finish signing up now and choose your cause later from your profile — your
+            10% share is held until you pick one.
+          </p>
         </div>
       )}
     </div>

@@ -37,6 +37,17 @@ const registerSchema = z.object({
   businessName: z.string().optional(),
   businessType: z.enum(['GOODS', 'SERVICES', 'BOTH']).optional(),
   taxId: z.string().optional(),
+  // Merchant onboarding REQUIRES all of these to advance past its step 2, and
+  // until now none of them were accepted here or written anywhere: the EIN went
+  // blank into every 1099-K row, FFIEC census-tract geocoding bails without a
+  // physical address, the Communities leaderboard filters on physicalCity so it
+  // stayed permanently empty, and the agreement the merchant is told is
+  // "legally binding and timestamped" was recorded nowhere at all.
+  physicalAddress: z.string().trim().max(200).optional(),
+  physicalCity: z.string().trim().max(100).optional(),
+  physicalState: z.string().trim().max(50).optional(),
+  physicalZip: z.string().trim().max(20).optional(),
+  agreementVersion: z.string().trim().max(32).optional(),
   // Nonprofit specific
   orgName: z.string().optional(),
   ein: z.string().optional(),
@@ -145,6 +156,15 @@ export const register = async (req: Request, res: Response) => {
             businessName: data.businessName,
             businessType: data.businessType,
             taxId: data.taxId,
+            physicalAddress: data.physicalAddress,
+            physicalCity: data.physicalCity,
+            physicalState: data.physicalState,
+            physicalZip: data.physicalZip,
+            // Stamped from the server clock rather than the client's, since the
+            // whole point of the acceptance record is that it is trustworthy.
+            ...(data.agreementVersion
+              ? { agreementVersion: data.agreementVersion, agreementAcceptedAt: new Date() }
+              : {}),
           },
         });
 

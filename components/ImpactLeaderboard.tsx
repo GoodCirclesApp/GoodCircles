@@ -11,11 +11,23 @@ interface Props {
 
 type TabType = 'COMMUNITIES' | 'BUSINESSES' | 'NEIGHBORS' | 'NONPROFITS';
 
+/**
+ * These field names are the controller's, not a guess. leaderboardController
+ * returns { cities, merchants, neighbors, nonprofits } where the ranked value
+ * is `nonprofitFunding` (or `totalReceived` for nonprofits) and the label is
+ * always `name` -- cities arrive pre-formatted as "City, ST".
+ *
+ * This file previously read `totalDonated`, `city`, `state`, `businessName`,
+ * `displayName` and `orgName`, none of which the server sends. Every row would
+ * have called .toFixed() on undefined and thrown, unmounting the component.
+ * It was invisible only because all four lists are empty until the first real
+ * transaction -- which is exactly when it would have appeared.
+ */
 interface LeaderboardData {
-  cities: { city: string; state: string; totalDonated: number; transactionCount: number }[];
-  merchants: { id: string; businessName: string; totalDonated: number }[];
-  neighbors: { userId: string; displayName: string; totalDonated: number; isCurrentUser: boolean }[];
-  nonprofits: { id: string; orgName: string; totalReceived: number }[];
+  cities: { name: string; nonprofitFunding: number; volume: number; txCount: number; memberCount: number }[];
+  merchants: { id: string; name: string; city: string; nonprofitFunding: number; volume: number; txCount: number }[];
+  neighbors: { id: string; name: string; nonprofitFunding: number; txCount: number; isCurrentUser: boolean }[];
+  nonprofits: { id: string; name: string; totalReceived: number; txCount: number }[];
 }
 
 export const ImpactLeaderboard: React.FC<Props> = ({ currentUserId }) => {
@@ -43,9 +55,9 @@ export const ImpactLeaderboard: React.FC<Props> = ({ currentUserId }) => {
   })();
 
   const topValue = (() => {
-    if (activeTab === 'COMMUNITIES') return cities[0]?.totalDonated ?? 1;
-    if (activeTab === 'BUSINESSES') return merchants[0]?.totalDonated ?? 1;
-    if (activeTab === 'NEIGHBORS') return neighbors[0]?.totalDonated ?? 1;
+    if (activeTab === 'COMMUNITIES') return cities[0]?.nonprofitFunding || 1;
+    if (activeTab === 'BUSINESSES') return merchants[0]?.nonprofitFunding || 1;
+    if (activeTab === 'NEIGHBORS') return neighbors[0]?.nonprofitFunding || 1;
     return nonprofits[0]?.totalReceived ?? 1;
   })();
 
@@ -82,13 +94,13 @@ export const ImpactLeaderboard: React.FC<Props> = ({ currentUserId }) => {
           <div className="space-y-4">
             {activeTab === 'COMMUNITIES' && cities.map((c, i) => (
               <RankRow
-                key={`${c.city}-${c.state}`}
+                key={c.name}
                 rank={i + 1}
-                name={`${c.city}, ${c.state}`}
+                name={c.name}
                 metricLabel="Donated"
-                metricValue={`$${c.totalDonated.toFixed(2)}`}
-                subMetric={`${c.transactionCount} transactions`}
-                progress={(c.totalDonated / topValue) * 100}
+                metricValue={`$${(c.nonprofitFunding ?? 0).toFixed(2)}`}
+                subMetric={`${c.txCount ?? 0} transactions`}
+                progress={((c.nonprofitFunding ?? 0) / topValue) * 100}
                 index={i}
                 isCurrentUser={false}
               />
@@ -97,22 +109,23 @@ export const ImpactLeaderboard: React.FC<Props> = ({ currentUserId }) => {
               <RankRow
                 key={m.id}
                 rank={i + 1}
-                name={m.businessName}
+                name={m.name}
                 metricLabel="Donated"
-                metricValue={`$${m.totalDonated.toFixed(2)}`}
-                progress={(m.totalDonated / topValue) * 100}
+                metricValue={`$${(m.nonprofitFunding ?? 0).toFixed(2)}`}
+                subMetric={m.city || undefined}
+                progress={((m.nonprofitFunding ?? 0) / topValue) * 100}
                 index={i}
                 isCurrentUser={false}
               />
             ))}
             {activeTab === 'NEIGHBORS' && neighbors.map((u, i) => (
               <RankRow
-                key={u.userId}
+                key={u.id}
                 rank={i + 1}
-                name={u.displayName}
+                name={u.name}
                 metricLabel="Impact Generated"
-                metricValue={`$${u.totalDonated.toFixed(2)}`}
-                progress={(u.totalDonated / topValue) * 100}
+                metricValue={`$${(u.nonprofitFunding ?? 0).toFixed(2)}`}
+                progress={((u.nonprofitFunding ?? 0) / topValue) * 100}
                 index={i}
                 isCurrentUser={u.isCurrentUser}
                 spotsFromTop={u.isCurrentUser && i > 0 ? i : undefined}
@@ -122,10 +135,10 @@ export const ImpactLeaderboard: React.FC<Props> = ({ currentUserId }) => {
               <RankRow
                 key={n.id}
                 rank={i + 1}
-                name={n.orgName}
+                name={n.name}
                 metricLabel="Funds Raised"
-                metricValue={`$${n.totalReceived.toFixed(2)}`}
-                progress={(n.totalReceived / topValue) * 100}
+                metricValue={`$${(n.totalReceived ?? 0).toFixed(2)}`}
+                progress={((n.totalReceived ?? 0) / topValue) * 100}
                 index={i}
                 isCurrentUser={false}
               />
