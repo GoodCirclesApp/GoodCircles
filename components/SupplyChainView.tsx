@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
 import { Truck, CheckCircle, Lock, TrendingUp, MapPin, Star, Activity } from 'lucide-react';
+import { apiClient } from '../services/apiClient';
+import { showToast } from '../hooks/toast';
 
 export const SupplyChainView: React.FC = () => {
   const { currentUser } = useGoodCirclesStore();
+  const [loadFailed, setLoadFailed] = useState(false);
   const [status, setStatus] = useState<any[]>([]);
   const [matches, setMatches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,20 +28,18 @@ export const SupplyChainView: React.FC = () => {
       return;
     }
     try {
-      const [statusRes, matchesRes] = await Promise.all([
-        fetch(`/api/supply-chain/status/${currentUser.merchantId}`),
-        fetch(`/api/supply-chain/matches/${currentUser.merchantId}`)
+      // These were unauthenticated raw fetches read through `if (res.ok)` with
+      // no else, so a failure left the screen in its empty state saying nothing.
+      // The routes now require a token and check that the merchant is yours.
+      const [statusData, matchesData] = await Promise.all([
+        apiClient.get<any>(`/supply-chain/status/${currentUser.merchantId}`),
+        apiClient.get<any[]>(`/supply-chain/matches/${currentUser.merchantId}`),
       ]);
-      if (statusRes.ok) {
-        const statusData = await statusRes.json();
-        setStatus(statusData);
-      }
-      if (matchesRes.ok) {
-        const matchesData = await matchesRes.json();
-        setMatches(matchesData);
-      }
+      setStatus(statusData);
+      setMatches(matchesData);
+      setLoadFailed(false);
     } catch (err) {
-      console.error('Failed to fetch supply chain data:', err);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -48,22 +49,18 @@ export const SupplyChainView: React.FC = () => {
     e.preventDefault();
     if (!currentUser?.merchantId) return;
     try {
-      const res = await fetch('/api/supply-chain/declare', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          merchantId: currentUser.merchantId,
-          ...declaration,
-          avgMonthlySpend: parseFloat(declaration.avgMonthlySpend)
-        })
+      const res = await apiClient.post<any>('/supply-chain/declare', {
+        merchantId: currentUser.merchantId,
+        ...declaration,
+        avgMonthlySpend: parseFloat(declaration.avgMonthlySpend),
       });
-      if (res.ok) {
+      if (res) {
         setShowDeclaration(false);
         setDeclaration({ externalSupplierName: '', productCategory: '', avgMonthlySpend: '' });
         fetchData();
       }
-    } catch (err) {
-      console.error('Failed to declare relationship:', err);
+    } catch (err: any) {
+      showToast(err?.message || 'Could not save that supplier relationship.', 'error');
     }
   };
 
@@ -71,6 +68,12 @@ export const SupplyChainView: React.FC = () => {
 
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-8 space-y-12 font-sans overflow-x-hidden">
+      {loadFailed && (
+        <div className="bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl px-5 py-4 text-sm font-semibold">
+          We could not load your supply chain, so what is shown below is not a picture of your suppliers.
+          <button onClick={() => { setLoading(true); fetchData(); }} className="ml-3 underline font-bold">Try again</button>
+        </div>
+      )}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div className="space-y-2">
           <h1 className="text-3xl sm:text-6xl font-black tracking-tighter italic uppercase leading-none">Supply Chain Mapping</h1>

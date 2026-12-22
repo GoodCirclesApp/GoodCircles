@@ -4,7 +4,7 @@ import { sendEmail } from '../services/emailService';
 import { handleDeliveryEvent } from '../services/emailCampaignService';
 import { wrap, FROM_ADDRESSES } from '../services/emailLayoutService';
 import * as ec from '../controllers/emailCampaignController';
-import { authenticateToken, blockViewOnly } from '../middleware/authMiddleware';
+import { authenticateToken, authorizeRole, blockViewOnly } from '../middleware/authMiddleware';
 
 const router = Router();
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -65,6 +65,14 @@ router.post('/unsubscribe', ec.postUnsubscribe);
 
 // ── Everything below requires authentication ─────────────────────────────────
 router.use(authenticateToken);
+
+// ...and staff. This was authenticateToken alone, so ANY signed-in member --
+// a neighbour with a free account -- could read campaign recipient lists and
+// POST /api/email/send arbitrary {to, subject, html} from the Good Circles
+// domain. blockViewOnly only ever rejected PLATFORM_VIEWER, so it did not
+// stand in their way. Individual mutating routes keep blockViewOnly below,
+// which is what holds a read-only staff account to reads.
+router.use(authorizeRole(['PLATFORM', 'PLATFORM_VIEWER']));
 
 // Campaigns
 router.get('/campaigns', ec.getCampaigns);
