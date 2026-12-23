@@ -118,6 +118,122 @@ describe('ReferralService', () => {
         ReferralService.getReferralCode('00000000-0000-0000-0000-000000000000'),
       ).rejects.toThrow(/not found/i);
     });
+
+    /**
+     * A merchant types this code by hand off a flyer or an email, so its shape
+     * is a functional requirement, not cosmetics. The old generator pasted the
+     * whole org name in, punctuation included.
+     */
+    it('builds a code a merchant can type, whatever the org is called', async () => {
+      const np = await prisma.nonprofit.create({
+        data: {
+          user: {
+            create: {
+              email: `punct-${Date.now()}@example.org`,
+              passwordHash: 'x',
+              role: 'NONPROFIT',
+            },
+          },
+          orgName: 'Friends of C.H., Inc. & The Very Long Name Society',
+          ein: '99-7654321',
+        },
+      });
+
+      const code = await ReferralService.getReferralCode(np.id);
+
+      expect(code).toMatch(/^REF-[A-Z0-9-]+-[A-Z0-9]{5}$/);
+      expect(code.length).toBeLessThanOrEqual(24);
+      expect(code).not.toMatch(/[.,&']/);
+      expect(code).not.toMatch(/--/);
+    });
+
+    it('keeps ambiguous characters out of the random tail', async () => {
+      const np = await prisma.nonprofit.create({
+        data: {
+          user: {
+            create: {
+              email: `tail-${Date.now()}@example.org`,
+              passwordHash: 'x',
+              role: 'NONPROFIT',
+            },
+          },
+          orgName: 'Tail Test',
+          ein: '99-7654322',
+        },
+      });
+
+      const tail = (await ReferralService.getReferralCode(np.id)).split('-').pop()!;
+
+      // O/0 and I/1 are the pairs people misread and mistype.
+      expect(tail).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/);
+    });
+
+    it('gives two organizations with the same name different codes', async () => {
+      const make = async (n: number) =>
+        prisma.nonprofit.create({
+          data: {
+            user: {
+              create: {
+                email: `same-${n}-${Date.now()}@example.org`,
+                passwordHash: 'x',
+                role: 'NONPROFIT',
+              },
+            },
+            orgName: 'Identical Name Foundation',
+            ein: `99-765443${n}`,
+          },
+        });
+
+      const [a, b] = [await make(1), await make(2)];
+      const [codeA, codeB] = [
+        await ReferralService.getReferralCode(a.id),
+        await ReferralService.getReferralCode(b.id),
+      ];
+
+      expect(codeA).not.toBe(codeB);
+    });
+
+    it('still produces a usable code when the name has no letters or digits', async () => {
+      const np = await prisma.nonprofit.create({
+        data: {
+          user: {
+            create: {
+              email: `sym-${Date.now()}@example.org`,
+              passwordHash: 'x',
+              role: 'NONPROFIT',
+            },
+          },
+          orgName: '!!! ???',
+          ein: '99-7654399',
+        },
+      });
+
+      expect(await ReferralService.getReferralCode(np.id)).toMatch(/^REF-ORG-[A-Z0-9]{5}$/);
+    });
+
+    /**
+     * Registration looks the typed code up with normalizeCode. If that stopped
+     * matching what getReferralCode stores, every referral would be credited to
+     * nobody -- the exact silent failure this pins shut.
+     */
+    it('matches a stored code when the merchant types it in lower case with stray spaces', async () => {
+      const stored = await ReferralService.getReferralCode(nonprofitId);
+      const asTyped = ReferralService.normalizeCode(`  ${stored.toLowerCase()}  `);
+
+      expect(asTyped).toBe(stored);
+
+      const found = await prisma.nonprofit.findUnique({ where: { referralCode: asTyped } });
+      expect(found?.id).toBe(nonprofitId);
+    });
+
+    it('resolves no nonprofit for a code that was never issued', async () => {
+      const found = await prisma.nonprofit.findUnique({
+        where: { referralCode: ReferralService.normalizeCode('REF-NOPE-ZZZZZ') },
+      });
+
+      // Registration must refuse on this rather than drop the referral.
+      expect(found).toBeNull();
+    });
   });
 
   // ── the core: paying a tier ────────────────────────────────────────────

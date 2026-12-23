@@ -229,8 +229,27 @@ export const getReferralInfo = async (req: AuthRequest, res: Response) => {
       0
     );
 
+    /**
+     * This used to be `referralCode || nonprofit.id`, and the code is minted
+     * lazily -- so for a nonprofit that had never opened the referrals screen
+     * (every nonprofit, until "Refer a Merchant" got a menu entry) this handed
+     * out a link containing the raw database id. A merchant entering that at
+     * signup matches no nonprofit, and the referral was then dropped in
+     * silence: the nonprofit recruited a merchant and was credited nothing.
+     * Minting it here means the link always carries a code that resolves.
+     *
+     * The host also moved. The link pointed at goodcircles.org/join -- the
+     * marketing site, which is deployed separately and does not read ?ref= --
+     * so the code never reached the signup form. APP_URL is where the app that
+     * reads ?ref= actually runs, and is the same variable the verification
+     * emails already use.
+     */
+    const referralCode = await ReferralService.getReferralCode(nonprofit.id);
+    const appUrl = (process.env.APP_URL ?? 'https://app.goodcircles.org').replace(/\/+$/, '');
+
     res.json({
-      referralLink: `https://goodcircles.org/join?ref=${(nonprofit as any).referralCode || nonprofit.id}`,
+      referralLink: `${appUrl}/?ref=${encodeURIComponent(referralCode)}`,
+      referralCode,
       totalReferrals: nonprofit.referrals.length,
       totalEarnings,
       referredMerchants: nonprofit.referrals.map(r => ({

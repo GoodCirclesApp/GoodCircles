@@ -4,6 +4,24 @@ import { screenEntity, type EntityScreen } from '../services/entityScreening';
 
 const AGREEMENT_VERSION = '1.0';
 
+/**
+ * A nonprofit's share link is <app>/?ref=REF-ORG-XXXXX. Nothing read it: the
+ * app only ever looked for ?token= and ?invite=, so a merchant arriving from a
+ * nonprofit's link landed with the code sitting in the address bar and an empty
+ * Referral Code field, and had to notice it and retype it. Every merchant who
+ * did not was a referral the nonprofit never got credit for -- which is the
+ * whole of the growth mechanism leaking at its last step.
+ */
+const REFERRAL_CODE_FROM_URL: string = (() => {
+  if (typeof window === 'undefined') return '';
+  try {
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    return ref && ref.trim() ? ref.trim().toUpperCase() : '';
+  } catch {
+    return '';
+  }
+})();
+
 interface MerchantCompleteData extends Partial<User> {
   password?: string;
   ownerName?: string;
@@ -44,7 +62,7 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel, pref
     taxId: '',
     website: '',
     businessType: 'GOODS' as 'GOODS' | 'SERVICES' | 'BOTH',
-    referralCode: '',
+    referralCode: REFERRAL_CODE_FROM_URL,
     physicalAddress: '',
     physicalCity: '',
     physicalState: '',
@@ -205,6 +223,11 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel, pref
               onChange={v => update('referralCode', v)}
               placeholder="REF-ORG-XXXXX"
             />
+            {REFERRAL_CODE_FROM_URL && formData.referralCode === REFERRAL_CODE_FROM_URL && (
+              <p className="text-[10px] font-bold text-[#7851A9] ml-2 -mt-1">
+                Referral code applied from your invitation link.
+              </p>
+            )}
             <div className="space-y-2">
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">
                 What does your business offer?

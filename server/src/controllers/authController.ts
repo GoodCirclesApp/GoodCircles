@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { generateTokens, verifyRefreshToken } from '../utils/tokenUtils';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { IrsVerificationService } from '../services/irsVerificationService';
+import { ReferralService } from '../services/referralService';
 import { decideNonprofitVerification } from '../services/nonprofitVerificationService';
 import { sendMerchantWelcomeEmail, sendNonprofitWelcomeEmail } from '../services/emailService';
 import { sendVerification } from '../services/emailVerificationService';
@@ -174,19 +175,37 @@ export const register = async (req: Request, res: Response) => {
         });
 
         if (data.referralCode) {
+          /**
+           * This was `if (nonprofit) { create }` with no else. A code that
+           * matched nothing -- a typo, or the database id the share link used
+           * to hand out -- was discarded without a word: the merchant's signup
+           * succeeded, the nonprofit who recruited them was credited nothing,
+           * and neither party was ever told. Nothing can attach a referral
+           * after the fact (linkMerchant is not routed), so the credit was
+           * gone for good.
+           *
+           * Now an unmatched code fails the registration with a message naming
+           * the field, which is recoverable in the moment: the merchant fixes
+           * the typo, or clears the field and signs up without one.
+           */
+          const referralCode = ReferralService.normalizeCode(data.referralCode);
           const nonprofit = await tx.nonprofit.findUnique({
-            where: { referralCode: data.referralCode }
+            where: { referralCode }
           });
 
-          if (nonprofit) {
-            await tx.merchantReferral.create({
-              data: {
-                referringNonprofitId: nonprofit.id,
-                merchantId: merchant.id,
-                referralCodeUsed: data.referralCode
-              }
-            });
+          if (!nonprofit) {
+            throw new Error(
+              'That referral code was not recognized. Check it with the organization that gave it to you, or clear the field to continue without one.'
+            );
           }
+
+          await tx.merchantReferral.create({
+            data: {
+              referringNonprofitId: nonprofit.id,
+              merchantId: merchant.id,
+              referralCodeUsed: referralCode
+            }
+          });
         }
       } else if (data.role === 'NONPROFIT') {
         if (!data.orgName || !data.ein) {

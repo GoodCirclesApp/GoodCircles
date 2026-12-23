@@ -47,15 +47,57 @@ export class ReferralService {
 
     if (nonprofit.referralCode) return nonprofit.referralCode;
 
-    // Generate a unique code
-    const code = `REF-${nonprofit.orgName.replace(/\s+/g, '-').toUpperCase()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
-    
-    await prisma.nonprofit.update({
-      where: { id: nonprofitId },
-      data: { referralCode: code }
-    });
+    /**
+     * The old generator was `REF-` + the whole org name with spaces hyphenated
+     * + 5 random characters, which a merchant has to type by hand at signup.
+     * For the one nonprofit onboarded so far that is
+     * REF-THE-NO-MORE-9-TO-5-FOUNDATION-X7K2P: 38 characters, and any comma,
+     * period or ampersand in the name landed in the code verbatim, where it
+     * breaks both URL encoding and a merchant copying it off a flyer. It also
+     * called itself unique while checking nothing -- referralCode is a unique
+     * column, so two orgs with the same name colliding on the random tail made
+     * the update throw and the nonprofit got no code at all.
+     *
+     * Now: a bounded slug of the name, then an unambiguous random tail (no O/0
+     * or I/1, which get misread and mistyped), with collision retries.
+     */
+    const slug = nonprofit.orgName
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 12)
+      .replace(/-+$/g, '') || 'ORG';
 
-    return code;
+    const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const tail = () =>
+      Array.from({ length: 5 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('');
+
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const code = `REF-${slug}-${tail()}`;
+      const taken = await prisma.nonprofit.findUnique({ where: { referralCode: code } });
+      if (taken) continue;
+      try {
+        await prisma.nonprofit.update({
+          where: { id: nonprofitId },
+          data: { referralCode: code }
+        });
+        return code;
+      } catch (err: any) {
+        // Someone took it between the check and the write; try another tail.
+        if (err?.code !== 'P2002') throw err;
+      }
+    }
+
+    throw new Error('Could not generate a unique referral code; please try again');
+  }
+
+  /**
+   * How a code typed at signup is matched. Codes are stored uppercase, so a
+   * merchant who types theirs in lower case, or pastes it with a stray space,
+   * is still credited to the right nonprofit.
+   */
+  static normalizeCode(raw: string): string {
+    return raw.trim().toUpperCase();
   }
 
   /**
