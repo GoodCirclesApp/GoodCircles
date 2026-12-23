@@ -498,6 +498,7 @@ const App: React.FC = () => {
     MAIN: 'Marketplace',
     PUBLIC_LEDGER: 'Public Ledger',
     IMPACT: 'My Impact',
+    REFERRALS: 'Refer a Merchant',
     COMMUNITY_NEEDS: 'Community Needs',
     COMMUNITY_INITIATIVES: 'Initiatives',
     ORDER_HISTORY: 'Order History',
@@ -596,6 +597,11 @@ const App: React.FC = () => {
                 <>
                   <div className="mt-3 mb-1 px-3 text-[10px] font-black text-[#7851A9] uppercase tracking-widest border-t border-slate-100 pt-3">Nonprofit</div>
                   <MenuBtn active={store.activeView === 'NONPROFIT_PORTAL'} onClick={() => { store.setActiveView('NONPROFIT_PORTAL'); setIsMenuOpen(false); }} label="Nonprofit Portal" />
+                  {/* The referral screen existed and rendered, but nothing in the
+                      navigation pointed at it -- so a nonprofit's referral code,
+                      the thing a merchant has to type at signup for any bonus to
+                      ever be earned, was unreachable. */}
+                  <MenuBtn active={store.activeView === 'REFERRALS'} onClick={() => { store.setActiveView('REFERRALS'); setIsMenuOpen(false); }} label="Refer a Merchant" />
                   <MenuBtn active={store.activeView === 'TAX_CENTER'} onClick={() => { store.setActiveView('TAX_CENTER'); setIsMenuOpen(false); }} label="Tax Center" />
                 </>
               )}

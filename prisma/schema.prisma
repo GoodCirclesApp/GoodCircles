@@ -99,6 +99,16 @@ model ReferralBonusPayout {
   nonprofitFundingAtPayout Decimal
   paidAt                   DateTime          @default(now())
 
+  /// A tier pays ONCE per referral, enforced by the database rather than by a
+  /// read-then-write check in application code.
+  ///
+  /// checkReferralBonuses reads the payouts already made, then inserts the ones
+  /// still owed. Two callers running at the same moment -- a redelivered Stripe
+  /// webhook, or a webhook landing beside a settled-now sale -- both read the
+  /// list before either writes, both conclude the tier is unpaid, and both pay
+  /// it. A test reproduces exactly that and saw $1,000 leave for a $500 bonus.
+  /// Nothing downstream could catch it: both rows look entirely legitimate.
+  @@unique([referralId, tierId])
   @@index([referralId])
   @@index([tierId])
 }

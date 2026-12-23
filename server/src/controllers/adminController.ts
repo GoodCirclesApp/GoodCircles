@@ -6,6 +6,7 @@ import { IrsVerificationService } from '../services/irsVerificationService';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { CogsSentinelService } from '../services/cogsSentinelService';
+import { ReferralService } from '../services/referralService';
 import { PriceSentinelService } from '../services/priceSentinelService';
 import { FeatureFlagService, FeatureFlags } from '../services/featureFlagService';
 import { ErrorLogService } from '../services/errorLogService';
@@ -460,6 +461,36 @@ export const getSystemHealth = async (req: AuthRequest, res: Response) => {
  * deciding what a merchant's margins are. There is deliberately no admin route
  * that writes cogs, and this one only reads.
  */
+/**
+ * What the platform owes nonprofits in referral bonuses.
+ *
+ * A ReferralBonusPayout row IS the obligation: it is created when a tier is
+ * reached, and nothing pays it yet -- Connect transfers are off, and the
+ * custodial wallet that used to absorb these was removed on 22 December. So
+ * these accrue, and without somewhere to see them they accrue invisibly.
+ * Read-only.
+ */
+export const getReferralSummary = async (req: AuthRequest, res: Response) => {
+  if (!req.user || (req.user.role !== 'PLATFORM' && req.user.role !== 'PLATFORM_VIEWER')) {
+    return res.status(403).json({ error: 'Unauthorized' });
+  }
+  try {
+    const summary: any = await ReferralService.getAdminReferralSummary();
+    // The service calls this "totalBonusesPaid". Nothing has been paid: every
+    // one of those rows is an obligation waiting on a Stripe transfer. Renamed
+    // on the way out rather than left to read as settled money.
+    res.json({
+      totalBonusesOwed: summary.totalBonusesPaid,
+      totalPlatformFeesEarned: summary.totalPlatformFeesEarned,
+      netPlatformPosition: summary.netPlatformPosition,
+      topRecruiters: summary.topRecruiters,
+      note: 'Bonuses are recorded as obligations when a tier is reached. Nothing here has been transferred: Connect payouts are off, so these are amounts owed, not amounts sent.',
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
 export const getCogsFlags = async (req: AuthRequest, res: Response) => {
   if (!req.user || (req.user.role !== 'PLATFORM' && req.user.role !== 'PLATFORM_VIEWER')) {
     return res.status(403).json({ error: 'Unauthorized' });

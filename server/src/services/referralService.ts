@@ -126,16 +126,40 @@ export class ReferralService {
           }
 
           // Process payout
+          //
+          // createMany with skipDuplicates, NOT create, and the difference is
+          // load-bearing. The unique index on (referralId, tierId) is what
+          // actually stops a tier being paid twice -- the paidTierIds check
+          // above cannot see a concurrent caller that has not committed yet.
+          // But a plain create would throw P2002 on that index, and a
+          // constraint violation inside the caller's Postgres transaction
+          // ABORTS that transaction: the merchant's sale would fail because a
+          // bonus was already paid. skipDuplicates compiles to ON CONFLICT DO
+          // NOTHING, which conflicts quietly and leaves the transaction usable.
+          //
+          // The returned count is how we know whether this call was the one
+          // that paid. Zero means another already had, so nothing is logged and
+          // the running total is not advanced.
+          let didPay = false;
           const executePayout = async (txClient: Prisma.TransactionClient) => {
-            // Create payout record
-            await txClient.referralBonusPayout.create({
-              data: {
+            const created = await txClient.referralBonusPayout.createMany({
+              data: [{
                 referralId: referral.id,
                 tierId: tier.id,
                 amount: tier.bonusAmount,
                 nonprofitFundingAtPayout: totalFunding
-              }
+              }],
+              skipDuplicates: true,
             });
+
+            didPay = created.count > 0;
+            if (!didPay) {
+              logger.info('[ReferralService] tier already paid by a concurrent check; skipping', {
+                referralId: referral.id,
+                tier: tier.tierName,
+              });
+              return;
+            }
 
             // The ReferralBonusPayout row above IS the obligation, and it is
             // what the nonprofit is owed. It is paid through Stripe once Connect
@@ -161,6 +185,8 @@ export class ReferralService {
               await executePayout(txClient);
             });
           }
+
+          if (!didPay) continue;
 
           currentCumulativePayout = nextCumulativePayout;
           console.log(`[ReferralService] Payout of ${tier.bonusAmount} issued to nonprofit ${referral.referringNonprofitId} for merchant ${merchantId} reaching tier ${tier.tierName}`);

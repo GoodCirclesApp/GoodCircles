@@ -72,6 +72,8 @@ router.get('/data-coop', adminController.getDataCoopStatus);
 router.get('/sentinel-flags', adminController.getSentinelFlags);
 // Read-only by design: no admin route writes a merchant's cost of goods.
 router.get('/cogs/flags', adminController.getCogsFlags);
+// What the platform owes nonprofits in referral bonuses. Read-only.
+router.get('/referrals/summary', adminController.getReferralSummary);
 router.post('/sentinel-flags/:flagId/resolve', adminController.resolveSentinelFlag);
 
 // Nonprofits
