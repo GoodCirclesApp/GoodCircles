@@ -104,6 +104,7 @@ export const NonprofitThankYouModal: React.FC<Props> = ({
               {/* Dismiss */}
               <button
                 onClick={onClose}
+                aria-label="Close"
                 className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors z-10"
               >
                 <X size={14} className="text-white/60" />

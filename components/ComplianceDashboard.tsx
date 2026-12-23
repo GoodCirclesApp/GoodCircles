@@ -335,7 +335,7 @@ function TaxReporting() {
         <select value={year} onChange={e => setYear(Number(e.target.value))} className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
           {[0, 1, 2].map(i => <option key={i} value={new Date().getFullYear() - i}>{new Date().getFullYear() - i}</option>)}
         </select>
-        <button onClick={load} className="p-2 text-slate-400 hover:text-black transition-colors"><RefreshCw className="w-4 h-4" /></button>
+        <button onClick={load} aria-label="Refresh" className="p-2 text-slate-400 hover:text-black transition-colors"><RefreshCw className="w-4 h-4" /></button>
       </div>
 
       {loading && <div className="py-8 text-center text-slate-400 text-xs font-bold">Loading...</div>}

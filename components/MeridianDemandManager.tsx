@@ -110,7 +110,7 @@ export const MeridianDemandManager: React.FC<{ isViewer?: boolean }> = ({ isView
               {bizAreas.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           )}
-          <button onClick={load} className="p-2 rounded-xl hover:bg-slate-100 transition-colors">
+          <button onClick={load} aria-label="Refresh" className="p-2 rounded-xl hover:bg-slate-100 transition-colors">
             <RefreshCw className="w-4 h-4 text-slate-400" />
           </button>
           {tab !== 'suggestions' && !isViewer && (

@@ -55,7 +55,7 @@ export const CommunityNeedsView: React.FC<Props> = ({ nonprofits, allProducts, c
             <section key={np.id} className="bg-white rounded-2xl sm:rounded-[4rem] border border-[#CA9CE1]/20 p-4 sm:p-12 md:p-16 shadow-sm">
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 mb-12">
                 <div className="flex items-center gap-6">
-                  <img src={np.logoUrl} className="w-16 h-16 rounded-full object-cover border-2 border-slate-100 shadow-sm" />
+                  <img src={np.logoUrl} alt={`${np.name} logo`} className="w-16 h-16 rounded-full object-cover border-2 border-slate-100 shadow-sm" />
                   <div>
                     <h3 className="text-xl sm:text-3xl font-black italic tracking-tighter uppercase">{np.name}</h3>
                     <p className="text-[10px] font-black text-[#7851A9] uppercase tracking-widest font-accent">Current Resource Gaps</p>
@@ -73,7 +73,7 @@ export const CommunityNeedsView: React.FC<Props> = ({ nonprofits, allProducts, c
                   return (
                     <div key={product.id} className="group bg-slate-50 rounded-2xl sm:rounded-[3rem] border border-slate-100 p-4 sm:p-8 hover:bg-white hover:border-[#7851A9]/30 transition-all hover:shadow-xl relative">
                       <div className="relative mb-6">
-                        <img src={product.imageUrl} className="w-full aspect-square rounded-[2rem] object-cover shadow-md" />
+                        <img src={product.imageUrl} alt={product.name} className="w-full aspect-square rounded-[2rem] object-cover shadow-md" />
                         {cartItem && (
                           <div className="absolute top-4 right-4 bg-[#A20021] text-white px-3 py-1.5 rounded-xl shadow-lg animate-in zoom-in">
                             <p className="text-[10px] font-black uppercase tracking-widest">{cartItem.quantity} In Basket</p>

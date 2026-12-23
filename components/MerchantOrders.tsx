@@ -88,7 +88,7 @@ export const MerchantOrders: React.FC = () => {
                   <div className="space-y-4">
                     {order.items.map((item, idx) => (
                       <div key={idx} className="flex items-center gap-4 p-4 bg-slate-50 rounded-2xl">
-                        <img src={item.product.imageUrl} className="w-12 h-12 rounded-xl object-cover" />
+                        <img src={item.product.imageUrl} alt={item.product.name} className="w-12 h-12 rounded-xl object-cover" />
                         <div className="flex-1">
                           <p className="text-xs font-black uppercase tracking-tight">{item.product.name}</p>
                           <p className="text-[10px] text-slate-400 font-bold">Qty: {item.quantity} × ${item.product.price.toFixed(2)}</p>

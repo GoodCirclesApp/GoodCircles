@@ -35,6 +35,31 @@ export const NonprofitTransactions: React.FC = () => {
       .finally(() => setLoading(false));
   }, []);
 
+  const exportCsv = () => {
+    const header = ['Date', 'Merchant', 'Category', 'Amount', 'Status'];
+    const escape = (v: unknown) => {
+      const t = String(v ?? '');
+      return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    };
+    const rows = filtered.map(tx => [
+      tx.date ? format(new Date(tx.date), 'yyyy-MM-dd') : '',
+      tx.merchantName ?? '',
+      tx.category ?? '',
+      Number(tx.amount ?? 0).toFixed(2),
+      tx.status ?? '',
+    ].map(escape).join(','));
+
+    const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `good-circles-contributions-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   const filtered = txns.filter(
     (tx) =>
       (tx.merchantName ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -62,7 +87,17 @@ export const NonprofitTransactions: React.FC = () => {
                 className="pl-12 pr-6 py-3 bg-slate-50 border-none rounded-2xl text-xs font-medium focus:ring-2 focus:ring-[#7851A9] w-64"
               />
             </div>
-            <button className="p-3 bg-black text-white rounded-2xl hover:bg-[#7851A9] transition-all" aria-label="Export">
+            {/* Had no onClick at all: a nonprofit clicking Export got nothing
+                and no explanation. The rows are already loaded, so the export
+                is done here rather than asking the server for a file it has no
+                endpoint to produce. */}
+            <button
+              onClick={exportCsv}
+              disabled={filtered.length === 0}
+              className="p-3 bg-black text-white rounded-2xl hover:bg-[#7851A9] transition-all disabled:opacity-40"
+              aria-label="Export these contributions as a CSV file"
+              title="Export as CSV"
+            >
               <Download size={20} />
             </button>
           </div>

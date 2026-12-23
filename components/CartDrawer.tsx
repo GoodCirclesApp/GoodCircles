@@ -183,7 +183,7 @@ export const CartDrawer: React.FC<Props> = ({
                 <div className="space-y-4">
                   {cart.map(item => (
                     <div key={item.product.id} className="flex gap-4 items-center p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                      <img src={item.product.imageUrl} className="w-16 h-16 rounded-xl object-cover" />
+                      <img src={item.product.imageUrl} alt={item.product.name} className="w-16 h-16 rounded-xl object-cover" />
                       <div className="flex-1 min-w-0">
                         <div className="flex justify-between items-start">
                           <h4 className="font-black text-xs uppercase truncate">{item.product.name}</h4>

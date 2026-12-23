@@ -199,7 +199,7 @@ export const UniversalSearch: React.FC<Props> = ({
             <SlidersHorizontal size={15} />
           </button>
           {query && (
-            <button onClick={handleClear} className="p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+            <button onClick={handleClear} aria-label="Clear the search" className="p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
               <X size={15} />
             </button>
           )}

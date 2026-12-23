@@ -69,7 +69,7 @@ export const MerchantWelcomeKit: React.FC<Props> = ({ merchantName, onClose }) =
             </div>
             <div className="flex items-center gap-4">
               <BrandSubmark size={40} color="#C2A76F" />
-              <button onClick={onClose} className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors">
+              <button onClick={onClose} aria-label="Close the welcome kit" className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors">
                 <X size={15} className="text-white" />
               </button>
             </div>
@@ -173,13 +173,15 @@ export const MerchantWelcomeKit: React.FC<Props> = ({ merchantName, onClose }) =
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2">
-                    {['Website', 'Instagram', 'Email Sig'].map(platform => (
-                      <button key={platform} className="py-2.5 border border-slate-100 rounded-xl text-[9px] font-black uppercase tracking-widest text-slate-400 hover:border-[#7851A9]/30 hover:text-[#7851A9] transition-all">
-                        {platform}
-                      </button>
-                    ))}
-                  </div>
+                  {/* Three buttons labelled Website, Instagram and Email Sig
+                      sat here with hover states and no onClick -- a merchant
+                      pressing any of them got nothing. The badge is already
+                      copyable above, and that is the whole of what we can
+                      actually offer, so this says where to put it rather than
+                      pretending to put it there. */}
+                  <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 text-center">
+                    Paste it on your website, in your Instagram bio, or in your email signature.
+                  </p>
                 </motion.div>
               )}
 

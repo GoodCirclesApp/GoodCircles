@@ -234,7 +234,7 @@ export const TimelineView: React.FC<Props> = ({
                        </div>
                        <div className="flex gap-4 mb-8 overflow-x-auto scrollbar-hide pb-2 relative z-10">
                           {order.items.map((item, idx) => (
-                            <img key={idx} src={item.product.imageUrl} className="w-16 h-16 rounded-2xl object-cover border border-slate-100 shadow-sm" />
+                            <img key={idx} src={item.product.imageUrl} alt={item.product.name} className="w-16 h-16 rounded-2xl object-cover border border-slate-100 shadow-sm" />
                           ))}
                        </div>
                        <div className="flex items-center justify-between pt-6 border-t border-slate-50 relative z-10">
@@ -280,7 +280,7 @@ export const TimelineView: React.FC<Props> = ({
           <div className="space-y-12">
             {selectedNonprofit!.impactStories!.map(story => (
               <div key={story.id} className="flex flex-col xl:flex-row gap-10 bg-white p-10 rounded-[4rem] border border-[#CA9CE1]/20 shadow-xl relative overflow-hidden group">
-                <div className="xl:w-1/3 aspect-video rounded-[3rem] overflow-hidden shadow-2xl"><img src={story.imageUrl} className="w-full h-full object-cover group-hover:scale-105 transition-all duration-1000" /></div>
+                <div className="xl:w-1/3 aspect-video rounded-[3rem] overflow-hidden shadow-2xl"><img src={story.imageUrl} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-all duration-1000" /></div>
                 <div className="flex-1 space-y-4">
                   <p className="text-[10px] font-black text-[#7851A9] uppercase tracking-widest">{new Date(story.date).toLocaleDateString()}</p>
                   <h3 className="text-4xl font-black italic uppercase tracking-tighter">{story.title}</h3>

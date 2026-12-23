@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Save, Globe, Mail, Phone, MapPin, Camera, ExternalLink } from 'lucide-react';
+import { Save, Globe, Mail, Phone, MapPin, ExternalLink } from 'lucide-react';
 import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
 import { showToast } from '../hooks/toast';
 import { nonprofitService } from '../services/nonprofitService';

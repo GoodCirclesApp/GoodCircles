@@ -46,7 +46,7 @@ export const NonprofitPortal: React.FC<Props> = ({ nonprofit, orders, onUpdatePr
     <div className="space-y-10 animate-in fade-in duration-700">
       <div className="flex flex-col xl:flex-row items-center justify-between bg-white p-8 rounded-[3rem] border border-[#CA9CE1]/30 shadow-sm gap-6">
         <div className="flex items-center gap-6">
-          <img src={nonprofit.logoUrl} className="w-20 h-20 rounded-full object-cover border-4 border-[#CA9CE1]/20 shadow-md" />
+          <img src={nonprofit.logoUrl} alt={`${nonprofit.name} logo`} className="w-20 h-20 rounded-full object-cover border-4 border-[#CA9CE1]/20 shadow-md" />
           <div>
             <h2 className="text-3xl font-black text-slate-900 tracking-tighter uppercase italic leading-none">{nonprofit.name}</h2>
             <p className="text-[#7851A9] text-xs font-black uppercase tracking-widest font-accent mt-2">Impact Hub</p>
@@ -164,7 +164,7 @@ export const NonprofitPortal: React.FC<Props> = ({ nonprofit, orders, onUpdatePr
               const isOnWishlist = nonprofit.wishlistProductIds?.includes(p.id);
               return (
                 <div key={p.id} className={`p-8 rounded-[3rem] border transition-all group ${isOnWishlist ? 'bg-[#7851A9]/5 border-[#7851A9]' : 'bg-slate-50 border-slate-100 hover:border-slate-300'}`}>
-                  <img src={p.imageUrl} className="w-full aspect-square rounded-[2rem] object-cover mb-6 shadow-md" />
+                  <img src={p.imageUrl} alt={p.name} className="w-full aspect-square rounded-[2rem] object-cover mb-6 shadow-md" />
                   <h4 className="text-[10px] font-black uppercase truncate mb-1">{p.name}</h4>
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6">{p.category}</p>
                   <button 

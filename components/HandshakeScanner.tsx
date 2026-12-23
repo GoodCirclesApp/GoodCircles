@@ -99,7 +99,10 @@ export const HandshakeScanner: React.FC<Props> = ({ onVerify, onCancel, products
         <p className="text-slate-400 text-xs font-medium px-6 md:px-10 leading-relaxed italic">
           {step === 'SCAN' && 'Scan or enter the customer\'s identity QR code from their Good Circles app.'}
           {step === 'SELECT_PRODUCT' && 'Select the item the customer is purchasing to complete settlement.'}
-          {step === 'RESULT' && 'Settlement complete.'}
+          {/* This said "Settlement complete." for any RESULT, success or
+              failure, so a merchant whose settlement was REFUSED read that it
+              had completed. The outcome is in `result`; the header follows it. */}
+          {step === 'RESULT' && (result?.success ? 'Settlement complete.' : 'Settlement could not be completed.')}
         </p>
       </div>
 

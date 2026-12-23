@@ -79,7 +79,7 @@ export const WishlistDrawer: React.FC<Props> = ({
               <div className="space-y-6">
                 {wishlistProducts.map(product => (
                   <div key={product.id} className="flex gap-8 bg-white p-8 rounded-[3rem] border border-[#CA9CE1]/20 group transition-all hover:border-[#7851A9] hover:shadow-xl shadow-sm">
-                    <img src={product.imageUrl} className="w-24 h-24 rounded-3xl object-cover shadow-md" />
+                    <img src={product.imageUrl} alt={product.name} className="w-24 h-24 rounded-3xl object-cover shadow-md" />
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-start">
                         <h4 className="font-black text-[#000000] truncate text-xl leading-tight tracking-tight">{product.name}</h4>
