@@ -1,18 +1,39 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Share2, Users, Trophy, DollarSign, Copy, CheckCircle } from 'lucide-react';
+import { apiClient } from '../services/apiClient';
 
-interface ReferralStats {
-  referralCode: string;
-  totalReferrals: number;
-  activeReferrals: number;
-  totalBonusesEarned: number;
-  payouts: any[];
+/**
+ * A nonprofit's merchant referrals.
+ *
+ * Two bugs lived here. The fetch read `localStorage.getItem('token')` -- a key
+ * this app has never used; the token is under `gc_auth_token` -- so it sent
+ * "Bearer null", got a 401, and rendered an undefined referral code. And the
+ * totals were hardcoded zeros beside a comment saying there was no stats API
+ * to call, which was not true: GET /nonprofit/referrals has existed all along
+ * and returns each referred merchant with the funding it generated, the
+ * bonuses paid, its current tier and its progress toward the next one.
+ *
+ * Both now come through apiClient, which carries the token and throws rather
+ * than handing back an empty object.
+ */
+
+interface Referral {
+  id: string;
+  merchantId: string;
+  businessName: string;
+  referredAt: string;
+  totalFundingGenerated: string | number;
+  totalBonusesEarned: string | number;
+  currentTier: string;
+  nextTier: { name: string; threshold: string | number; progress: number } | null;
 }
 
 export const ReferralDashboard: React.FC = () => {
-  const [stats, setStats] = useState<ReferralStats | null>(null);
+  const [referralCode, setReferralCode] = useState<string | null>(null);
+  const [referrals, setReferrals] = useState<Referral[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -21,32 +42,23 @@ export const ReferralDashboard: React.FC = () => {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch('/api/nonprofit/referral-code', {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
-      const data = await response.json();
-      
-      // For now, we'll mock the stats part as we don't have a full stats API yet
-      // but we'll get the real referral code
-      setStats({
-        referralCode: data.referralCode,
-        totalReferrals: 0,
-        activeReferrals: 0,
-        totalBonusesEarned: 0,
-        payouts: []
-      });
-    } catch (err) {
-      console.error('Failed to fetch referral stats:', err);
+      const [codeRes, referralRes] = await Promise.all([
+        apiClient.get<{ referralCode: string }>('/nonprofit/referral-code'),
+        apiClient.get<Referral[]>('/nonprofit/referrals'),
+      ]);
+      setReferralCode(codeRes?.referralCode ?? null);
+      setReferrals(Array.isArray(referralRes) ? referralRes : []);
+      setLoadError(null);
+    } catch (err: any) {
+      setLoadError(err?.message || 'Your referral details could not be loaded. Reload the page to try again.');
     } finally {
       setLoading(false);
     }
   };
 
   const copyToClipboard = () => {
-    if (stats?.referralCode) {
-      navigator.clipboard.writeText(stats.referralCode);
+    if (referralCode) {
+      navigator.clipboard.writeText(referralCode);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
@@ -54,12 +66,22 @@ export const ReferralDashboard: React.FC = () => {
 
   if (loading) return <div className="p-8 text-center text-zinc-500">Loading referral dashboard...</div>;
 
+  const totalBonuses = (referrals ?? []).reduce(
+    (sum, r) => sum + Number(r.totalBonusesEarned || 0), 0,
+  );
+
   return (
     <div className="max-w-6xl mx-auto p-6 space-y-8">
       <header className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight text-zinc-900">Merchant Referral Program</h1>
         <p className="text-zinc-500">Earn bonuses by recruiting merchants to the Good Circles platform.</p>
       </header>
+
+      {loadError && (
+        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm font-medium">
+          {loadError}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Referral Code Card */}
@@ -81,7 +103,7 @@ export const ReferralDashboard: React.FC = () => {
           <div className="mt-8 flex items-center gap-4">
             <div className="flex-1 bg-zinc-50 border-2 border-dashed border-zinc-200 rounded-xl p-4 text-center">
               <span className="text-2xl font-mono font-bold tracking-widest text-zinc-800">
-                {stats?.referralCode}
+                {referralCode ?? '\u2014'}
               </span>
             </div>
             <button 
@@ -106,7 +128,7 @@ export const ReferralDashboard: React.FC = () => {
               <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
                 <Users className="w-6 h-6" />
               </div>
-              <span className="text-2xl font-bold text-zinc-900">{stats?.totalReferrals}</span>
+              <span className="text-2xl font-bold text-zinc-900">{referrals === null ? '\u2014' : referrals.length}</span>
             </div>
             <p className="mt-4 text-sm font-medium text-zinc-500 uppercase tracking-wider">Total Referrals</p>
           </motion.div>
@@ -121,7 +143,9 @@ export const ReferralDashboard: React.FC = () => {
               <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
                 <DollarSign className="w-6 h-6" />
               </div>
-              <span className="text-2xl font-bold text-zinc-900">${stats?.totalBonusesEarned}</span>
+              <span className="text-2xl font-bold text-zinc-900">
+                {referrals === null ? '\u2014' : `$${totalBonuses.toFixed(2)}`}
+              </span>
             </div>
             <p className="mt-4 text-sm font-medium text-zinc-500 uppercase tracking-wider">Bonuses Earned</p>
           </motion.div>
@@ -153,17 +177,50 @@ export const ReferralDashboard: React.FC = () => {
         </div>
       </section>
 
-      {/* Referral History (Placeholder) */}
+      {/* Referral history -- real rows, where there are any. */}
       <section className="bg-white rounded-2xl border border-zinc-200 overflow-hidden shadow-sm">
         <div className="p-6 border-b border-zinc-200">
           <h2 className="text-xl font-bold text-zinc-900">Referral History</h2>
         </div>
-        <div className="p-12 text-center space-y-4">
-          <div className="inline-flex p-4 bg-zinc-50 rounded-full text-zinc-400">
-            <Users className="w-8 h-8" />
+
+        {referrals === null ? (
+          <div className="p-12 text-center text-zinc-500">
+            Your referrals could not be loaded, which is not the same as having none.
           </div>
-          <p className="text-zinc-500">No referrals yet. Start sharing your code to earn bonuses!</p>
-        </div>
+        ) : referrals.length === 0 ? (
+          <div className="p-12 text-center space-y-4">
+            <div className="inline-flex p-4 bg-zinc-50 rounded-full text-zinc-400">
+              <Users className="w-8 h-8" />
+            </div>
+            <p className="text-zinc-500">No referrals yet. Start sharing your code to earn bonuses.</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-zinc-100">
+            {referrals.map(ref => (
+              <div key={ref.id} className="p-6 flex flex-wrap items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="font-semibold text-zinc-900">{ref.businessName}</p>
+                  <p className="text-sm text-zinc-500">
+                    Referred {new Date(ref.referredAt).toLocaleDateString()} &middot; Tier: {ref.currentTier}
+                  </p>
+                  {ref.nextTier && (
+                    <p className="text-xs text-zinc-400">
+                      {(ref.nextTier.progress * 100).toFixed(0)}% of the way to {ref.nextTier.name}
+                    </p>
+                  )}
+                </div>
+                <div className="text-right space-y-1">
+                  <p className="text-sm text-zinc-500">
+                    Funding generated: ${Number(ref.totalFundingGenerated || 0).toFixed(2)}
+                  </p>
+                  <p className="font-bold text-emerald-600">
+                    ${Number(ref.totalBonusesEarned || 0).toFixed(2)} earned
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

@@ -54,7 +54,6 @@ export const VIEW_ROLES: Record<ActiveView, UserRole[]> = {
   SOCIAL_HUB: EVERYONE,
   PROJECTS: EVERYONE,
   CREDITS: EVERYONE,
-  REFERRALS: EVERYONE,
 
   // A merchant's own business: their listings, bookings, costs and obligations.
   // A neighbour has no listings and a nonprofit has no inventory, so these are
@@ -69,8 +68,11 @@ export const VIEW_ROLES: Record<ActiveView, UserRole[]> = {
   MERCHANT_INCENTIVES: ['MERCHANT'],
   CATALOG_UPLOAD: ['MERCHANT'],
 
-  // A nonprofit's own organization
+  // A nonprofit's own organization. Referrals belong here too: both of its
+  // endpoints refuse anyone who is not a NONPROFIT, so a neighbour opening
+  // that screen would have met two 403s and an empty page.
   NONPROFIT_PORTAL: ['NONPROFIT'],
+  REFERRALS: ['NONPROFIT'],
 
   // Both file tax paperwork with us; a neighbour does not
   TAX_CENTER: ['MERCHANT', 'NONPROFIT'],
