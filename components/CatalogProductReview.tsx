@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { SourcePlatform } from '../types/catalog';
 import type { PricingBreakdown, ProductFlag } from '../services/catalogAIEngine';
+import { apiClient } from '../services/apiClient';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -448,16 +449,10 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
   useEffect(() => {
     async function loadProducts() {
       try {
-        const token = localStorage.getItem('gc_auth_token');
-        const headers: HeadersInit = {};
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-        const response = await fetch(`/api/catalog/import/${jobId}/products`, { headers });
-        if (response.ok) {
-          const data = await response.json();
-          // Ensure cogsVerified defaults to false for products that don't have it
-          const products = (data.products || []).map((p: any) => ({ ...p, cogsVerified: p.cogsVerified ?? false }));
-          setProducts(products);
-        }
+        const data = await apiClient.get<any>(`/catalog/import/${jobId}/products`);
+        // Ensure cogsVerified defaults to false for products that don't have it
+        const products = (data?.products || []).map((p: any) => ({ ...p, cogsVerified: p.cogsVerified ?? false }));
+        setProducts(products);
       } catch (err) {
         console.error('[CatalogProductReview] Failed to load products:', err);
       } finally {
@@ -513,26 +508,16 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
     );
   }, []);
 
-  const authHeaders = useCallback((): HeadersInit => {
-    const token = localStorage.getItem('gc_auth_token');
-    const h: HeadersInit = { 'Content-Type': 'application/json' };
-    if (token) h['Authorization'] = `Bearer ${token}`;
-    return h;
-  }, []);
+  // authHeaders stood here, building an Authorization header from the token in
+  // localStorage. Every call it served now goes through apiClient, which holds
+  // the token and refreshes it, so keeping a hand-rolled header builder around
+  // is an invitation to wire the next call back to the version that cannot.
 
   /** PUT one product change and insist the server actually accepted it. */
   const persistProduct = useCallback(
     async (productId: string, patch: Record<string, unknown>, what: string) => {
       try {
-        const res = await fetch(`/api/catalog/import/${jobId}/products/${productId}`, {
-          method: 'PUT',
-          headers: authHeaders(),
-          body: JSON.stringify(patch),
-        });
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          throw new Error(body?.error ?? `the server answered ${res.status}`);
-        }
+        await apiClient.put<any>(`/catalog/import/${jobId}/products/${productId}`, patch);
         setSaveError(null);
       } catch (err: any) {
         setSaveError(
@@ -541,22 +526,14 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
         );
       }
     },
-    [jobId, authHeaders],
+    [jobId],
   );
 
   /** The same insistence for a bulk action, which moves many rows at once. */
   const persistBulk = useCallback(
     async (action: 'accept' | 'reject', productIds: string[]) => {
       try {
-        const res = await fetch(`/api/catalog/import/${jobId}/bulk-action`, {
-          method: 'POST',
-          headers: authHeaders(),
-          body: JSON.stringify({ action, productIds }),
-        });
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          throw new Error(body?.error ?? `the server answered ${res.status}`);
-        }
+        await apiClient.post<any>(`/catalog/import/${jobId}/bulk-action`, { action, productIds });
         setSaveError(null);
       } catch (err: any) {
         setSaveError(
@@ -565,7 +542,7 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
         );
       }
     },
-    [jobId, authHeaders],
+    [jobId],
   );
 
   const handleAccept = useCallback(
@@ -613,7 +590,7 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
       prev.map((p) => eligibleIds.includes(p.id) ? { ...p, status: 'ACCEPTED' as const } : p),
     );
     persistBulk('accept', eligibleIds);
-  }, [products, jobId, authHeaders]);
+  }, [products, jobId]);
 
   const handleBulkRejectAll = useCallback(() => {
     const pendingIds = products
@@ -624,7 +601,7 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
       prev.map((p) => pendingIds.includes(p.id) ? { ...p, status: 'REJECTED' as const } : p),
     );
     persistBulk('reject', pendingIds);
-  }, [products, jobId, authHeaders]);
+  }, [products, jobId]);
 
   // Publish
   const handlePublish = useCallback(async () => {
@@ -633,18 +610,20 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
 
     setIsPublishing(true);
     try {
-      const response = await fetch(`/api/catalog/import/${jobId}/publish`, {
-        method: 'POST', headers: authHeaders(),
-      });
-      if (response.ok) {
-        onPublished(acceptedCount);
-      }
-    } catch (err) {
-      console.error('[CatalogProductReview] Publish failed:', err);
+      // `if (response.ok)` with no else: a refused publish did nothing at all
+      // and said nothing, leaving the merchant pressing a button that appeared
+      // dead. apiClient throws, so a failure is now reported.
+      await apiClient.post<any>(`/catalog/import/${jobId}/publish`, {});
+      onPublished(acceptedCount);
+    } catch (err: any) {
+      setSaveError(
+        `Publishing failed (${err?.message ?? 'the request did not complete'}). ` +
+          'Nothing was published; your accepted products are still here.',
+      );
     } finally {
       setIsPublishing(false);
     }
-  }, [products, counts.unverifiedAccepted, jobId, onPublished, authHeaders]);
+  }, [products, counts.unverifiedAccepted, jobId, onPublished]);
 
   // Loading state
   if (isLoading) {

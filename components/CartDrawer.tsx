@@ -4,6 +4,7 @@ import { generateQRSvg } from '../utils/qrCode';
 import { CartItem, Order, Nonprofit, User, FiscalPolicy, CommunityProject } from '../types';
 import { calculateOrderTotals } from '../utils/financeEngine';
 import { BrandSubmark } from './BrandAssets';
+import { apiClient } from '../services/apiClient';
 
 interface Props {
   isOpen: boolean; onClose: () => void;
@@ -74,17 +75,14 @@ export const CartDrawer: React.FC<Props> = ({
     if (paymentMethod === 'CASH') {
       // Generate HMAC-signed token from server; display as QR code
       setIsProcessing(true);
-      const authToken = localStorage.getItem('gc_auth_token') || localStorage.getItem('gc_access_token') || '';
       // Was POST /api/wallet/qr-token, which 404'd: the handler lives on the
       // neighbour router, and the wallet router no longer exists at all.
-      fetch('/api/neighbor/qr-token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
-      })
-        .then(async r => {
-          if (!r.ok) throw new Error(`The handshake service answered ${r.status}.`);
-          return r.json();
-        })
+      //
+      // Through apiClient now. It read the token straight from localStorage, so
+      // a member who browsed for more than fifteen minutes and then chose to
+      // pay cash was told "The handshake service answered 401" at the counter.
+      // apiClient refreshes and retries instead.
+      apiClient.post<{ token?: string }>('/neighbor/qr-token', {})
         .then(data => {
           const tok = typeof data?.token === 'string' ? data.token.trim() : '';
           if (!tok) throw new Error('The handshake service returned no code.');

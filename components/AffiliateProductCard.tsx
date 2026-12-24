@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import { ExternalLink, ShoppingBag } from 'lucide-react';
+import { apiClient } from '../services/apiClient';
 
 export interface AffiliateListingData {
   id: string;
@@ -34,16 +35,8 @@ export const AffiliateProductCard: React.FC<Props> = ({ listing, currencySymbol 
   const handleClick = async () => {
     setClicked(true);
     try {
-      const token = localStorage.getItem('gc_auth_token');
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const res = await fetch(`/api/affiliate/click/${listing.id}`, {
-        method: 'POST',
-        headers,
-      });
-      const data = await res.json();
-      window.open(data.affiliateUrl ?? listing.affiliateUrl, '_blank', 'noopener,noreferrer');
+      const data = await apiClient.post<any>(`/affiliate/click/${listing.id}`, {});
+      window.open(data?.affiliateUrl ?? listing.affiliateUrl, '_blank', 'noopener,noreferrer');
     } catch {
       window.open(listing.affiliateUrl, '_blank', 'noopener,noreferrer');
     } finally {

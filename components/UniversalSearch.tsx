@@ -4,6 +4,7 @@ import {
   Search, X, ExternalLink, ShoppingBag, MapPin, Tag,
   Loader2, Store, ChevronRight, AlertCircle, SlidersHorizontal
 } from 'lucide-react';
+import { apiClient } from '../services/apiClient';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -115,9 +116,10 @@ export const UniversalSearch: React.FC<Props> = ({
       if (min) params.set('minPrice', min);
       if (max) params.set('maxPrice', max);
 
-      const res = await fetch(`/api/search?${params}`);
-      if (!res.ok) throw new Error('Search failed');
-      const data: SearchResults = await res.json();
+      // apiClient works unauthenticated too, and refreshes the token when a
+      // signed-in member has one that has gone stale -- search is the first
+      // thing a returning member touches.
+      const data = await apiClient.get<SearchResults>(`/search?${params}`);
       setResults(data);
     } catch (err: any) {
       setError('Could not load results. Please try again.');
@@ -158,12 +160,8 @@ export const UniversalSearch: React.FC<Props> = ({
 
   const handleAffiliateClick = async (listing: AffiliateProduct) => {
     try {
-      const token = localStorage.getItem('gc_auth_token');
-      if (token) {
-        await fetch(`/api/affiliate/click/${listing.id}`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-        });
+      if (localStorage.getItem('gc_auth_token')) {
+        await apiClient.post<any>(`/affiliate/click/${listing.id}`, {});
       }
     } catch { /* non-blocking */ }
     window.open(listing.affiliateUrl, '_blank', 'noopener,noreferrer');

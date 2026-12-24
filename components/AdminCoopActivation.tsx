@@ -13,6 +13,7 @@ import {
   ArrowUpRight,
   ArrowDownRight
 } from 'lucide-react';
+import { apiClient } from '../services/apiClient';
 
 interface ActivationTracking {
   id: string;
@@ -39,16 +40,17 @@ export const AdminCoopActivation: React.FC = () => {
   const [evaluating, setEvaluating] = useState(false);
 
   const fetchData = async () => {
-    const token = localStorage.getItem('gc_auth_token') ?? '';
-    const headers = { Authorization: `Bearer ${token}` };
     try {
-      const [trackingRes, impactRes] = await Promise.all([
-        fetch('/api/netting/activation', { headers }),
-        fetch('/api/admin/impact/platform-wide', { headers }),
+      // apiClient throws on a non-2xx rather than returning a response to
+      // inspect, so each leg is settled separately: one failing should not
+      // discard the other's data, which `Promise.all` would do.
+      const [tracking, impact] = await Promise.allSettled([
+        apiClient.get<any>('/netting/activation'),
+        apiClient.get<any>('/admin/impact/platform-wide'),
       ]);
 
-      if (trackingRes.ok) setTracking(await trackingRes.json());
-      if (impactRes.ok) setImpact(await impactRes.json());
+      if (tracking.status === 'fulfilled') setTracking(tracking.value);
+      if (impact.status === 'fulfilled') setImpact(impact.value);
     } catch (error) {
       console.error('Failed to fetch admin coop data:', error);
     } finally {
@@ -62,15 +64,9 @@ export const AdminCoopActivation: React.FC = () => {
 
   const handleEvaluate = async () => {
     setEvaluating(true);
-    const token = localStorage.getItem('gc_auth_token') ?? '';
     try {
-      const response = await fetch('/api/netting/evaluate', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (response.ok) {
-        await fetchData();
-      }
+      await apiClient.post<any>('/netting/evaluate', {});
+      await fetchData();
     } catch (error) {
       console.error('Failed to trigger evaluation:', error);
     } finally {

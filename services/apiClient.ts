@@ -146,6 +146,18 @@ export const apiClient = {
     });
   },
 
+  /**
+   * Added 24 December 2026. Four call sites needed PATCH and apiClient had no
+   * method for it, which is part of why they were still using raw fetch -- and
+   * therefore had no token refresh.
+   */
+  patch: <T>(endpoint: string, body: any): Promise<T> => {
+    return request<T>(endpoint, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+
   delete: <T>(endpoint: string): Promise<T> => {
     return request<T>(endpoint, { method: 'DELETE' });
   },

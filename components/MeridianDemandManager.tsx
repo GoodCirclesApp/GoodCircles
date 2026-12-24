@@ -5,13 +5,13 @@
 // honesty rules for the Meridian campaign forbid publishing traction data.
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, RefreshCw, Check, X, ShieldAlert } from 'lucide-react';
+import { apiClient } from '../services/apiClient';
 
 const token = () => localStorage.getItem('gc_auth_token');
 
+/** `url` arrives with the /api prefix; apiClient adds its own. */
 async function authedJson(url: string) {
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${token()}` } });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+  return apiClient.get<any>(url.replace(/^\/api/, ''));
 }
 
 async function downloadCsv(url: string, filename: string) {
@@ -56,13 +56,12 @@ export const MeridianDemandManager: React.FC<{ isViewer?: boolean }> = ({ isView
   }
 
   async function moderate(id: string, action: 'approve' | 'reject', category?: string) {
-    const body = action === 'approve' ? JSON.stringify({ category: category || 'other' }) : undefined;
-    const res = await fetch(`/api/election/admin/suggestions/${id}/${action}`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' },
-      body,
-    });
-    if (!res.ok) alert(`Failed to ${action}`);
+    const body = action === 'approve' ? { category: category || 'other' } : {};
+    try {
+      await apiClient.post<any>(`/election/admin/suggestions/${id}/${action}`, body);
+    } catch (err: any) {
+      alert(err?.message ?? `Failed to ${action}`);
+    }
     setApprovingId(null);
     setApproveCategory('');
     load();

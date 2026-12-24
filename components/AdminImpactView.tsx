@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ImpactDashboard } from './ImpactDashboard';
 import { Shield, Activity, Lock } from 'lucide-react';
 import { showToast } from '../hooks/toast';
+import { apiClient } from '../services/apiClient';
 
 export const AdminImpactView: React.FC = () => {
   const [regions, setRegions] = useState<any[]>([]);
@@ -16,14 +17,7 @@ export const AdminImpactView: React.FC = () => {
 
   const fetchRegions = async () => {
     try {
-      const token = localStorage.getItem('gc_auth_token');
-      const res = await fetch('/api/admin/impact/regions', {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-      });
-      
-      if (!res.ok) throw new Error('Server error');
-      
-      const data = await res.json();
+      const data = await apiClient.get<any>('/admin/impact/regions');
       // Safety check: ensure we always have an array
       setRegions(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -36,17 +30,11 @@ export const AdminImpactView: React.FC = () => {
 
   const handleActivate = async (regionId: string) => {
     try {
-      const token = localStorage.getItem('gc_auth_token');
-      const res = await fetch(`/api/admin/impact/municipal/${regionId}/activate`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(activationForm)
-      });
-      if (res.ok) {
-        const result = await res.json();
+      {
+        const result = await apiClient.post<any>(
+          `/admin/impact/municipal/${regionId}/activate`,
+          activationForm,
+        );
         showToast(`Partnership activated! Token: ${result.token}`, 'success');
         setShowActivateModal(null);
         setActivationForm({ name: '', email: '' });

@@ -1,21 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, ToggleLeft, ToggleRight, ExternalLink, DollarSign, TrendingUp, Heart, Percent } from 'lucide-react';
+import { apiClient } from '../services/apiClient';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
-const authHeaders = () => {
-  const token = localStorage.getItem('gc_auth_token');
-  return {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-};
-
+/**
+ * Dispatches to apiClient, which attaches the current token and refreshes it on
+ * a 401 or 403 before retrying once.
+ *
+ * This wrapper used to read gc_auth_token out of localStorage and send it with
+ * a raw fetch, so it had no way to recover from the 15-minute expiry and every
+ * call failed hard once a session went quiet. Keeping the (path, opts) shape
+ * means no call site below needed editing.
+ */
 const apiFetch = async (path: string, opts?: RequestInit) => {
-  const r = await fetch(`/api/affiliate${path}`, { headers: authHeaders(), ...opts });
-  const json = await r.json();
-  if (!r.ok) throw new Error(json?.error ?? `Request failed (${r.status})`);
-  return json;
+  const method = (opts?.method ?? 'GET').toUpperCase();
+  const body = typeof opts?.body === 'string' ? JSON.parse(opts.body) : undefined;
+  const endpoint = `/affiliate${path}`;
+
+  switch (method) {
+    case 'GET': return apiClient.get<any>(endpoint);
+    case 'POST': return apiClient.post<any>(endpoint, body ?? {});
+    case 'PUT': return apiClient.put<any>(endpoint, body ?? {});
+    case 'PATCH': return apiClient.patch<any>(endpoint, body ?? {});
+    case 'DELETE': return apiClient.delete<any>(endpoint);
+    default: throw new Error(`Unsupported method ${method}`);
+  }
 };
 
 // ── StatCard ─────────────────────────────────────────────────────────────────

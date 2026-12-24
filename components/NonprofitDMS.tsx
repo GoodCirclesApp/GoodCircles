@@ -4,23 +4,56 @@ import {
   Eye, RefreshCw, CheckCircle, AlertCircle, ChevronRight,
   BarChart3, FileText, Webhook, Shield, Zap, ArrowUpRight
 } from 'lucide-react';
+import { apiClient } from '../services/apiClient';
 
 // ── API helpers ───────────────────────────────────────────────────────────────
 
-const token = () => localStorage.getItem('gc_auth_token');
-const apiFetch = async (path: string, opts?: RequestInit) => {
+/**
+ * Dispatches to apiClient, which attaches the current token and refreshes it on
+ * a 401 or 403 before retrying once.
+ *
+ * This wrapper used to read gc_auth_token out of localStorage and send it with
+ * a raw fetch, so it had no way to recover from the 15-minute expiry and every
+ * call failed hard once a session went quiet. Keeping the (path, opts) shape
+ * means no call site below needed editing.
+ */
+const apiJson = async (path: string, opts?: RequestInit) => {
+  const method = (opts?.method ?? 'GET').toUpperCase();
+  const body = typeof opts?.body === 'string' ? JSON.parse(opts.body) : undefined;
+  const endpoint = `/dms${path}`;
+
+  switch (method) {
+    case 'GET': return apiClient.get<any>(endpoint);
+    case 'POST': return apiClient.post<any>(endpoint, body ?? {});
+    case 'PUT': return apiClient.put<any>(endpoint, body ?? {});
+    case 'PATCH': return apiClient.patch<any>(endpoint, body ?? {});
+    case 'DELETE': return apiClient.delete<any>(endpoint);
+    default: throw new Error(`Unsupported method ${method}`);
+  }
+};
+
+/**
+ * The one exception: a file export needs the Response to call .blob() on, and
+ * apiClient parses JSON and hands back the parsed value. So this one download
+ * still carries the token itself and still cannot refresh it.
+ *
+ * Left deliberately rather than papered over. It throws with the server's
+ * message, so a stale-token export says it failed instead of writing an empty
+ * file -- and a failed export after fifteen idle minutes is recoverable by
+ * reloading, where a silently truncated donor export would not be.
+ */
+const apiBlob = async (path: string, opts?: RequestInit) => {
+  const tok = localStorage.getItem('gc_auth_token');
   const res = await fetch(`/api/dms${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(token() ? { Authorization: `Bearer ${token()}` } : {}) },
+    headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) },
     ...opts,
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error ?? 'Request failed');
+    throw new Error(err.error ?? 'The export could not be produced. Reload and try again.');
   }
-  return res;
+  return res.blob();
 };
-const apiJson = (path: string, opts?: RequestInit) => apiFetch(path, opts).then(r => r.json());
-const apiBlob = (path: string, opts?: RequestInit) => apiFetch(path, opts).then(r => r.blob());
 
 function fmt(n: number) { return `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
 function fmtDate(d: string) { return new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { User, UserRole } from '../types';
 import { authService } from '../services/authService';
+import { clearStoredCart } from './useCartStore';
 
 export function useIdentityStore() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -64,6 +65,11 @@ export function useIdentityStore() {
     authService.logout();
     setCurrentUser(null);
     setImpersonationRole(null);
+    // The basket is stored in this browser now, so it has to go with the
+    // session. Otherwise the next person to sign in on a shared or family
+    // computer inherits it -- and here a basket names the nonprofit the
+    // purchase would fund.
+    clearStoredCart();
   };
 
   const updateUser = async (updated: Partial<User>) => {

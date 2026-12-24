@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
 import { BrandSubmark } from './BrandAssets';
+import { apiClient } from '../services/apiClient';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -109,8 +110,7 @@ export const CDFIDashboard: React.FC = () => {
     // A REAL CDFI partner must see only real applications — never fabricated loan apps
     // (and never a fabricated AI underwriting memo they could approve capital against).
     try {
-      const res = await fetch(`/api/cdfi/${cdfiId}/applications`, { headers: authHeaders() });
-      const data = await res.json();
+      const data = await apiClient.get<any>(`/cdfi/${cdfiId}/applications`);
       setApplications(Array.isArray(data) ? data : []);
       setApplicationsFailed(false);
     } catch {
@@ -123,8 +123,7 @@ export const CDFIDashboard: React.FC = () => {
     if (!cdfiId) return;
     setPackagesLoading(true);
     try {
-      const res = await fetch(`/api/cdfi/${cdfiId}/packages`, { headers: authHeaders() });
-      const data = await res.json();
+      const data = await apiClient.get<any>(`/cdfi/${cdfiId}/packages`);
       setPackages(Array.isArray(data) ? data : []);
     } catch {
       setPackages([]);
@@ -136,8 +135,7 @@ export const CDFIDashboard: React.FC = () => {
   const fetchSettings = useCallback(async () => {
     if (!cdfiId) return;
     try {
-      const res = await fetch(`/api/cdfi/${cdfiId}/dashboard`, { headers: authHeaders() });
-      const data = await res.json();
+      const data = await apiClient.get<any>(`/cdfi/${cdfiId}/dashboard`);
       if (data?.targetCensusTracts !== undefined) {
         const s: CdfiSettings = {
           targetCensusTracts: data.targetCensusTracts ?? [],
@@ -170,11 +168,7 @@ export const CDFIDashboard: React.FC = () => {
     setEvaluation(null);
     setIsEvaluating(true);
     try {
-      const res = await fetch(`/api/cdfi/applications/${app.id}/evaluate`, {
-        method: 'POST',
-        headers: authHeaders(),
-      });
-      setEvaluation(await res.json());
+      setEvaluation(await apiClient.post<any>(`/cdfi/applications/${app.id}/evaluate`, {}));
     } catch {
       // Real partner, real evaluation: on failure show nothing rather than a fabricated memo.
       setEvaluation(null);
@@ -190,17 +184,14 @@ export const CDFIDashboard: React.FC = () => {
       // to the refresh below and the officer watched the list reload as though
       // the decision had been recorded. Approving or denying a loan is not
       // something to report optimistically.
-      const res = await fetch(`/api/cdfi/${cdfiId}/applications/${selectedApp.id}/${action}`, {
-        method: 'PUT',
-        headers: authHeaders(),
-        body: action === 'approve'
-          ? JSON.stringify({ interestRate: evaluation?.suggestedInterestRate ?? 5, termMonths: evaluation?.suggestedTermMonths ?? 12 })
-          : JSON.stringify({}),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.error ?? `The ${action} was not recorded (${res.status}).`);
-      }
+      // apiClient throws with the server's own message on a non-2xx, which is
+      // the check this used to do by hand.
+      await apiClient.put<any>(
+        `/cdfi/${cdfiId}/applications/${selectedApp.id}/${action}`,
+        action === 'approve'
+          ? { interestRate: evaluation?.suggestedInterestRate ?? 5, termMonths: evaluation?.suggestedTermMonths ?? 12 }
+          : {},
+      );
       setActionError(null);
       fetchApplications();
       setSelectedApp(null);
@@ -216,15 +207,7 @@ export const CDFIDashboard: React.FC = () => {
     if (!cdfiId) return;
     setUpdatingPkg(pkgId);
     try {
-      const res = await fetch(`/api/cdfi/${cdfiId}/packages/${pkgId}/status`, {
-        method: 'PUT',
-        headers: authHeaders(),
-        body: JSON.stringify({ status }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.error ?? `The status change was not saved (${res.status}).`);
-      }
+      await apiClient.put<any>(`/cdfi/${cdfiId}/packages/${pkgId}/status`, { status });
       setActionError(null);
       fetchPackages();
     } catch (err: any) {
@@ -240,6 +223,11 @@ export const CDFIDashboard: React.FC = () => {
     setTlrExporting(true);
     try {
       const year = new Date().getFullYear() - 1;
+      // The TLR export is a file, so it needs the Response to call .blob() on
+      // and cannot go through apiClient, which parses JSON. It therefore still
+      // carries the token itself and still cannot refresh it -- deliberately
+      // left, because a failed export is recoverable by reloading whereas a
+      // silently empty regulatory filing is not.
       const res = await fetch(`/api/cdfi/${cdfiId}/tlr-export?year=${year}`, { headers: authHeaders() });
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -274,12 +262,7 @@ export const CDFIDashboard: React.FC = () => {
       };
       if (tlrColumnMapping !== undefined) body.tlrColumnMapping = tlrColumnMapping;
 
-      const res = await fetch(`/api/cdfi/${cdfiId}/settings`, {
-        method: 'PUT',
-        headers: authHeaders(),
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error('Save failed');
+      await apiClient.put<any>(`/cdfi/${cdfiId}/settings`, body);
       setSettingsMsg('Settings saved.');
     } catch (err: any) {
       setSettingsMsg(err.message ?? 'Error saving settings.');

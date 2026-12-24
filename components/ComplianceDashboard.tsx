@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { format, differenceInDays } from 'date-fns';
 import { CheckCircle2, Clock, AlertCircle, FileText, Globe, Download, Plus, RefreshCw } from 'lucide-react';
+import { apiClient } from '../services/apiClient';
 
 const BASE = '/api/compliance';
 const authHeaders = () => ({
@@ -8,17 +9,30 @@ const authHeaders = () => ({
   Authorization: `Bearer ${localStorage.getItem('gc_auth_token') || ''}`,
 });
 
+/**
+ * Dispatches to apiClient, which refreshes a stale token instead of failing.
+ * Callers still pass `{ headers: authHeaders() }`; it is simply ignored now,
+ * and authHeaders survives only for the one blob export below.
+ *
+ * `url` arrives with the /api prefix and apiClient adds its own, so it is
+ * stripped here. Returning null on failure preserves what every caller expects.
+ */
 async function safeFetch<T>(url: string, init?: RequestInit): Promise<T | null> {
+  const method = (init?.method ?? 'GET').toUpperCase();
+  const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+  const endpoint = url.replace(/^\/api/, '');
+
   try {
-    const res = await fetch(url, init);
-    const data = await res.json();
-    if (!res.ok) {
-      console.error('[Compliance] API error', res.status, data);
-      return null;
+    switch (method) {
+      case 'GET': return await apiClient.get<T>(endpoint);
+      case 'POST': return await apiClient.post<T>(endpoint, body ?? {});
+      case 'PUT': return await apiClient.put<T>(endpoint, body ?? {});
+      case 'PATCH': return await apiClient.patch<T>(endpoint, body ?? {});
+      case 'DELETE': return await apiClient.delete<T>(endpoint);
+      default: throw new Error(`Unsupported method ${method}`);
     }
-    return data as T;
   } catch (err) {
-    console.error('[Compliance] Fetch failed', url, err);
+    console.error('[Compliance] Request failed', endpoint, err);
     return null;
   }
 }
