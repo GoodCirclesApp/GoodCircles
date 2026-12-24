@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
 import { CheckCircle, Lock, Activity, Info } from 'lucide-react';
+import { isFeatureOpen } from '../featureAvailability';
+import { FeatureComingSoon } from './FeatureComingSoon';
 
 export const MerchantIncentivesView: React.FC = () => {
   const { currentUser } = useGoodCirclesStore();
@@ -8,9 +10,32 @@ export const MerchantIncentivesView: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Nothing to ask for while the feature is closed; see the gate below.
+    if (!isFeatureOpen('MUNICIPAL')) {
+      setLoading(false);
+      return;
+    }
     fetchIncentives();
   }, []);
 
+  /**
+   * This has never been able to load, for two reasons, and it failed quietly.
+   *
+   * The request carried no Authorization header at all, so it came back 401 --
+   * and `if (res.ok)` then skipped the assignment, leaving `incentives` empty
+   * and the page showing its "no incentives" state. A merchant read that as
+   * their municipality offering nothing, when in truth the request was refused.
+   *
+   * Adding a token would not have fixed it either: GET
+   * /api/municipal/merchant-incentives/:merchantId sits on a router gated by
+   * authorizeRole(['PLATFORM']), so a merchant is refused by design. The screen
+   * is merchant-facing and the endpoint is admin-only.
+   *
+   * When municipal partnerships open, this needs a merchant-scoped route --
+   * something like GET /api/merchant/incentives, authorised as the merchant and
+   * scoped to req.user, with no merchantId in the path. Passing an id a caller
+   * supplies is also how one merchant ends up reading another's.
+   */
   const fetchIncentives = async () => {
     if (!currentUser?.merchantId) {
       setLoading(false);
@@ -28,6 +53,13 @@ export const MerchantIncentivesView: React.FC = () => {
       setLoading(false);
     }
   };
+
+  // Below the hooks, never above them: a component must call the same hooks on
+  // every render, and an early return above would break that the moment this
+  // stops being a module constant.
+  if (!isFeatureOpen('MUNICIPAL')) {
+    return <FeatureComingSoon feature="MUNICIPAL" />;
+  }
 
   if (loading) return <div className="p-12 text-center font-black uppercase tracking-widest animate-pulse">Checking Eligibility...</div>;
 
