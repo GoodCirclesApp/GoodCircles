@@ -82,26 +82,23 @@ const SystemDashboard = ({ isViewer }: { isViewer?: boolean }) => {
         <StatCard title="Active Users" value={Object.values((activeStats.activeUsersByRole ?? {}) as Record<string, number>).reduce((a, b) => a + b, 0).toString()} icon={<Users className="w-5 h-5" />} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="bg-white p-6 rounded-2xl border border-slate-100">
-          <h4 className="text-lg font-bold mb-6">Users by Role</h4>
-          <div className="space-y-4">
-            {Object.entries(activeStats.activeUsersByRole).map(([role, count]: [string, any]) => (
-              <div key={role} className="flex items-center justify-between">
-                <span className="text-slate-500 font-medium">{role}</span>
-                <span className="font-bold">{count}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="bg-white p-6 rounded-2xl border border-slate-100">
-          <h4 className="text-lg font-bold mb-6">Banking Adoption</h4>
-          <div className="flex items-center justify-center h-40">
-            <div className="text-center">
-              <div className="text-4xl font-black">{(activeStats.internalBankingAdoption * 100).toFixed(0)}%</div>
-              <div className="text-slate-400 text-sm">Internal Banking Adoption Rate</div>
+      {/*
+        A "Banking Adoption" panel stood beside this one, reporting an
+        "Internal Banking Adoption Rate" from `internalBankingAdoption` -- a
+        field removed from this endpoint with the custodial wallet on 22
+        December 2026. `undefined * 100` is NaN, and NaN.toFixed(0) is the
+        string "NaN", so it did not crash; it displayed "NaN%" to the platform
+        admin. There is no internal banking to adopt: every sale is a card sale.
+      */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-100">
+        <h4 className="text-lg font-bold mb-6">Users by Role</h4>
+        <div className="space-y-4">
+          {Object.entries((activeStats.activeUsersByRole ?? {}) as Record<string, number>).map(([role, count]) => (
+            <div key={role} className="flex items-center justify-between">
+              <span className="text-slate-500 font-medium">{role}</span>
+              <span className="font-bold">{count}</span>
             </div>
-          </div>
+          ))}
         </div>
       </div>
     </div>
@@ -318,25 +315,84 @@ const TransactionMonitoring = ({ isViewer }: { isViewer?: boolean }) => {
 };
 
 
+/**
+ * Platform revenue.
+ *
+ * This screen crashed from 22 to 24 December 2026. Removing the custodial
+ * wallet took `nettingSavings` and `paymentSplit` out of the server's response,
+ * and the comment about the removed wallet-balance card was written while the
+ * two cards that read those fields were left in place. So the render reached
+ * `nettingSavings.toLocaleString()` on undefined and threw, and the whole tab
+ * became "Oops! Something went wrong." The lesson is the ordinary one: deleting
+ * a field from a payload means finding every reader, not the readers you
+ * happen to be looking at.
+ *
+ * What the endpoint returns now is platformFeeRevenue and
+ * processingFeePassThrough, and nothing else.
+ */
 const FinancialOverview = () => {
   const [financials, setFinancials] = useState<any>(null);
-  useEffect(() => { adminService.getFinancials().then(setFinancials); }, []);
+  const [failed, setFailed] = useState(false);
+
+  const load = () => {
+    setFailed(false);
+    adminService
+      .getFinancials()
+      .then(setFinancials)
+      // There was no catch here, so a refused or failed read left "Loading..."
+      // on screen for ever, which reads as a slow query rather than a problem.
+      .catch(() => setFailed(true));
+  };
+
+  useEffect(() => { load(); }, []);
+
+  if (failed) {
+    return (
+      <div className="p-8 space-y-3">
+        <p className="text-xs font-bold text-slate-600">
+          Platform revenue could not be loaded. This is not the same as it being zero.
+        </p>
+        <button onClick={load} className="text-[10px] font-black uppercase tracking-widest text-[#7851A9]">
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   if (!financials) return <div className="p-8">Loading...</div>;
-  const activeFinancials = financials;
+
+  const money = (v: unknown) =>
+    `$${Number(v ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
   return (
     <div className="space-y-8">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <StatCard title="Platform Fees" value={`$${activeFinancials.platformFeeRevenue.toLocaleString()}`} icon={<DollarSign className="w-5 h-5" />} />
-        <StatCard title="Processing Fees" value={`$${activeFinancials.processingFeePassThrough.toLocaleString()}`} icon={<RefreshCw className="w-5 h-5" />} />
-        <StatCard title="Netting Savings" value={`$${activeFinancials.nettingSavings.toLocaleString()}`} icon={<ArrowDownRight className="w-5 h-5" />} />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <StatCard
+          title="Platform Fees Earned"
+          value={money(financials.platformFeeRevenue)}
+          icon={<DollarSign className="w-5 h-5" />}
+        />
+        <StatCard
+          title="Processing Fees (estimated)"
+          value={money(financials.processingFeePassThrough)}
+          icon={<RefreshCw className="w-5 h-5" />}
+        />
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="bg-white p-6 rounded-2xl border border-slate-100"><h4 className="text-lg font-bold mb-6">Payment Split</h4><div className="flex items-center gap-4"><div className="flex-1 h-4 bg-slate-100 rounded-full overflow-hidden flex"><div style={{ width: `${activeFinancials.paymentSplit.internal}%` }} className="bg-emerald-500 h-full" /><div style={{ width: `${activeFinancials.paymentSplit.card}%` }} className="bg-blue-500 h-full" /></div></div><div className="mt-4 flex justify-between text-xs font-bold"><div className="flex items-center gap-2"><div className="w-3 h-3 bg-emerald-500 rounded-full" /> Internal ({activeFinancials.paymentSplit.internal}%)</div><div className="flex items-center gap-2"><div className="w-3 h-3 bg-blue-500 rounded-full" /> Card ({activeFinancials.paymentSplit.card}%)</div></div></div>
-        {/* "Aggregate Wallet Balance -- total capital held in platform wallets"
-            was removed with the custodial wallet on 22 December 2026. The
-            platform holds no member funds, which is the point: a marketplace
-            that never holds a balance does not need a money-transmitter
-            licence. Platform revenue is the card shown beside this one. */}
+
+      <div className="bg-white p-6 rounded-2xl border border-slate-100 space-y-3">
+        <h4 className="text-lg font-bold">What these two figures are</h4>
+        <p className="text-xs font-medium text-slate-500 leading-relaxed">
+          <strong>Platform fees earned</strong> is the sum of the 1% share on every completed sale, taken
+          from the transactions themselves. <strong>Processing fees</strong> is an estimate, derived from
+          the average sale size rather than from Stripe&apos;s own figures, and it is pass-through: the card
+          price is set to cover it, so it is not revenue and is never split.
+        </p>
+        <p className="text-xs font-medium text-slate-500 leading-relaxed">
+          A payment split between card and internal balance used to sit here. Every sale is a card sale
+          now &mdash; the custodial balance was removed on 22 December, which is the point: a marketplace
+          that never holds a member balance does not need a money-transmitter licence. Netting savings
+          went with it, since there are no balances between which to net.
+        </p>
       </div>
     </div>
   );

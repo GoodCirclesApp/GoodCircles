@@ -80,8 +80,13 @@ export const IntegrityTestSuite: React.FC = () => {
       category: 'FINANCIAL_CORE',
       description: 'Validates that listings where COGS meets or exceeds net revenue after the 10% discount are rejected at write time.',
       run: async () => {
+        // The server's guard is `price * (1 - MEMBER_DISCOUNT_RATE) > cogs`, a
+        // STRICT inequality, so a listing that breaks exactly even is rejected.
+        // The first case asserted the opposite of what its own comment said --
+        // shouldPass: true beside "90>90 is false → reject" -- so this test
+        // failed against correct behaviour and reported the product as broken.
         const cases = [
-          { price: 100, cogs: 90, shouldPass: true },  // price×0.9=90, 90>90 is false → reject
+          { price: 100, cogs: 90, shouldPass: false },  // price×0.9=90, 90>90 is false → reject
           { price: 100, cogs: 89, shouldPass: true },   // price×0.9=90 > 89 → accept
           { price: 100, cogs: 100, shouldPass: false },  // at cost → reject
           { price: 100, cogs: 110, shouldPass: false },  // below cost → reject
