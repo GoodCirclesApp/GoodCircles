@@ -164,12 +164,38 @@ async function step(
 }
 
 /**
+ * Dismiss anything modal that a fresh browser profile opens on arrival.
+ *
+ * A merchant's first visit opens MerchantWelcomeKit, whose backdrop is
+ * `absolute inset-0 bg-black/70` over the whole viewport. That is correct modal
+ * behaviour -- a real merchant closes it and never sees it again, because the
+ * "seen" flag is stored per browser. But every test run gets a brand new
+ * browser profile, so the runner met it every time and Playwright reported
+ * `<div class="absolute inset-0 bg-black/70 backdrop-blur-sm"> ... intercepts
+ * pointer events` against the menu toggle. Four merchant navigation steps
+ * failed on a modal that was working exactly as designed.
+ */
+async function dismissFirstRunModals(page: import('playwright').Page): Promise<void> {
+  // Named precisely. A bare "Close" would also hit whatever drawer or dialog a
+  // page legitimately has open, since this runs before every navigation click.
+  const closers = ['Close the welcome kit'];
+  for (const name of closers) {
+    const btn = page.getByRole('button', { name, exact: true }).first();
+    if (await btn.isVisible({ timeout: 1_000 }).catch(() => false)) {
+      await btn.click({ timeout: 3_000 }).catch(() => {});
+      await page.waitForTimeout(250);
+    }
+  }
+}
+
+/**
  * The app's navigation lives inside `{isMenuOpen && ...}` and starts closed, so
  * every nav entry is absent from the DOM until the hamburger is pressed. Each
  * entry also closes the menu again when clicked, so it has to be reopened
  * before the next one.
  */
 async function openNav(page: import('playwright').Page): Promise<void> {
+  await dismissFirstRunModals(page);
   const toggle = page.getByRole('button', { name: 'Toggle menu' });
   if (!(await toggle.isVisible({ timeout: 5_000 }).catch(() => false))) {
     throw new Error('The navigation toggle ("Toggle menu") was not found.');
@@ -301,6 +327,22 @@ async function adminSuite(
 
     results.push(await step(page, 'Admin portal initial render', async () => {
       await page.waitForSelector('body', { timeout: 10_000 });
+    }, errors));
+
+    /**
+     * Signing in as a platform admin lands on the marketplace, not the portal.
+     * The portal is a separate view, opened by "Enter Admin Portal" on the
+     * Admin Control Center card. This suite never clicked it, so every "Admin
+     * view: X" step was looking for a sidebar that was not on screen -- and all
+     * twelve passed anyway, because the old helper treated "not found" as
+     * success. They turned red the moment it stopped doing that, which is how
+     * this was finally visible.
+     */
+    results.push(await step(page, 'Enter the admin portal', async p => {
+      await dismissFirstRunModals(p);
+      await tryClick(p, 'Enter Admin Portal');
+      await p.getByRole('button', { name: 'System Dashboard' }).first()
+        .waitFor({ state: 'visible', timeout: 10_000 });
     }, errors));
 
     // Click through every sidebar item and check for crashes
