@@ -302,9 +302,11 @@ export const runSystemTests = async (req: Request, res: Response) => {
       await hit(tok, 'GET', '/api/auth/profile'),
     ]));
 
-    results.push(await workflow('nb-wallet', 'Neighbor', 'Wallet balance accessible', neighbor, async (tok) => [
-      await hit(tok, 'GET', '/api/wallet/balance'),
-    ]));
+    // 'nb-wallet' asserted GET /api/wallet/balance. The custodial wallet and
+    // its routes were deleted on 22 December 2026 -- holding a member balance
+    // is stored value, which is what money-transmitter licensing governs. The
+    // endpoint returning "Cannot GET" is the correct outcome, so the assertion
+    // went rather than the route.
 
     results.push(await workflow('nb-marketplace', 'Neighbor', 'Browse marketplace', neighbor, async (tok) => [
       await hit(tok, 'GET', '/api/marketplace/search'),
@@ -464,9 +466,10 @@ export const runSystemTests = async (req: Request, res: Response) => {
       await hit(tok, 'GET', '/api/admin/flags'),
     ]));
 
-    results.push(await workflow('pl-demo-mode', 'Platform Admin', 'Demo mode setting loads', platform, async (tok) => [
-      await hit(tok, 'GET', '/api/admin/demo-mode'),
-    ]));
+    // 'pl-demo-mode' asserted GET /api/admin/demo-mode, which does not exist
+    // anywhere in server/src and, as far as the code shows, never did. Feature
+    // state is read through GET /api/admin/flags, which 'pl-flags' above
+    // already covers.
 
     results.push(await workflow('pl-cdfi', 'Platform Admin', 'CDFI applicant list loads', platform, async (tok) => [
       await hit(tok, 'GET', '/api/admin/cdfi'),

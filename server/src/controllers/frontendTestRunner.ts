@@ -78,6 +78,11 @@ const ADMIN_VIEWS = [
   'CDFI Partners',
   'Audit Log',
   'Admin Settings',
+  // Added 24 December: the merchant review queue is the only route by which a
+  // business can begin trading, and until that day the governance hub rendered
+  // a localStorage mock of it. It belongs in a sweep that checks for crashes.
+  'Merchant Review',
+  'Error Monitor',
 ];
 
 // ── Core helpers ──────────────────────────────────────────────────────────────
@@ -158,21 +163,63 @@ async function step(
   };
 }
 
+/**
+ * The app's navigation lives inside `{isMenuOpen && ...}` and starts closed, so
+ * every nav entry is absent from the DOM until the hamburger is pressed. Each
+ * entry also closes the menu again when clicked, so it has to be reopened
+ * before the next one.
+ */
+async function openNav(page: import('playwright').Page): Promise<void> {
+  const toggle = page.getByRole('button', { name: 'Toggle menu' });
+  if (!(await toggle.isVisible({ timeout: 5_000 }).catch(() => false))) {
+    throw new Error('The navigation toggle ("Toggle menu") was not found.');
+  }
+  await toggle.click({ timeout: 5_000 });
+}
+
+/**
+ * Click a navigation entry, and FAIL if it is not there.
+ *
+ * This used to be: look for the label, and click it only `if (visible)`. A
+ * label that did not exist made `visible` false, the function returned without
+ * doing anything, and the step was recorded as passed. Every "Navigate to: X"
+ * for a label this app does not have -- and the lists held several, including
+ * "Wallet" months after the wallet was deleted -- reported green while
+ * navigating nowhere. The one that failed, "Dashboard", failed only because the
+ * word happened to appear in some other visible element that could not be
+ * clicked. A navigation test that cannot fail is worse than no test.
+ */
+async function clickNav(
+  page: import('playwright').Page,
+  label: string,
+): Promise<void> {
+  await openNav(page);
+
+  const locator = page.getByRole('button', { name: label, exact: true }).or(
+    page.getByRole('link', { name: label, exact: true }),
+  ).first();
+
+  if (!(await locator.isVisible({ timeout: 5_000 }).catch(() => false))) {
+    throw new Error(`No navigation control named "${label}" is reachable from the menu.`);
+  }
+  await locator.click({ timeout: 5_000 });
+}
+
+/** For non-navigation controls on a page, where absence is still a failure. */
 async function tryClick(
   page: import('playwright').Page,
   label: string,
 ): Promise<void> {
-  // Try button, link, or role=menuitem matching the text
   const locator = page.getByRole('button', { name: label }).or(
     page.getByRole('link', { name: label }),
   ).or(
     page.getByText(label, { exact: true }),
   ).first();
 
-  const visible = await locator.isVisible({ timeout: 3_000 }).catch(() => false);
-  if (visible) {
-    await locator.click({ timeout: 5_000 });
+  if (!(await locator.isVisible({ timeout: 5_000 }).catch(() => false))) {
+    throw new Error(`No control named "${label}" was found on the page.`);
   }
+  await locator.click({ timeout: 5_000 });
 }
 
 // ── Suite runners ─────────────────────────────────────────────────────────────
@@ -226,7 +273,7 @@ async function roleSuite(
 
     for (const label of navClicks) {
       results.push(await step(page, `Navigate to: ${label}`, async p => {
-        await tryClick(p, label);
+        await clickNav(p, label);
       }, errors));
     }
 
@@ -300,16 +347,22 @@ export async function runFrontendTests(actors: {
   try {
     results.push(await publicSuite(browser));
 
+    // These must be the labels App.tsx actually renders. The previous lists
+    // asked for "Wallet" (deleted on 22 December), "Ledger" (it is "Public
+    // Ledger"), "Dashboard" (it is "Merchant Portal"), and "Listings",
+    // "Bookings", "Analytics", "Transactions", "Referrals" and "Payouts",
+    // none of which are navigation entries. Every one of them passed anyway,
+    // because the old helper treated "not found" as success.
     results.push(await roleSuite(browser, 'Neighbor', actors.neighbor, [
-      'Marketplace', 'Wallet', 'Impact', 'Ledger', 'Orders',
+      'Marketplace', 'Public Ledger', 'Orders', 'Causes', 'Leaderboard',
     ]));
 
     results.push(await roleSuite(browser, 'Merchant', actors.merchant, [
-      'Dashboard', 'Listings', 'Orders', 'Bookings', 'Analytics', 'Impact',
+      'Merchant Portal', 'Schedule', 'Incentives', 'Tax Center',
     ]));
 
     results.push(await roleSuite(browser, 'Nonprofit', actors.nonprofit, [
-      'Analytics', 'Transactions', 'Initiatives', 'Referrals', 'Payouts',
+      'Nonprofit Portal', 'Refer a Merchant', 'Tax Center',
     ]));
 
     results.push(await adminSuite(browser, actors.platform));
