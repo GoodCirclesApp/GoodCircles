@@ -10,7 +10,7 @@ import { IntegrityTestSuite } from './IntegrityTestSuite';
 import { CatalogMonitorDashboard } from './CatalogMonitorDashboard';
 import { SentinelSecurity } from './SentinelSecurity';
 import { GovernanceNotes } from './GovernanceNotes';
-import { MerchantApprovals } from './MerchantApprovals';
+import { MerchantReview } from './MerchantReview';
 import { ComplianceAudit } from './ComplianceAudit';
 import { ReferralPayouts } from './ReferralPayouts';
 import { GlobalLedger } from './GlobalLedger';
@@ -138,7 +138,7 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
       )}
 
       {governanceTab === 'TREASURY' && <TreasuryDashboard stats={treasuryStats} />}
-      {governanceTab === 'APPROVALS' && <MerchantApprovals />}
+      {governanceTab === 'APPROVALS' && <MerchantReview />}
       {governanceTab === 'REFERRAL_PAYOUTS' && <ReferralPayouts />}
       {governanceTab === 'COMPLIANCE' && <ComplianceAudit />}
       {governanceTab === 'NOTES' && <GovernanceNotes />}

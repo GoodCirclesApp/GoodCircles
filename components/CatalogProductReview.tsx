@@ -433,6 +433,15 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
   const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState<FilterOption>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  /**
+   * Every change here was optimistic and then fired at the server with only
+   * `.catch(console.error)`. A rejected promise is a network failure; an HTTP
+   * 401 or 500 is NOT one, so a refused save was dropped in silence while the
+   * row on screen kept the change. The merchant would have published a catalog
+   * believing their edits were saved. A failure now says so and names the
+   * product, because the screen cannot know how to undo an arbitrary edit.
+   */
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
 
   // Fetch products on mount
@@ -511,56 +520,84 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
     return h;
   }, []);
 
+  /** PUT one product change and insist the server actually accepted it. */
+  const persistProduct = useCallback(
+    async (productId: string, patch: Record<string, unknown>, what: string) => {
+      try {
+        const res = await fetch(`/api/catalog/import/${jobId}/products/${productId}`, {
+          method: 'PUT',
+          headers: authHeaders(),
+          body: JSON.stringify(patch),
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body?.error ?? `the server answered ${res.status}`);
+        }
+        setSaveError(null);
+      } catch (err: any) {
+        setSaveError(
+          `${what} was not saved (${err?.message ?? 'the request failed'}). ` +
+            'Reload this page before publishing -- what you see is not what the server holds.',
+        );
+      }
+    },
+    [jobId, authHeaders],
+  );
+
+  /** The same insistence for a bulk action, which moves many rows at once. */
+  const persistBulk = useCallback(
+    async (action: 'accept' | 'reject', productIds: string[]) => {
+      try {
+        const res = await fetch(`/api/catalog/import/${jobId}/bulk-action`, {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ action, productIds }),
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body?.error ?? `the server answered ${res.status}`);
+        }
+        setSaveError(null);
+      } catch (err: any) {
+        setSaveError(
+          `Bulk ${action} of ${productIds.length} products was not saved ` +
+            `(${err?.message ?? 'the request failed'}). Reload before publishing.`,
+        );
+      }
+    },
+    [jobId, authHeaders],
+  );
+
   const handleAccept = useCallback(
     (productId: string) => {
       updateProduct(productId, { status: 'ACCEPTED' });
-      fetch(`/api/catalog/import/${jobId}/products/${productId}`, {
-        method: 'PUT', headers: authHeaders(),
-        body: JSON.stringify({ status: 'ACCEPTED' }),
-      }).catch(console.error);
+      persistProduct(productId, { status: 'ACCEPTED' }, 'Accepting this product');
     },
-    [jobId, updateProduct, authHeaders],
+    [updateProduct, persistProduct],
   );
 
   const handleReject = useCallback(
     (productId: string) => {
       updateProduct(productId, { status: 'REJECTED' });
-      fetch(`/api/catalog/import/${jobId}/products/${productId}`, {
-        method: 'PUT', headers: authHeaders(),
-        body: JSON.stringify({ status: 'REJECTED' }),
-      }).catch(console.error);
+      persistProduct(productId, { status: 'REJECTED' }, 'Rejecting this product');
     },
-    [jobId, updateProduct, authHeaders],
+    [updateProduct, persistProduct],
   );
 
   const handleEdit = useCallback(
     (productId: string, edits: Partial<ReviewProduct>) => {
       updateProduct(productId, edits);
-      const token = localStorage.getItem('gc_auth_token');
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      fetch(`/api/catalog/import/${jobId}/products/${productId}`, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify(edits),
-      }).catch(console.error);
+      persistProduct(productId, edits, 'Your edit');
     },
-    [jobId, updateProduct],
+    [updateProduct, persistProduct],
   );
 
   const handleVerifyCogs = useCallback(
     (productId: string) => {
       updateProduct(productId, { cogsVerified: true });
-      const token = localStorage.getItem('gc_auth_token');
-      const headers: HeadersInit = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      fetch(`/api/catalog/import/${jobId}/products/${productId}`, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify({ cogsVerified: true }),
-      }).catch(console.error);
+      persistProduct(productId, { cogsVerified: true }, 'Confirming the cost of this product');
     },
-    [jobId, updateProduct],
+    [updateProduct, persistProduct],
   );
 
   // Bulk actions
@@ -575,10 +612,7 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
     setProducts((prev) =>
       prev.map((p) => eligibleIds.includes(p.id) ? { ...p, status: 'ACCEPTED' as const } : p),
     );
-    fetch(`/api/catalog/import/${jobId}/bulk-action`, {
-      method: 'POST', headers: authHeaders(),
-      body: JSON.stringify({ action: 'accept', productIds: eligibleIds }),
-    }).catch(console.error);
+    persistBulk('accept', eligibleIds);
   }, [products, jobId, authHeaders]);
 
   const handleBulkRejectAll = useCallback(() => {
@@ -589,10 +623,7 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
     setProducts((prev) =>
       prev.map((p) => pendingIds.includes(p.id) ? { ...p, status: 'REJECTED' as const } : p),
     );
-    fetch(`/api/catalog/import/${jobId}/bulk-action`, {
-      method: 'POST', headers: authHeaders(),
-      body: JSON.stringify({ action: 'reject', productIds: pendingIds }),
-    }).catch(console.error);
+    persistBulk('reject', pendingIds);
   }, [products, jobId, authHeaders]);
 
   // Publish
@@ -629,6 +660,12 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
 
   return (
     <div>
+      {saveError && (
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-4 mb-4">
+          <p className="text-xs font-bold text-red-700">{saveError}</p>
+        </div>
+      )}
+
       {/* Header + Summary */}
       <div className="bg-white rounded-2xl sm:rounded-[3rem] shadow-sm border border-gray-100 p-4 sm:p-6 mb-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

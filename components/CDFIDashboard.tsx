@@ -74,6 +74,8 @@ export const CDFIDashboard: React.FC = () => {
   // applications sat waiting.
   const [applicationsFailed, setApplicationsFailed] = useState(false);
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
+  /** A refused write says so on screen rather than only in the console. */
+  const [actionError, setActionError] = useState<string | null>(null);
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   const [isEvaluating, setIsEvaluating] = useState(false);
 
@@ -184,18 +186,27 @@ export const CDFIDashboard: React.FC = () => {
   const handleAction = async (action: 'approve' | 'deny') => {
     if (!selectedApp || !cdfiId) return;
     try {
-      await fetch(`/api/cdfi/${cdfiId}/applications/${selectedApp.id}/${action}`, {
+      // The response used to be discarded: a 401, a 403 or a 500 fell through
+      // to the refresh below and the officer watched the list reload as though
+      // the decision had been recorded. Approving or denying a loan is not
+      // something to report optimistically.
+      const res = await fetch(`/api/cdfi/${cdfiId}/applications/${selectedApp.id}/${action}`, {
         method: 'PUT',
         headers: authHeaders(),
         body: action === 'approve'
           ? JSON.stringify({ interestRate: evaluation?.suggestedInterestRate ?? 5, termMonths: evaluation?.suggestedTermMonths ?? 12 })
           : JSON.stringify({}),
       });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.error ?? `The ${action} was not recorded (${res.status}).`);
+      }
+      setActionError(null);
       fetchApplications();
       setSelectedApp(null);
       setEvaluation(null);
-    } catch (err) {
-      console.error(`Action ${action} failed`, err);
+    } catch (err: any) {
+      setActionError(err?.message ?? `The ${action} could not be recorded. Nothing was changed.`);
     }
   };
 
@@ -205,13 +216,19 @@ export const CDFIDashboard: React.FC = () => {
     if (!cdfiId) return;
     setUpdatingPkg(pkgId);
     try {
-      await fetch(`/api/cdfi/${cdfiId}/packages/${pkgId}/status`, {
+      const res = await fetch(`/api/cdfi/${cdfiId}/packages/${pkgId}/status`, {
         method: 'PUT',
         headers: authHeaders(),
         body: JSON.stringify({ status }),
       });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.error ?? `The status change was not saved (${res.status}).`);
+      }
+      setActionError(null);
       fetchPackages();
-    } catch (err) {
+    } catch (err: any) {
+      setActionError(err?.message ?? 'The status change could not be saved. Nothing was changed.');
       console.error('Package update failed', err);
     } finally {
       setUpdatingPkg(null);
@@ -275,6 +292,12 @@ export const CDFIDashboard: React.FC = () => {
 
   return (
     <div className="space-y-10 animate-in fade-in duration-500">
+      {actionError && (
+        <div className="px-5 py-3 bg-red-50 border border-red-200 rounded-2xl">
+          <p className="text-[11px] font-black text-red-700">{actionError}</p>
+        </div>
+      )}
+
       {isDemo && (
         <div className="flex items-center gap-3 px-5 py-3 bg-amber-50 border border-amber-200 rounded-2xl w-fit">
           <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />

@@ -16,24 +16,22 @@ export const FAQSection: React.FC<Props> = ({ role }) => {
   const [editQuestion, setEditQuestion] = useState('');
   const [editAnswer, setEditAnswer] = useState('');
 
+  /**
+   * The published FAQ, the same for everyone.
+   *
+   * This used to prefer a copy from localStorage (gc_faq_data), written by the
+   * removed "Amend Official Record" button. The effect was that an admin who
+   * had edited the FAQ saw their own version while every other visitor saw the
+   * original -- and believed the published text had changed. There is no FAQ
+   * endpoint, so there is nothing to read but the published content.
+   */
   useEffect(() => {
-    const saved = localStorage.getItem('gc_faq_data');
-    if (saved) {
-      setFaqs(JSON.parse(saved));
-    } else {
-      setFaqs(INITIAL_FAQ);
-    }
+    setFaqs(INITIAL_FAQ);
   }, []);
 
   const saveFaqs = (updated: FAQItem[]) => {
+    // No longer persists anywhere: see above. Editing needs a route first.
     setFaqs(updated);
-    localStorage.setItem('gc_faq_data', JSON.stringify(updated));
-  };
-
-  const handleEdit = (faq: FAQItem) => {
-    setEditingId(faq.id);
-    setEditQuestion(faq.question);
-    setEditAnswer(faq.answer);
   };
 
   const handleSaveEdit = () => {
@@ -183,17 +181,16 @@ export const FAQSection: React.FC<Props> = ({ role }) => {
                         <p className="text-slate-700 text-xl font-medium leading-relaxed italic whitespace-pre-wrap relative z-10">
                           {faq.answer}
                         </p>
-                        {isAdmin && (
-                          <button 
-                            onClick={(e) => { e.stopPropagation(); handleEdit(faq); }}
-                            className="mt-10 flex items-center gap-2 text-[#7851A9] hover:text-black text-[10px] font-black uppercase tracking-widest transition-colors relative z-10"
-                          >
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                            </svg>
-                            Amend Official Record
-                          </button>
-                        )}
+                        {/*
+                          An "Amend Official Record" button stood here. It saved
+                          to localStorage under gc_faq_data -- the editing
+                          admin's own browser -- and there is no FAQ endpoint on
+                          the server, so nothing it wrote was ever visible to a
+                          single other person. An admin correcting a published
+                          promise would have believed they had corrected it.
+                          Removed rather than disabled: editing the public FAQ
+                          needs a route before it needs a button.
+                        */}
                         <div className="absolute top-0 right-0 p-12 opacity-[0.03] group-hover/ans:opacity-[0.08] transition-opacity">
                            <svg className="w-24 h-24" fill="currentColor" viewBox="0 0 24 24"><path d="M11.645 20.91-.007-.003-.022-.012a15.247 15.247 0 0 1-.383-.218 25.18 25.18 0 0 1-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0 1 12 5.052 5.5 5.5 0 0 1 16.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 0 1-4.244 3.17 15.247 15.247 0 0 1-.383.219l-.022.012-.007.004-.003.001Z" /></svg>
                         </div>

@@ -25,7 +25,10 @@ export const GlobalLedger: React.FC<Props> = ({ orders, batches = [] }) => {
       await generateAccountingReport(orders);
       showToast('AI Audit Engine: Financial integrity across all 10/10/1 nodes verified. No drift detected.', 'success');
     } catch (err) {
-      showToast('AI Audit Engine encountered a synchronization error.', 'error');
+      // Not a synchronization error: the AI services are not reachable from
+      // the browser at all (see the audit note on _aiClient). Say that instead
+      // of implying a transient fault that waiting will cure.
+      showToast('The AI audit is not available: it is not connected to a server.', 'error');
     } finally {
       setIsAuditing(false);
     }
@@ -35,6 +38,21 @@ export const GlobalLedger: React.FC<Props> = ({ orders, batches = [] }) => {
     <div className="space-y-12 animate-in fade-in duration-500">
       <div className="bg-white rounded-[4rem] border border-[#CA9CE1]/30 p-12 md:p-20 shadow-sm overflow-hidden">
         
+        {/*
+          Both views below read from the client-side ledger store, which keeps
+          its orders and settlement batches in this browser's localStorage under
+          gc_orders and gc_batches. Nothing in the application writes those keys,
+          and no request is made to the server here. Calling it a settlement
+          ledger without saying so invited exactly the reading the removed
+          treasury figures invited: that this is the platform's books.
+        */}
+        <div className="mb-10 p-5 rounded-2xl bg-amber-50 border border-amber-100">
+          <p className="text-[11px] font-bold text-amber-800">
+            These records are held in this browser, not in the platform ledger. For the database's own
+            record of sales and refunds, use Transactions in the admin portal.
+          </p>
+        </div>
+
         <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-10 mb-16">
           <div>
             <h3 className="text-3xl font-black italic uppercase tracking-tighter">Settlement Ledger</h3>

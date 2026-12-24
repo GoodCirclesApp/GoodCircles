@@ -10,6 +10,8 @@ import { ReferralService } from '../services/referralService';
 import { sendMerchantOrderEmail, sendCustomerReceiptEmail } from '../services/emailService';
 import { cardPriceFromCashPrice, cardCostUplift } from '../lib/cardPricing';
 import { payoutTransaction } from '../services/transferService';
+import { TreasuryService } from '../services/treasuryService';
+import { Decimal } from '@prisma/client/runtime/library';
 import { FeatureFlagService } from '../services/featureFlagService';
 
 
@@ -276,10 +278,44 @@ export const handleWebhook = async (req: Request, res: Response) => {
       // this idempotent at the row level: a replayed event, or one arriving after
       // a refund, matches nothing and cannot resurrect the row. Only a PENDING
       // transaction can become COMPLETED.
-      const promoted = await prisma.transaction.updateMany({
-        where: { id: transaction.id, status: 'PENDING' },
-        data: { status: 'COMPLETED', completedAt: new Date() },
+      //
+      // The platform treasury is credited in the SAME database transaction as
+      // the promotion, and only when this call is the one that promoted the row.
+      //
+      // creditPlatformTreasury had no callers at all between 22 and 24 December
+      // 2026: removing the custodial wallet took out both of the paths that used
+      // to call it, and the service was lifted into its own file without being
+      // re-wired to card settlement. So PlatformAccount and PlatformLedgerEntry
+      // were written by nothing and the platform's own ledger stayed empty.
+      // Nothing was lost -- every sale records its platformFee on the
+      // Transaction row, which is what the referral coverage check reads -- but
+      // the platform could not state its own revenue from its own ledger.
+      //
+      // Sharing the promotion's transaction is what makes this safe to retry: a
+      // redelivered webhook finds the row already COMPLETED, promotes nothing,
+      // and credits nothing, so the fee cannot be banked twice.
+      const promoted = await prisma.$transaction(async (tx) => {
+        const result = await tx.transaction.updateMany({
+          where: { id: transaction.id, status: 'PENDING' },
+          data: { status: 'COMPLETED', completedAt: new Date() },
+        });
+
+        if (result.count > 0) {
+          const platformFee = new Decimal(transaction.platformFee as any);
+          if (platformFee.greaterThan(0)) {
+            await TreasuryService.creditPlatformTreasury(
+              platformFee,
+              'PLATFORM_FEE',
+              `Platform fee on transaction ${transaction.id}`,
+              transaction.id,
+              tx,
+            );
+          }
+        }
+
+        return result;
       });
+
       if (promoted.count === 0 && transaction.status !== 'COMPLETED') {
         logger.warn('[Payment] transaction not promoted to COMPLETED', {
           requestId: (req as any).id, eventId: event.id,
