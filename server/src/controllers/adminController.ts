@@ -1139,9 +1139,12 @@ export const markReferralPayoutPaid = async (req: AuthRequest, res: Response) =>
     return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' });
   }
 
+  // req.params is typed string | string[] here, as everywhere else in this file.
+  const payoutId = req.params.id as string;
+
   try {
     const result = await ReferralPayoutService.markPaid({
-      payoutId: req.params.id,
+      payoutId,
       adminUserId: req.user.id,
       method: parsed.data.method,
       reference: parsed.data.reference,
@@ -1162,7 +1165,7 @@ export const markReferralPayoutPaid = async (req: AuthRequest, res: Response) =>
     await writeAuditLog(
       req.user.id,
       result.covered ? 'REFERRAL_BONUS_MARKED_PAID' : 'REFERRAL_BONUS_MARKED_PAID_UNCOVERED',
-      req.params.id,
+      payoutId,
       `${result.amount} to ${result.nonprofitOrgName} by ${parsed.data.method}, ref ${parsed.data.reference}` +
         (result.covered
           ? ''
