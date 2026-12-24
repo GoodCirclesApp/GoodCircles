@@ -3,6 +3,7 @@ import {
   FlaskConical, Play, CheckCircle2, XCircle, ChevronDown, ChevronRight,
   AlertTriangle, Clock, Shield, RefreshCw, Terminal, Monitor,
 } from 'lucide-react';
+import { apiClient } from '../services/apiClient';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -205,16 +206,22 @@ export default function AdminIntegrityTest() {
     setError(null);
     setReport(null);
     try {
-      const token = localStorage.getItem('gc_auth_token');
-      const res = await fetch('/api/admin/test/run', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` },
-      });
-      if (!res.ok) {
-        const txt = await res.text().catch(() => '');
-        throw new Error(`Server returned ${res.status}: ${txt.slice(0, 200)}`);
-      }
-      setReport(await res.json());
+      /**
+       * Through apiClient, not a raw fetch with a token read out of
+       * localStorage.
+       *
+       * Access tokens last fifteen minutes. This screen read one directly and
+       * sent it with no refresh, so an admin who had the portal open for a
+       * quarter of an hour -- which is entirely normal while reading a report --
+       * pressed Run and got "Server returned 403: Invalid or expired token",
+       * while every other screen carried on working because apiClient had
+       * quietly refreshed behind them. The run had not failed; the request had
+       * never been authorised.
+       *
+       * apiClient attaches the current token, retries once after refreshing on
+       * a 401 or 403, and throws with the server's own message.
+       */
+      setReport(await apiClient.post<TestRunReport>('/admin/test/run', {}));
     } catch (err: any) {
       setError(err.message ?? 'Unknown error');
     } finally {
