@@ -163,7 +163,27 @@ export const getMyListings = async (req: AuthRequest, res: Response) => {
     const listings = await prisma.productService.findMany({
       where: { merchantId: merchant.id }
     });
-    res.json(listings);
+
+    /**
+     * Decimal columns serialise to STRINGS in JSON, and this used to hand back
+     * the raw rows. The merchant's own listings screen called price.toFixed(2)
+     * on that string, threw "price.toFixed is not a function", and the error
+     * boundary replaced the whole merchant portal with "Oops! Something went
+     * wrong."
+     *
+     * It was invisible for as long as nobody had a listing: with none, the
+     * screen renders its empty state and never touches price. The first
+     * listing any merchant created would have broken the screen they created
+     * it from -- found on 24 December by creating one.
+     *
+     * The public marketplace endpoint already converts these; this one is now
+     * consistent with it. cogs stays, because a merchant may see their own cost.
+     */
+    res.json(listings.map(l => ({
+      ...l,
+      price: Number(l.price),
+      cogs: Number(l.cogs),
+    })));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

@@ -175,8 +175,10 @@ export const MerchantListings: React.FC = () => {
               </div>
               <div className="hidden md:block text-right px-8 border-x border-slate-50">
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Pricing</p>
-                <p className="text-sm font-black italic">${l.price.toFixed(2)}</p>
-                <p className="text-[10px] font-medium text-slate-400">COGS: ${l.cogs.toFixed(2)}</p>
+                {/* Number() first: a Decimal arriving as a string used to throw
+                    here and take the whole portal down with it. */}
+                <p className="text-sm font-black italic">${Number(l.price ?? 0).toFixed(2)}</p>
+                <p className="text-[10px] font-medium text-slate-400">COGS: ${Number(l.cogs ?? 0).toFixed(2)}</p>
               </div>
               <div className="flex gap-2">
                 <button 
