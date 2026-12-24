@@ -11,6 +11,7 @@ import { PriceSentinelService } from '../services/priceSentinelService';
 import { FeatureFlagService, FeatureFlags } from '../services/featureFlagService';
 import { ErrorLogService } from '../services/errorLogService';
 import { LocalDollarGraphService } from '../services/localDollarGraphService';
+import { ReferralPayoutService } from '../services/referralPayoutService';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 
@@ -1080,6 +1081,95 @@ export const reconcileLocalDollarGraph = async (req: AuthRequest, res: Response)
     const written = await LocalDollarGraphService.reconcile(5000);
     await writeAuditLog(req.user.id, 'LDG_RECONCILE', undefined, JSON.stringify({ written }));
     res.json({ written });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+
+/**
+ * Referral bonuses Good Circles owes but has not paid.
+ *
+ * Read-only, and available to PLATFORM_VIEWER as well -- seeing what is owed is
+ * not spending it. Recording a payment is gated separately.
+ */
+export const getOwedReferralPayouts = async (req: AuthRequest, res: Response) => {
+  if (!req.user || (req.user.role !== 'PLATFORM' && req.user.role !== 'PLATFORM_VIEWER')) {
+    return res.status(403).json({ error: 'Unauthorized' });
+  }
+
+  try {
+    const owed = await ReferralPayoutService.listOwed();
+    const totalOwed = owed.reduce((sum, p) => sum + Number(p.amount), 0);
+
+    res.json({
+      owed,
+      totalOwed: totalOwed.toFixed(2),
+      basis:
+        'These are obligations earned by nonprofits whose referred merchants crossed a bonus tier. ' +
+        'Good Circles pays them from its own bank account; this screen records that a payment was made ' +
+        'and does not move any money itself. Payee bank details are not held in this system.',
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+const markReferralPaidSchema = z.object({
+  method: z.enum(['ACH', 'CHECK', 'WIRE', 'OTHER']),
+  reference: z.string().trim().min(3).max(120),
+  paidAt: z.string().datetime().optional(),
+  overrideReason: z.string().trim().min(10).max(500).optional(),
+  expectedAmount: z.string().optional(),
+});
+
+/**
+ * Record that a referral bonus was paid from the Good Circles bank account.
+ *
+ * PLATFORM only -- blockViewOnly on the route keeps PLATFORM_VIEWER out, because
+ * this is the act of declaring money gone.
+ */
+export const markReferralPayoutPaid = async (req: AuthRequest, res: Response) => {
+  if (!req.user || req.user.role !== 'PLATFORM') {
+    return res.status(403).json({ error: 'Unauthorized' });
+  }
+
+  const parsed = markReferralPaidSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid request' });
+  }
+
+  try {
+    const result = await ReferralPayoutService.markPaid({
+      payoutId: req.params.id,
+      adminUserId: req.user.id,
+      method: parsed.data.method,
+      reference: parsed.data.reference,
+      paidAt: parsed.data.paidAt ? new Date(parsed.data.paidAt) : undefined,
+      overrideReason: parsed.data.overrideReason,
+      expectedAmount: parsed.data.expectedAmount,
+    });
+
+    if (!result.ok) {
+      // 409: the request was well-formed, the row's state refuses it.
+      //
+      // `error` carries the same text as `message` because apiClient reads only
+      // `error` when it throws -- without it the admin would be told "API
+      // Request failed with status 409" instead of what actually stopped them.
+      return res.status(409).json({ ...result, error: result.message });
+    }
+
+    await writeAuditLog(
+      req.user.id,
+      result.covered ? 'REFERRAL_BONUS_MARKED_PAID' : 'REFERRAL_BONUS_MARKED_PAID_UNCOVERED',
+      req.params.id,
+      `${result.amount} to ${result.nonprofitOrgName} by ${parsed.data.method}, ref ${parsed.data.reference}` +
+        (result.covered
+          ? ''
+          : ` -- OVERRIDE, platform fees ${result.platformFeesAtPayout}: ${parsed.data.overrideReason}`),
+    );
+
+    res.json(result);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

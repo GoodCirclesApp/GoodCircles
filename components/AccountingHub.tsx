@@ -12,6 +12,7 @@ import { SentinelSecurity } from './SentinelSecurity';
 import { GovernanceNotes } from './GovernanceNotes';
 import { MerchantApprovals } from './MerchantApprovals';
 import { ComplianceAudit } from './ComplianceAudit';
+import { ReferralPayouts } from './ReferralPayouts';
 import { GlobalLedger } from './GlobalLedger';
 import { RegionalGovernance } from './RegionalGovernance';
 import { TreasuryDashboard } from './TreasuryDashboard';
@@ -41,7 +42,7 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
     ? (openFlagCount / products.length) * 100
     : null;
 
-  const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'LEDGER' | 'INTEGRITY' | 'CATALOG' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'NOTES' | 'REGIONS' | 'TREASURY' | 'MEDIATION'>('HEALTH');
+  const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'LEDGER' | 'INTEGRITY' | 'CATALOG' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'NOTES' | 'REGIONS' | 'TREASURY' | 'MEDIATION' | 'REFERRAL_PAYOUTS'>('HEALTH');
   
   const { batches, treasuryStats, resolveDispute } = useLedgerStore();
   const { allRegions, updateCommunityPolicy } = useRegionalStore();
@@ -63,6 +64,7 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
           />
           <TabButton active={governanceTab === 'REGIONS'} onClick={() => setGovernanceTab('REGIONS')} label="Governance" />
           <TabButton active={governanceTab === 'APPROVALS'} onClick={() => setGovernanceTab('APPROVALS')} label="Approvals" />
+          <TabButton active={governanceTab === 'REFERRAL_PAYOUTS'} onClick={() => setGovernanceTab('REFERRAL_PAYOUTS')} label="Referral Payouts" highlight="gold" />
           <TabButton active={governanceTab === 'COMPLIANCE'} onClick={() => setGovernanceTab('COMPLIANCE')} label="Compliance" highlight="red" />
           <TabButton active={governanceTab === 'SECURITY'} onClick={() => setGovernanceTab('SECURITY')} label="Security" highlight="red" />
           <TabButton active={governanceTab === 'CATALOG'} onClick={() => setGovernanceTab('CATALOG')} label="Catalog COGS" />
@@ -137,6 +139,7 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
 
       {governanceTab === 'TREASURY' && <TreasuryDashboard stats={treasuryStats} />}
       {governanceTab === 'APPROVALS' && <MerchantApprovals />}
+      {governanceTab === 'REFERRAL_PAYOUTS' && <ReferralPayouts />}
       {governanceTab === 'COMPLIANCE' && <ComplianceAudit />}
       {governanceTab === 'NOTES' && <GovernanceNotes />}
       {governanceTab === 'INTEGRITY' && <IntegrityTestSuite />}

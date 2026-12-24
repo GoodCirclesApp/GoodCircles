@@ -74,6 +74,9 @@ router.get('/sentinel-flags', adminController.getSentinelFlags);
 router.get('/cogs/flags', adminController.getCogsFlags);
 // What the platform owes nonprofits in referral bonuses. Read-only.
 router.get('/referrals/summary', adminController.getReferralSummary);
+router.get('/referrals/payouts/owed', adminController.getOwedReferralPayouts);
+// blockViewOnly: recording a payment is spending, not viewing.
+router.post('/referrals/payouts/:id/mark-paid', blockViewOnly, adminController.markReferralPayoutPaid);
 router.post('/sentinel-flags/:flagId/resolve', adminController.resolveSentinelFlag);
 
 // Nonprofits

@@ -63,6 +63,7 @@ model User {
   emailRecipients     EmailRecipient[]
   passwordResetTokens PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
+  referralPayoutsPaid  ReferralBonusPayout[] @relation("ReferralPayoutsPaid")
 }
 
 model MerchantReferral {
@@ -97,7 +98,30 @@ model ReferralBonusPayout {
   tier                     ReferralBonusTier @relation(fields: [tierId], references: [id])
   amount                   Decimal
   nonprofitFundingAtPayout Decimal
-  paidAt                   DateTime          @default(now())
+
+  /// When the merchant's sales crossed this tier. Named paidAt until 23
+  /// December 2026, with @default(now()), which stamped every obligation as
+  /// paid the instant it was earned.
+  earnedAt                 DateTime          @default(now())
+
+  /// OWED until a person records a payment made from the Good Circles bank
+  /// account; PAID once they have. Nothing in the code moves money.
+  status                   String            @default("OWED")
+
+  /// Set only by an admin recording a real payment. Null means unpaid.
+  paidAt                   DateTime?
+  paymentMethod            String?
+  /// The admin's own confirmation number from their bank. No account or
+  /// routing numbers are stored here, or anywhere else in this table.
+  paymentReference         String?
+  paidByUserId             String?
+  paidBy                   User?             @relation("ReferralPayoutsPaid", fields: [paidByUserId], references: [id], onDelete: SetNull)
+
+  /// Platform fees earned from the referred merchant at the moment of payment,
+  /// so the coverage decision stays auditable after later sales move the totals.
+  platformFeesAtPayout     Decimal?
+  /// Why an admin paid a bonus the platform fees did not cover.
+  overrideReason           String?
 
   /// A tier pays ONCE per referral, enforced by the database rather than by a
   /// read-then-write check in application code.
