@@ -32,6 +32,10 @@ router.get('/users/:userId', adminController.getUserDetail);
 router.put('/users/:userId/status', adminController.updateUserStatus);
 router.put('/users/:userId', adminController.editUser);
 router.post('/users/:userId/reset-password', adminController.resetUserPassword);
+// Support path for a member whose confirmation email never arrived. Correcting a
+// typo'd address goes through PUT /users/:userId, which now clears the old
+// confirmation; this sends the new link. Neither marks an address confirmed.
+router.post('/users/:userId/resend-confirmation', adminController.resendUserConfirmation);
 router.post('/users/:userId/credits', adminController.issueCredits);
 
 // Admin self-service

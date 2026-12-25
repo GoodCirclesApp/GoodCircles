@@ -12,6 +12,7 @@ import { FeatureFlagService, FeatureFlags } from '../services/featureFlagService
 import { ErrorLogService } from '../services/errorLogService';
 import { LocalDollarGraphService } from '../services/localDollarGraphService';
 import { ReferralPayoutService } from '../services/referralPayoutService';
+import { sendVerification } from '../services/emailVerificationService';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 
@@ -898,19 +899,91 @@ export const editUser = async (req: AuthRequest, res: Response) => {
   const schema = z.object({
     firstName: z.string().optional(),
     lastName: z.string().optional(),
-    email: z.string().email().optional(),
+    // Stored lowercase, as sign-in, password reset and the campaign tables all
+    // normalise the same way. Writing it as typed created an account whose address
+    // no longer matched the one its owner could sign in with.
+    email: z.string().email().transform((e) => e.trim().toLowerCase()).optional(),
     role: z.enum(['NEIGHBOR', 'MERCHANT', 'NONPROFIT', 'PLATFORM', 'PLATFORM_VIEWER', 'CDFI']).optional(),
     isActive: z.boolean().optional(),
   });
   try {
     const data = schema.parse(req.body);
-    const before = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, role: true, isActive: true } });
-    const user = await prisma.user.update({ where: { id: userId }, data });
-    await writeAuditLog(req.user.id, 'EDIT_USER', userId, JSON.stringify({ before, after: data }));
-    res.json(user);
+    const before = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, role: true, isActive: true, emailVerifiedAt: true },
+    });
+    if (!before) return res.status(404).json({ error: 'User not found', message: 'User not found' });
+
+    // Moving the address retires the confirmation that was proved against the old
+    // one. Keeping it would leave an account confirmed on an address nobody has
+    // ever answered, which is exactly what the publish/buy/sell gate exists to stop.
+    const emailChanged = data.email !== undefined && data.email !== before.email;
+    const update = emailChanged ? { ...data, emailVerifiedAt: null } : data;
+
+    const user = await prisma.user.update({ where: { id: userId }, data: update });
+    await writeAuditLog(
+      req.user.id,
+      emailChanged ? 'EDIT_USER_EMAIL_CHANGED' : 'EDIT_USER',
+      userId,
+      JSON.stringify({ before, after: update }),
+    );
+    res.json({ ...user, confirmationCleared: emailChanged });
   } catch (err: any) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues });
+    // A duplicate address is an ordinary thing for support to hit while fixing a
+    // typo, and it deserves a readable answer rather than a 500. apiClient reads
+    // `error`, so both keys carry the message.
+    if (err?.code === 'P2002') {
+      return res.status(409).json({
+        error: 'Another account already uses that email address.',
+        message: 'Another account already uses that email address.',
+      });
+    }
     res.status(500).json({ error: err.message });
+  }
+};
+
+/**
+ * Send a fresh confirmation link to a member who never received theirs.
+ *
+ * Deliberately does NOT mark the address confirmed. Confirmation exists to prove
+ * the member controls the address, and an admin cannot prove that on their behalf;
+ * support's job here is to correct a typo (editUser) and get a new link sent.
+ */
+export const resendUserConfirmation = async (req: AuthRequest, res: Response) => {
+  if (!req.user || req.user.role !== 'PLATFORM') return res.status(403).json({ error: 'Unauthorized' });
+  const userId = req.params.userId as string;
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, isActive: true, emailVerifiedAt: true },
+    });
+    if (!user) return res.status(404).json({ error: 'User not found', message: 'User not found' });
+    if (user.emailVerifiedAt) {
+      return res.status(409).json({
+        error: 'That address is already confirmed, so no link was sent.',
+        message: 'That address is already confirmed, so no link was sent.',
+      });
+    }
+    if (!user.isActive) {
+      return res.status(409).json({
+        error: 'That account is deactivated. Reactivate it before sending a link.',
+        message: 'That account is deactivated. Reactivate it before sending a link.',
+      });
+    }
+
+    const sent = await sendVerification(userId);
+    await writeAuditLog(req.user.id, 'RESEND_CONFIRMATION_EMAIL', userId, JSON.stringify({ email: user.email, sent }));
+    if (!sent) {
+      return res.status(502).json({
+        error: 'The link could not be sent. Check the Support Inbox and the Resend dashboard.',
+        message: 'The link could not be sent. Check the Support Inbox and the Resend dashboard.',
+      });
+    }
+    res.json({ sent: true, email: user.email });
+  } catch (err: any) {
+    logger.error('[admin] resendUserConfirmation failed', { userId, err: err?.message });
+    res.status(500).json({ error: err.message, message: err.message });
   }
 };
 

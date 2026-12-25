@@ -3,6 +3,7 @@ import {
   GC_DISCOUNT_RATE,
   DONATION_RATE,
   PLATFORM_FEE_RATE,
+  MERCHANT_PROFIT_RATE,
   CARD_PROCESSING_FEE,
   TAX_RATE
 } from '../constants';
@@ -126,7 +127,7 @@ export const IntegrityTestSuite: React.FC = () => {
         const netRevenue = price * (1 - GC_DISCOUNT_RATE); // $27
         const expectedDonation = netRevenue * DONATION_RATE;       // $2.70
         const expectedPlatform = netRevenue * PLATFORM_FEE_RATE;   // $0.27
-        const expectedMerchant = cogs + netRevenue * 0.89;          // $24.03
+        const expectedMerchant = cogs + netRevenue * MERCHANT_PROFIT_RATE; // $24.03
         const distributed = expectedDonation + expectedPlatform + expectedMerchant;
         if (Math.abs(distributed - netRevenue) > 0.001) {
           return { pass: false, error: `Clearance distribution does not balance. netRevenue=${netRevenue}, distributed=${distributed.toFixed(4)}.`, solution: "Ensure calculateDistribution uses effectiveRevenue − COGS with COGS=0 for clearance." };
@@ -148,7 +149,7 @@ export const IntegrityTestSuite: React.FC = () => {
         const netProfit = msrp - discount - cogs;  // $30
         const donation = netProfit * DONATION_RATE; // $3.00
         const platformFee = netProfit * PLATFORM_FEE_RATE; // $0.30
-        const merchantShare = netProfit * 0.89; // $26.70
+        const merchantShare = netProfit * MERCHANT_PROFIT_RATE; // $26.70
         const neighborPays = msrp - discount; // $90
         const balanceCheck = Math.round((cogs + merchantShare + donation + platformFee) * 100);
         if (balanceCheck !== Math.round(neighborPays * 100)) {

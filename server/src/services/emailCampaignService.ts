@@ -168,7 +168,11 @@ export async function handleDeliveryEvent(parsed: any): Promise<void> {
   if (!mapping || !resendId) return;
 
   const recipient = await prisma.emailRecipient.findFirst({ where: { resendId } });
-  if (!recipient) { console.warn(`[EmailWebhook] no recipient matched resendId=${resendId}`); return; }
+  // Not a warning: every transactional email (confirmation, password reset, receipts)
+  // produces Resend webhooks with no campaign recipient behind them, so this is the
+  // normal case rather than a fault. Logged at info so campaign debugging still has it
+  // without the routine traffic reading as a problem in the Railway log.
+  if (!recipient) { console.log(`[EmailWebhook] no campaign recipient for resendId=${resendId} (expected for transactional mail)`); return; }
 
   // Per-event idempotency: each event type is counted at most once (its timestamp field
   // is null until first seen). Prevents double-counting on Resend retries/replays.
