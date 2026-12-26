@@ -3,6 +3,7 @@ import { logger } from '../utils/logger';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { z } from 'zod';
+import { toJson } from '../lib/decimalJson';
 
 
 
@@ -247,7 +248,7 @@ export const listInitiatives = async (req: Request, res: Response) => {
         }
       }
     });
-    res.json(initiatives);
+    res.json(toJson(initiatives));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -264,7 +265,7 @@ export const getInitiativeDetail = async (req: Request, res: Response) => {
       }
     });
     if (!initiative) return res.status(404).json({ error: 'Initiative not found' });
-    res.json(initiative);
+    res.json(toJson(initiative));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

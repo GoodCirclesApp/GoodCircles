@@ -124,7 +124,7 @@ export const getTransactions = async (req: AuthRequest, res: Response) => {
         refund: { select: { id: true, neighborRefund: true } }
       }
     });
-    res.json(transactions);
+    res.json(toJson(transactions));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -1039,7 +1039,7 @@ export const issueCredits = async (req: AuthRequest, res: Response) => {
       },
     });
     await writeAuditLog(req.user.id, 'ISSUE_CREDITS', userId, JSON.stringify({ amount, reason }));
-    res.json({ success: true, credit });
+    res.json(toJson({ success: true, credit }));
   } catch (err: any) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues });
     res.status(500).json({ error: err.message });
@@ -1051,6 +1051,7 @@ export const issueCredits = async (req: AuthRequest, res: Response) => {
 // ── Demo reset (expose existing betaController logic) ────────────────────────
 // Imports resetBetaTransactions from betaController and re-exports under admin route
 import { resetBetaTransactions } from './betaController';
+import { toJson } from '../lib/decimalJson';
 export { resetBetaTransactions as adminResetDemo };
 
 // ── Feature flags management ─────────────────────────────────────────────────

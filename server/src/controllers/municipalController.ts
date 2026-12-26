@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { MunicipalService } from '../services/municipalService';
+import { toJson } from '../lib/decimalJson';
 
 
 
@@ -18,7 +19,7 @@ export const getMunicipalDashboard = async (req: Request, res: Response) => {
       orderBy: { period: 'asc' },
     });
     const region = accessToken.partner.region;
-    res.json({ region, metrics });
+    res.json(toJson({ region, metrics }));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

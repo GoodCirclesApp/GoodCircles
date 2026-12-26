@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { DonationReceiptService } from '../services/donationReceiptService';
 import { getAccountReadiness, createConnectAccount, createAccountLink } from '../services/stripeService';
 import { logger } from '../utils/logger';
+import { toJson } from '../lib/decimalJson';
 
 
 
@@ -325,7 +326,7 @@ export const createInitiative = async (req: AuthRequest, res: Response) => {
       }
     });
 
-    res.json(initiative);
+    res.json(toJson(initiative));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -445,7 +446,7 @@ export const getNonprofitListings = async (req: AuthRequest, res: Response) => {
     const merchant = await prisma.merchant.findUnique({ where: { userId: req.user.id } });
     if (!merchant) return res.json([]);
     const listings = await prisma.productService.findMany({ where: { merchantId: merchant.id } });
-    res.json(listings);
+    res.json(toJson(listings));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

@@ -3,7 +3,6 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { apiClient } from '../services/apiClient';
 import { Order, UserRole, Product } from '../types';
 import { GlobalStats } from '../hooks/useGoodCirclesStore';
-import { useLedgerStore } from '../hooks/useLedgerStore';
 import { useRegionalStore } from '../hooks/useRegionalStore';
 import { EcosystemHealthHUD } from './EcosystemHealthHUD';
 import { IntegrityTestSuite } from './IntegrityTestSuite';
@@ -40,32 +39,28 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
     ? (openFlagCount / products.length) * 100
     : null;
 
-  // LEDGER and TREASURY were removed on 26 December. Both read useLedgerStore,
-  // which is browser storage nothing writes to, so both showed zero whatever the
-  // database held — beside Transaction Monitoring and Financial Overview in the
-  // same portal, which read the server and are correct. Two tabs showing zero
-  // next to two showing the truth is how an admin stops trusting the panel.
-  const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'INTEGRITY' | 'CATALOG' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'NOTES' | 'REGIONS' | 'MEDIATION' | 'REFERRAL_PAYOUTS'>('HEALTH');
+  // LEDGER, TREASURY and MEDIATION were all removed on 26 December. All three read
+  // useLedgerStore — browser storage nothing writes to — so all three showed zero
+  // whatever the database held, beside Transaction Monitoring and Financial
+  // Overview in this same portal, which read the server and are correct. Tabs
+  // showing zero next to tabs showing the truth is how an admin stops trusting
+  // the panel.
+  //
+  // Mediation was the worst of them. There is no dispute model, no dispute route
+  // and no dispute controller anywhere on the server, so the Resolution Center
+  // could never have shown a case. Its "Resolve & Credit" button wrote a status
+  // into the admin's own browser while announcing that a member had been
+  // credited. Until a real dispute process exists, a disputed sale is handled
+  // through Admin Portal → Transaction Monitoring → REFUND, which is real and
+  // goes through Stripe.
+  const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'INTEGRITY' | 'CATALOG' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'NOTES' | 'REGIONS' | 'REFERRAL_PAYOUTS'>('HEALTH');
 
-  // Still from the local store, and still empty for the same reason: Mediation
-  // reads disputes off the browser-local orders. Recorded in the audit rather
-  // than changed here, because it was not part of what was decided.
-  const { resolveDispute } = useLedgerStore();
-  const { allRegions, updateCommunityPolicy } = useRegionalStore();
-
-  const disputedOrders = useMemo(() => orders.filter(o => o.disputeStatus === 'OPEN'), [orders]);
 
   return (
     <div className="space-y-16 animate-in fade-in duration-700">
       {currentRole === 'PLATFORM' && (
         <div className="flex bg-slate-100 p-1.5 rounded-[2rem] w-fit mx-auto overflow-x-auto scrollbar-hide max-w-full">
           <TabButton active={governanceTab === 'HEALTH'} onClick={() => setGovernanceTab('HEALTH')} label="Ecosystem Health" />
-          <TabButton 
-            active={governanceTab === 'MEDIATION'} 
-            onClick={() => setGovernanceTab('MEDIATION')} 
-            label={`Mediation ${disputedOrders.length > 0 ? `(${disputedOrders.length})` : ''}`} 
-            highlight={disputedOrders.length > 0 ? 'red' : undefined} 
-          />
           <TabButton active={governanceTab === 'REGIONS'} onClick={() => setGovernanceTab('REGIONS')} label="Governance" />
           <TabButton active={governanceTab === 'APPROVALS'} onClick={() => setGovernanceTab('APPROVALS')} label="Approvals" />
           <TabButton active={governanceTab === 'REFERRAL_PAYOUTS'} onClick={() => setGovernanceTab('REFERRAL_PAYOUTS')} label="Referral Payouts" highlight="gold" />
@@ -96,50 +91,6 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
         </div>
       )}
 
-      {governanceTab === 'MEDIATION' && (
-        <div className="bg-white rounded-[4rem] p-12 border border-[#A20021]/20 shadow-sm space-y-12 animate-in fade-in duration-500">
-           <header className="max-w-xl">
-              <h3 className="text-3xl font-black italic uppercase tracking-tighter">Resolution Center</h3>
-              <p className="text-slate-500 font-medium">Platform arbitration for merchant settlement disputes.</p>
-           </header>
-           <div className="grid grid-cols-1 gap-6">
-              {disputedOrders.length === 0 ? (
-                <div className="py-24 text-center border-2 border-dashed border-slate-100 rounded-[3rem] opacity-40">
-                   <p className="font-black text-slate-400 italic">No active disputes requiring arbitration.</p>
-                </div>
-              ) : (
-                disputedOrders.map(o => (
-                  <div key={o.id} className="p-10 bg-slate-50 rounded-[3rem] border border-slate-100 flex flex-col md:flex-row items-center justify-between gap-10">
-                     <div className="flex-1 space-y-4">
-                        <div>
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Hash: GC-{o.id?.slice(-8) || 'N/A'}</p>
-                          <h4 className="text-2xl font-black italic tracking-tighter uppercase">Dispute from {o.items[0]?.product.merchantName}</h4>
-                        </div>
-                        <div className="p-6 bg-white rounded-2xl border border-red-100">
-                           <p className="text-[10px] font-black text-[#A20021] uppercase mb-2">Claim Reason</p>
-                           <p className="text-sm font-medium italic text-slate-700">"{o.disputeReason}"</p>
-                        </div>
-                     </div>
-                     <div className="flex flex-col gap-3 shrink-0">
-                        <button 
-                          onClick={() => resolveDispute(o.id, 'RESOLVED')}
-                          className="bg-emerald-500 text-white px-10 py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-xl"
-                        >
-                          Resolve & Credit
-                        </button>
-                        <button 
-                          onClick={() => resolveDispute(o.id, 'REJECTED')}
-                          className="bg-white text-[#A20021] border border-[#A20021]/20 px-10 py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-red-50 transition-all"
-                        >
-                          Reject Claim
-                        </button>
-                     </div>
-                  </div>
-                ))
-              )}
-           </div>
-        </div>
-      )}
 
       {governanceTab === 'APPROVALS' && <MerchantReview />}
       {governanceTab === 'REFERRAL_PAYOUTS' && <ReferralPayouts />}

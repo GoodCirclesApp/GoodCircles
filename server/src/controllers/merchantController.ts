@@ -16,6 +16,7 @@ import { logger } from '../utils/logger';
 import { GC_DISCOUNT_RATE } from '../lib/splitRates';
 import { CoopService } from '../services/coopService';
 import { SupplyChainService } from '../services/supplyChainService';
+import { toJson } from '../lib/decimalJson';
 
 
 
@@ -239,7 +240,7 @@ export const updateListing = async (req: AuthRequest, res: Response) => {
       ).catch(() => {});
     }
 
-    res.json(updated);
+    res.json(toJson(updated));
   } catch (err: any) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues });
     res.status(500).json({ error: err.message });
@@ -596,7 +597,7 @@ export const getFinancialReport = async (req: AuthRequest, res: Response) => {
       }
     });
 
-    res.json(transactions);
+    res.json(toJson(transactions));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -988,7 +989,7 @@ export const getCogsSuggestions = async (req: AuthRequest, res: Response) => {
       orderBy: { createdAt: 'desc' },
     });
 
-    res.json(suggestions);
+    res.json(toJson(suggestions));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -1021,7 +1022,7 @@ export const respondToCogsSuggestion = async (req: AuthRequest, res: Response) =
       });
     }
 
-    res.json(updated);
+    res.json(toJson(updated));
   } catch (err: any) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues });
     res.status(500).json({ error: err.message });
