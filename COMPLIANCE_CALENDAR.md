@@ -17,8 +17,19 @@ from the 2026-07-09 compliance audit (`COMPLIANCE_AUDIT.md`).
 - **Monthly — open retention items:** confirm the data-retention job ran (webhook events, unconverted clicks); evaluate automating `EmailRecipient`/`EmailCampaign` + `InboundEmail` retention (see `DATA_PRACTICES.md`).
 - **Monthly — access review:** review who holds `PLATFORM` / `PLATFORM_VIEWER` roles and rotate as needed.
 
+## Completed — dated record
+
+SOC 2 asks for evidence that a recurring control actually ran, not just that it
+is scheduled. Add a row here each time one is completed; do not remove rows.
+
+| Date | Control | What was done | Next due |
+|---|---|---|---|
+| 2026-12-23 | Backup restore test (D16) | Restored `postgres/goodcircles-2026-12-23T09-18-10.sql.gz` (80 MB) into a scratch database. Verified 5 Users, 1 Merchant, 1 Nonprofit, 4 referral tiers matching `seedTiers()`, and the `ReferralBonusPayout_referralId_tierId_key` unique index. Logged in `docs/RUNBOOK-backups.md`. | 2027-03-23 |
+| 2026-12-26 | Restore runbook (D16) | Production-recovery procedure written, including the Stripe reconciliation step for transactions settled after the dump, and the ~24h recovery window stated explicitly. `docs/RUNBOOK-backups.md`. | — (one-time) |
+| 2026-12-26 | PAT embedding check (D12) | Verified `.git/config` contains no credential: both remotes are plain `https://github.com/...` URLs, zero matches for a token pattern. **The embedding is resolved. Revoking the token that was previously embedded is a separate act and is still outstanding** — see HUMAN REQUIRED below. | — |
+
 ## Quarterly
-- **Backup restore test:** verify Railway Postgres PITR/backups are enabled and perform a **test restore** to a scratch database; record the result. (Audit D16 — HUMAN REQUIRED until first completed.)
+- **Backup restore test:** verify Railway Postgres PITR/backups are enabled and perform a **test restore** to a scratch database; record the result in the table above. (Audit D16 — first completed 2026-12-23.)
 - **Secret rotation:** rotate `JWT_SECRET`/`JWT_REFRESH_SECRET`, Stripe/Resend keys as policy dictates; confirm no secret is present in `.git/config` remotes.
 - **Access-control spot check:** re-run the RBAC review for any new routes (every admin/compliance route has `authorizeRole`).
 
@@ -29,13 +40,14 @@ from the 2026-07-09 compliance audit (`COMPLIANCE_AUDIT.md`).
 - **Astro major-version migration** evaluation (5.x → 7.x) to clear the allowlisted advisory.
 
 ## HUMAN REQUIRED — one-time, before onboarding real users (from the audit)
-- [ ] **Revoke & rotate the GitHub PAT** embedded in `.git/config` remotes. (D12 — CRITICAL)
+- [ ] **Revoke the GitHub PAT that was previously embedded** in `.git/config` remotes. (D12 — CRITICAL) The embedding itself is gone — verified 2026-12-26, both remotes are plain URLs with no credential — but a token that once sat in a config file should be treated as exposed and revoked in GitHub regardless. Only you can do that: GitHub → Settings → Developer settings → Personal access tokens.
 - [ ] **Wire Stripe Connect money-out** as a facilitator (destination charges/transfers) — legal-design decision with counsel. (B2)
 - [ ] **Set `EMAIL_PHYSICAL_ADDRESS`** to a real postal/PO-box before any marketing send. (E2)
 - [ ] **Decide the minimum age** (13 / 16 / 18) — drives COPPA/parental-consent posture. Implemented default is 16+. (F)
 - [ ] **Set `FIELD_ENCRYPTION_KEY`** (32-byte) in production before any TIN is stored. (Phase 4)
 - [ ] **Browser-based color-contrast pass** (Lighthouse/axe in Chrome); audit gold-on-white text. (I2)
-- [ ] **Enable & test Railway PITR/backups**; write the restore runbook. (D16)
+- [x] **Write the restore runbook.** (D16) Done 2026-12-26 — `docs/RUNBOOK-backups.md` now covers verification, production recovery, Stripe reconciliation and a dated restore-test log.
+- [ ] **Enable & verify Railway PITR/backups.** (D16) The scheduled dump-to-bucket job is the backup in use; PITR on the managed Postgres is separate and has not been confirmed enabled.
 - [ ] **Attorney review** of money-flow (audit §B), tax nexus/1099-K posture, and `DATA_PRACTICES.md`. (B, Phase 4)
 - [ ] **Confirm the `security@goodcircles.org` alias** routes to a monitored inbox.
 - [ ] **Apply the held tax migration** (`docs/HELD-MIGRATION-tax-scaffolding.md`) after review, if/when tax capture is enabled.
