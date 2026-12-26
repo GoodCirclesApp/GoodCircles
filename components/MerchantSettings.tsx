@@ -144,8 +144,8 @@ export const MerchantSettings: React.FC = () => {
 
                 {profile.creditAcceptance !== 'NONE' && (
                   <div className="p-6 bg-white border border-slate-100 rounded-[2rem] space-y-4 animate-in slide-in-from-top-4">
-                    <label className="text-[10px] font-black text-slate-400 uppercase ml-2">Max Credit Percentage per Transaction</label>
-                    <input 
+                    <label htmlFor="merchantse-max-credit-percentage-per-transaction" className="text-[10px] font-black text-slate-400 uppercase ml-2">Max Credit Percentage per Transaction</label>
+                    <input id="merchantse-max-credit-percentage-per-transaction" 
                       type="range" min="0" max="100" step="5" value={profile.maxCreditPercentage} 
                       onChange={e => setProfile({...profile, maxCreditPercentage: parseInt(e.target.value)})}
                       className="w-full h-2 bg-slate-100 rounded-full appearance-none cursor-pointer accent-[#7851A9]"
@@ -255,7 +255,7 @@ export const MerchantSettings: React.FC = () => {
 
               {showPwd && (
                 <div className="space-y-3 p-4 bg-slate-50 rounded-2xl">
-                  <input
+                  <input aria-label="Current password"
                     type="password"
                     value={currentPwd}
                     onChange={e => setCurrentPwd(e.target.value)}
@@ -263,7 +263,7 @@ export const MerchantSettings: React.FC = () => {
                     autoComplete="current-password"
                     className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-medium outline-none focus:ring-4 focus:ring-[#7851A9]/10"
                   />
-                  <input
+                  <input aria-label="New password"
                     type="password"
                     value={newPwd}
                     onChange={e => setNewPwd(e.target.value)}
@@ -271,7 +271,7 @@ export const MerchantSettings: React.FC = () => {
                     autoComplete="new-password"
                     className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-medium outline-none focus:ring-4 focus:ring-[#7851A9]/10"
                   />
-                  <input
+                  <input aria-label="Confirm new password"
                     type="password"
                     value={confirmPwd}
                     onChange={e => setConfirmPwd(e.target.value)}

@@ -118,7 +118,7 @@ export const ProductDetailModal: React.FC<Props> = ({
           ) : (
             <ImagePlaceholder label={product.name} className="w-full h-full" />
           )}
-          <button 
+          <button aria-label="Close product details" 
             onClick={onClose} 
             className="absolute top-8 left-8 p-4 bg-white/20 hover:bg-white/40 backdrop-blur-md rounded-2xl text-white transition-all border border-white/20"
           >
@@ -195,7 +195,7 @@ export const ProductDetailModal: React.FC<Props> = ({
                   >
                     -
                   </button>
-                  <input 
+                  <input aria-label="Quantity" 
                     type="number"
                     min="1"
                     value={quantity}
@@ -217,7 +217,7 @@ export const ProductDetailModal: React.FC<Props> = ({
               <div className="space-y-6 p-5 sm:p-8 bg-slate-50 rounded-[2.5rem] border border-slate-100">
                 <div className="flex flex-col gap-2">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Select Date</p>
-                  <input 
+                  <input aria-label="Booking date" 
                     type="date" 
                     min={format(new Date(), 'yyyy-MM-dd')}
                     value={selectedDate}

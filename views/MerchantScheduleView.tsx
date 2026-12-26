@@ -64,26 +64,29 @@ export const MerchantScheduleView: React.FC<Props> = ({
             {tempAvailability.sort((a, b) => a.dayOfWeek - b.dayOfWeek).map((avail) => (
               <div key={avail.dayOfWeek} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl">
                 <div className="flex items-center gap-4">
-                  <input 
-                    type="checkbox" 
-                    checked={avail.isActive} 
+                  <input
+                    aria-label={`Open on ${days[avail.dayOfWeek]}`}
+                    type="checkbox"
+                    checked={avail.isActive}
                     onChange={() => handleToggleDay(avail.dayOfWeek)}
                     className="w-5 h-5 rounded border-slate-300 text-[#7851A9] focus:ring-[#7851A9]"
                   />
                   <span className="font-black text-xs uppercase tracking-widest w-24">{days[avail.dayOfWeek]}</span>
                 </div>
                 <div className="flex items-center gap-4">
-                  <input 
-                    type="time" 
-                    value={avail.startTime} 
+                  <input
+                    aria-label={`Opening time on ${days[avail.dayOfWeek]}`}
+                    type="time"
+                    value={avail.startTime}
                     disabled={!avail.isActive}
                     onChange={(e) => handleTimeChange(avail.dayOfWeek, 'startTime', e.target.value)}
                     className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-50"
                   />
                   <span className="text-slate-400 font-black text-[10px]">TO</span>
-                  <input 
-                    type="time" 
-                    value={avail.endTime} 
+                  <input
+                    aria-label={`Closing time on ${days[avail.dayOfWeek]}`}
+                    type="time"
+                    value={avail.endTime}
                     disabled={!avail.isActive}
                     onChange={(e) => handleTimeChange(avail.dayOfWeek, 'endTime', e.target.value)}
                     className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-50"

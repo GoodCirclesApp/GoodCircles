@@ -54,10 +54,10 @@ export const MunicipalPartnerPortal: React.FC = () => {
 
           <form onSubmit={handleLogin} className="space-y-8 relative z-10">
             <div className="space-y-4">
-              <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Access Token</label>
+              <label htmlFor="municipalp-access-token" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Access Token</label>
               <div className="relative">
                 <Lock className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-300" />
-                <input 
+                <input id="municipalp-access-token" 
                   type="password"
                   value={token}
                   onChange={e => setToken(e.target.value)}

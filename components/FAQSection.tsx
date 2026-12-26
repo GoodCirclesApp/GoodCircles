@@ -95,7 +95,7 @@ export const FAQSection: React.FC<Props> = ({ role }) => {
           ))}
         </div>
         <div className="relative w-full xl:w-80 group">
-           <input 
+           <input aria-label="Search the knowledge base" 
              type="text" 
              placeholder="Search knowledge pillar..."
              value={searchTerm}
@@ -123,8 +123,8 @@ export const FAQSection: React.FC<Props> = ({ role }) => {
               {editingId === faq.id ? (
                 <div className="p-12 space-y-8 animate-in slide-in-from-top-4">
                   <div className="space-y-3">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Constitutional Question</label>
-                    <input
+                    <label htmlFor="faqsection-constitutional-question" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Constitutional Question</label>
+                    <input id="faqsection-constitutional-question"
                       type="text"
                       value={editQuestion}
                       onChange={e => setEditQuestion(e.target.value)}
@@ -132,8 +132,8 @@ export const FAQSection: React.FC<Props> = ({ role }) => {
                     />
                   </div>
                   <div className="space-y-3">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Answer</label>
-                    <textarea
+                    <label htmlFor="faqsection-answer" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Answer</label>
+                    <textarea id="faqsection-answer"
                       value={editAnswer}
                       onChange={e => setEditAnswer(e.target.value)}
                       rows={6}

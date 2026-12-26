@@ -42,7 +42,7 @@ export const WishlistDrawer: React.FC<Props> = ({
             <h2 className="text-3xl font-black text-[#000000] tracking-tighter italic uppercase">Impact Wishlist.</h2>
             <p className="text-[10px] font-black text-[#7851A9] uppercase tracking-widest mt-2 font-accent">Preparing your future philanthropy</p>
           </div>
-          <button onClick={onClose} className="p-4 text-slate-300 hover:text-[#000000] transition-colors bg-slate-50 rounded-2xl border border-slate-100">
+          <button aria-label="Close wishlist" onClick={onClose} className="p-4 text-slate-300 hover:text-[#000000] transition-colors bg-slate-50 rounded-2xl border border-slate-100">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={3.5} stroke="currentColor" className="w-6 h-6">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
             </svg>

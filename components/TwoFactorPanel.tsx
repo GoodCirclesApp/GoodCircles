@@ -197,10 +197,10 @@ export const TwoFactorPanel: React.FC = () => {
           </div>
 
           <div>
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <label htmlFor="twofactorp-input" className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Enter the 6-digit code it shows
             </label>
-            <input
+            <input id="twofactorp-input"
               className={inputCls + ' mt-1 font-mono tracking-widest'}
               value={code}
               onChange={e => setCode(e.target.value)}
@@ -255,7 +255,7 @@ export const TwoFactorPanel: React.FC = () => {
                 Enter a current code to turn it off. This is asked for on purpose: without it,
                 anyone who got hold of a signed-in session could simply remove the protection.
               </p>
-              <input
+              <input aria-label="Current authentication code, to turn two-factor off"
                 className={inputCls + ' font-mono tracking-widest bg-white'}
                 value={disableCode}
                 onChange={e => setDisableCode(e.target.value)}

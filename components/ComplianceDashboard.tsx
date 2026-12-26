@@ -346,7 +346,7 @@ function TaxReporting() {
           <button onClick={() => setTab('1099k')} className={`px-4 py-2 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${tab === '1099k' ? 'bg-white text-black shadow-sm' : 'text-slate-400'}`}>1099-K</button>
           <button onClick={() => setTab('inform')} className={`px-4 py-2 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${tab === 'inform' ? 'bg-white text-black shadow-sm' : 'text-slate-400'}`}>INFORM Act</button>
         </div>
-        <select value={year} onChange={e => setYear(Number(e.target.value))} className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
+        <select aria-label="Tax year" value={year} onChange={e => setYear(Number(e.target.value))} className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
           {[0, 1, 2].map(i => <option key={i} value={new Date().getFullYear() - i}>{new Date().getFullYear() - i}</option>)}
         </select>
         <button onClick={load} aria-label="Refresh" className="p-2 text-slate-400 hover:text-black transition-colors"><RefreshCw className="w-4 h-4" /></button>
@@ -507,7 +507,7 @@ function IrsVerification() {
       <div className="p-5 bg-slate-50 rounded-2xl border border-slate-100 space-y-4">
         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Check Nonprofit EIN</p>
         <div className="flex gap-3">
-          <input
+          <input aria-label="Nonprofit EIN to check"
             value={ein}
             onChange={e => setEin(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && checkEin()}

@@ -83,8 +83,8 @@ const ProgramsTab = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Field label="Program Name" value={form.name} onChange={v => setForm(f => ({ ...f, name: v }))} placeholder="Amazon Associates" />
             <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Platform</label>
-              <select value={form.platform} onChange={e => setForm(f => ({ ...f, platform: e.target.value }))}
+              <label htmlFor="adminaffil-platform" className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Platform</label>
+              <select id="adminaffil-platform" value={form.platform} onChange={e => setForm(f => ({ ...f, platform: e.target.value }))}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-300">
                 {['AMAZON', 'ETSY', 'CUSTOM'].map(p => <option key={p}>{p}</option>)}
               </select>
@@ -187,8 +187,8 @@ const ListingsTab = () => {
           <h4 className="font-black text-sm uppercase tracking-widest text-amber-800">New Affiliate Listing</h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Program</label>
-              <select value={form.programId} onChange={e => setForm(f => ({ ...f, programId: e.target.value }))}
+              <label htmlFor="adminaffil-program" className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Program</label>
+              <select id="adminaffil-program" value={form.programId} onChange={e => setForm(f => ({ ...f, programId: e.target.value }))}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-300">
                 <option value="">Select program...</option>
                 {programs.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -201,8 +201,8 @@ const ListingsTab = () => {
             <Field label="Image URL (optional)" value={form.imageUrl} onChange={v => setForm(f => ({ ...f, imageUrl: v }))} placeholder="https://..." />
             <Field label="Commission Rate Override (optional, 0–1)" type="number" value={form.commRate} onChange={v => setForm(f => ({ ...f, commRate: v }))} placeholder="Leave blank to use program default" />
             <div className="md:col-span-2">
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Description (optional)</label>
-              <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+              <label htmlFor="adminaffil-description-optional" className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Description (optional)</label>
+              <textarea id="adminaffil-description-optional" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-300 h-20 resize-none"
                 placeholder="Short product description..." />
             </div>
@@ -338,8 +338,8 @@ const ConversionsTab = () => {
           <p className="text-xs text-amber-700 font-medium">Log a reported affiliate sale. It's created as PENDING — confirm it below once the partner reports the commission as payable. On confirmation the commission splits 50% donor-advised fund / 5% CDFI first-loss pool / 45% platform revenue.</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Affiliate Listing</label>
-              <select value={form.listingId} onChange={e => setForm(f => ({ ...f, listingId: e.target.value }))}
+              <label htmlFor="adminaffil-affiliate-listing" className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Affiliate Listing</label>
+              <select id="adminaffil-affiliate-listing" value={form.listingId} onChange={e => setForm(f => ({ ...f, listingId: e.target.value }))}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-300">
                 <option value="">Select listing...</option>
                 {listings.map(l => <option key={l.id} value={l.id}>{l.title}</option>)}
@@ -458,8 +458,8 @@ const Field = ({ label, value, onChange, placeholder, type = 'text' }: {
   label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string;
 }) => (
   <div>
-    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">{label}</label>
-    <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
+    <label htmlFor="adminaffil-input" className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">{label}</label>
+    <input id="adminaffil-input" type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
       className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-300" />
   </div>
 );

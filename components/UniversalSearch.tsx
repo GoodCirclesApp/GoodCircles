@@ -178,7 +178,7 @@ export const UniversalSearch: React.FC<Props> = ({
           ? <Loader2 size={18} className="text-[#7851A9] animate-spin shrink-0" />
           : <Search size={18} className="text-slate-400 shrink-0" />}
 
-        <input
+        <input aria-label="Search Good Circles"
           ref={inputRef}
           type="text"
           value={query}
@@ -232,7 +232,7 @@ export const UniversalSearch: React.FC<Props> = ({
                   ))}
                 </div>
                 <div className="flex items-center gap-2">
-                  <input
+                  <input aria-label="Minimum price"
                     type="number"
                     placeholder="Min $"
                     value={minPrice}
@@ -240,7 +240,7 @@ export const UniversalSearch: React.FC<Props> = ({
                     className="w-24 border border-slate-200 rounded-xl px-3 py-1.5 text-xs outline-none focus:border-[#7851A9]"
                   />
                   <span className="text-slate-400 text-xs">to</span>
-                  <input
+                  <input aria-label="Maximum price"
                     type="number"
                     placeholder="Max $"
                     value={maxPrice}

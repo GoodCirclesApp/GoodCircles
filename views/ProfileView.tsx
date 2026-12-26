@@ -147,10 +147,10 @@ export function ProfileView({ user, onUpdate }: ProfileViewProps) {
             <h2 className="text-xl font-semibold mb-4">Personal Information</h2>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="profilevie-first-name" className="block text-sm font-medium text-gray-700 mb-1">
                   First Name
                 </label>
-                <input
+                <input id="profilevie-first-name"
                   type="text"
                   name="firstName"
                   value={formData.firstName}
@@ -159,10 +159,10 @@ export function ProfileView({ user, onUpdate }: ProfileViewProps) {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="profilevie-last-name" className="block text-sm font-medium text-gray-700 mb-1">
                   Last Name
                 </label>
-                <input
+                <input id="profilevie-last-name"
                   type="text"
                   name="lastName"
                   value={formData.lastName}
@@ -178,10 +178,10 @@ export function ProfileView({ user, onUpdate }: ProfileViewProps) {
             <h2 className="text-xl font-semibold mb-4">Contact Information</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="profilevie-email" className="block text-sm font-medium text-gray-700 mb-1">
                   Email
                 </label>
-                <input
+                <input id="profilevie-email"
                   type="email"
                   name="email"
                   value={formData.email}
@@ -190,10 +190,10 @@ export function ProfileView({ user, onUpdate }: ProfileViewProps) {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="profilevie-phone" className="block text-sm font-medium text-gray-700 mb-1">
                   Phone
                 </label>
-                <input
+                <input id="profilevie-phone"
                   type="tel"
                   name="phone"
                   value={formData.phone}
@@ -202,10 +202,10 @@ export function ProfileView({ user, onUpdate }: ProfileViewProps) {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="profilevie-address" className="block text-sm font-medium text-gray-700 mb-1">
                   Address
                 </label>
-                <input
+                <input id="profilevie-address"
                   type="text"
                   name="address"
                   value={formData.address}

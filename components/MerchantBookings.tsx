@@ -228,12 +228,14 @@ export const MerchantBookings: React.FC = () => {
                 </label>
                 <div className={`flex items-center gap-3 transition-opacity ${!w.isActive ? 'opacity-30 pointer-events-none' : ''}`}>
                   <input
+                    aria-label={`Opening time on ${DAYS_FULL[w.dayOfWeek]}`}
                     type="time" value={w.startTime}
                     onChange={e => setTempAvail(prev => prev.map(a => a.dayOfWeek === w.dayOfWeek ? { ...a, startTime: e.target.value } : a))}
                     className="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white outline-none focus:ring-2 focus:ring-[#7851A9]/30"
                   />
                   <span className="text-slate-400 font-black text-[10px]">TO</span>
                   <input
+                    aria-label={`Closing time on ${DAYS_FULL[w.dayOfWeek]}`}
                     type="time" value={w.endTime}
                     onChange={e => setTempAvail(prev => prev.map(a => a.dayOfWeek === w.dayOfWeek ? { ...a, endTime: e.target.value } : a))}
                     className="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white outline-none focus:ring-2 focus:ring-[#7851A9]/30"
@@ -248,18 +250,18 @@ export const MerchantBookings: React.FC = () => {
             <h5 className="text-sm font-black uppercase tracking-tighter mb-4">Block Specific Dates</h5>
             <div className="flex flex-wrap gap-4 items-end">
               <div>
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">From</label>
-                <input type="datetime-local" value={blockStart} onChange={e => setBlockStart(e.target.value)}
+                <label htmlFor="merchantbo-from" className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">From</label>
+                <input id="merchantbo-from" type="datetime-local" value={blockStart} onChange={e => setBlockStart(e.target.value)}
                   className="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white outline-none focus:ring-2 focus:ring-[#7851A9]/30" />
               </div>
               <div>
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">To</label>
-                <input type="datetime-local" value={blockEnd} onChange={e => setBlockEnd(e.target.value)}
+                <label htmlFor="merchantbo-to" className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">To</label>
+                <input id="merchantbo-to" type="datetime-local" value={blockEnd} onChange={e => setBlockEnd(e.target.value)}
                   className="border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white outline-none focus:ring-2 focus:ring-[#7851A9]/30" />
               </div>
               <div className="flex-1">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Reason (optional)</label>
-                <input type="text" placeholder="Vacation, training, etc." value={blockReason} onChange={e => setBlockReason(e.target.value)}
+                <label htmlFor="merchantbo-reason-optional" className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Reason (optional)</label>
+                <input id="merchantbo-reason-optional" type="text" placeholder="Vacation, training, etc." value={blockReason} onChange={e => setBlockReason(e.target.value)}
                   className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white outline-none focus:ring-2 focus:ring-[#7851A9]/30" />
               </div>
               <button onClick={handleAddBlock} disabled={!blockStart || !blockEnd || addingBlock}

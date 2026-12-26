@@ -81,16 +81,16 @@ export const NonprofitInitiatives: React.FC = () => {
             </div>
             {error && <p className="text-xs text-rose-600 font-bold px-4 py-2 bg-rose-50 rounded-xl">{error}</p>}
             <div>
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Title</label>
-              <input className="mt-1 w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7851A9]/20" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Community Garden Expansion" />
+              <label htmlFor="nonprofiti-title" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Title</label>
+              <input id="nonprofiti-title" className="mt-1 w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7851A9]/20" value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Community Garden Expansion" />
             </div>
             <div>
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Description</label>
-              <textarea className="mt-1 w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7851A9]/20 resize-none" rows={3} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} placeholder="What will this initiative accomplish?" />
+              <label htmlFor="nonprofiti-description" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Description</label>
+              <textarea id="nonprofiti-description" className="mt-1 w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7851A9]/20 resize-none" rows={3} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} placeholder="What will this initiative accomplish?" />
             </div>
             <div>
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Funding Goal ($)</label>
-              <input type="number" min="1" step="0.01" className="mt-1 w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7851A9]/20" value={form.goal} onChange={e => setForm(p => ({ ...p, goal: e.target.value }))} placeholder="5000" />
+              <label htmlFor="nonprofiti-funding-goal" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Funding Goal ($)</label>
+              <input id="nonprofiti-funding-goal" type="number" min="1" step="0.01" className="mt-1 w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#7851A9]/20" value={form.goal} onChange={e => setForm(p => ({ ...p, goal: e.target.value }))} placeholder="5000" />
             </div>
             <div className="flex gap-3 pt-2">
               <button onClick={() => setIsCreating(false)} className="flex-1 py-3 rounded-xl border border-slate-200 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:bg-slate-50 transition-all">Cancel</button>

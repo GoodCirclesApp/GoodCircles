@@ -99,7 +99,7 @@ export const PublicLedgerView: React.FC<Props> = ({ orders, batches, globalStats
         <div className="flex flex-col md:flex-row justify-between items-center gap-8 mb-12">
           <h3 className="text-3xl font-black italic uppercase tracking-tighter">Live Settlement Stream</h3>
           <div className="relative w-full max-w-md">
-            <input 
+            <input aria-label="Search by hash or anonymous ID" 
               type="text" 
               placeholder="Search by Hash or Anonymous ID..."
               value={searchTerm}

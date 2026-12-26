@@ -433,10 +433,10 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
 
         {role === 'NONPROFIT' && (
           <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">
+            <label htmlFor="signupflow-mission-statement" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">
               Mission Statement
             </label>
-            <textarea
+            <textarea id="signupflow-mission-statement"
               value={missionStatement}
               onChange={(e) => setMissionStatement(e.target.value)}
               rows={3}

@@ -169,11 +169,11 @@ export function CatalogPlatformConnect({ onConnected }: CatalogPlatformConnectPr
           animate={{ opacity: 1, height: 'auto' }}
           className="max-w-md mx-auto mb-6"
         >
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="catalogpla-your-shopify-store-domain" className="block text-sm font-medium text-gray-700 mb-2">
             Your Shopify store domain
           </label>
           <div className="flex gap-2">
-            <input
+            <input id="catalogpla-your-shopify-store-domain"
               type="text"
               value={shopDomain}
               onChange={(e) => setShopDomain(e.target.value)}

@@ -61,7 +61,7 @@ export const NonprofitReferrals: React.FC = () => {
             Refer local merchants to the Good Circles network. As their transactions generate nonprofit funding, your organization earns milestone bonuses — up to $5,000 per referred merchant — paid from the platform's fee revenue.
           </p>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 bg-white/10 p-2 rounded-2xl sm:rounded-3xl border border-white/10 backdrop-blur-md">
-            <input
+            <input aria-label="Your referral link"
               type="text"
               readOnly
               value={referralLink}

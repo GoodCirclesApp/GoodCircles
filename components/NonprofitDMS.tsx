@@ -392,8 +392,8 @@ const UpdatesTab: React.FC = () => {
           <h4 className="text-sm font-black uppercase tracking-widest text-[#7851A9]">New Impact Update</h4>
           <DMSField label="Title" value={form.title} onChange={v => setForm(f => ({ ...f, title: v }))} placeholder="We fed 200 families this month." />
           <div>
-            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1.5">Body</label>
-            <textarea value={form.body} onChange={e => setForm(f => ({ ...f, body: e.target.value }))} rows={4}
+            <label htmlFor="nonprofitd-body" className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1.5">Body</label>
+            <textarea id="nonprofitd-body" value={form.body} onChange={e => setForm(f => ({ ...f, body: e.target.value }))} rows={4}
               placeholder="Tell your donors what their everyday shopping made possible..."
               className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#7851A9]/30 resize-none bg-white" />
           </div>
@@ -528,13 +528,13 @@ const ExportTab: React.FC = () => {
         <div className="p-8 space-y-5">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1.5">From</label>
-              <input type="date" value={exportForm.dateFrom} onChange={e => setExportForm(f => ({ ...f, dateFrom: e.target.value }))}
+              <label htmlFor="nonprofitd-from" className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1.5">From</label>
+              <input id="nonprofitd-from" type="date" value={exportForm.dateFrom} onChange={e => setExportForm(f => ({ ...f, dateFrom: e.target.value }))}
                 className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#7851A9]/30" />
             </div>
             <div>
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1.5">To</label>
-              <input type="date" value={exportForm.dateTo} onChange={e => setExportForm(f => ({ ...f, dateTo: e.target.value }))}
+              <label htmlFor="nonprofitd-to" className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1.5">To</label>
+              <input id="nonprofitd-to" type="date" value={exportForm.dateTo} onChange={e => setExportForm(f => ({ ...f, dateTo: e.target.value }))}
                 className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#7851A9]/30" />
             </div>
           </div>
@@ -645,8 +645,8 @@ const DMSField = ({ label, value, onChange, placeholder }: {
   label: string; value: string; onChange: (v: string) => void; placeholder?: string;
 }) => (
   <div>
-    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1.5">{label}</label>
-    <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
+    <label htmlFor="nonprofitd-text" className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1.5">{label}</label>
+    <input id="nonprofitd-text" type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
       className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-[#7851A9]/30 transition-all" />
   </div>
 );

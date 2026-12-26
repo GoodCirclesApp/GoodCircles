@@ -78,8 +78,8 @@ export const NonprofitProfile: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
         <div className="space-y-8">
           <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Organization Name</label>
-            <input 
+            <label htmlFor="nonprofitp-organization-name" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Organization Name</label>
+            <input id="nonprofitp-organization-name" 
               type="text" 
               value={formData.orgName}
               onChange={(e) => setFormData({ ...formData, orgName: e.target.value })}
@@ -87,8 +87,8 @@ export const NonprofitProfile: React.FC = () => {
             />
           </div>
           <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Mission Statement</label>
-            <textarea 
+            <label htmlFor="nonprofitp-mission-statement" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-4">Mission Statement</label>
+            <textarea id="nonprofitp-mission-statement" 
               rows={4}
               value={formData.mission}
               onChange={(e) => setFormData({ ...formData, mission: e.target.value })}

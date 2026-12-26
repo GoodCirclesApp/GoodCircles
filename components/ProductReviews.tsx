@@ -103,8 +103,8 @@ export const ProductReviews: React.FC<Props> = ({ product, reviews, onAddReview,
             <BrandSubmark size={40} color={BRAND_PURPLE} />
           </div>
           <div className="space-y-3">
-            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] font-accent">Narrative Statement</label>
-            <textarea
+            <label htmlFor="productrev-narrative-statement" className="block text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] font-accent">Narrative Statement</label>
+            <textarea id="productrev-narrative-statement"
               className="w-full px-6 py-5 border border-[#CA9CE1]/20 rounded-2xl bg-white placeholder-slate-400 text-sm font-medium focus:ring-4 focus:ring-[#7851A9]/10 outline-none min-h-[120px] transition-all"
               placeholder="Describe the utility and community impact of this purchase..."
               value={text}

@@ -100,7 +100,7 @@ export const PersonalShopper: React.FC<Props> = ({
               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#7851A9] font-accent">Sophisticated Impact Optimizer</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-4 bg-white/10 hover:bg-white/20 rounded-2xl transition-all relative z-10 border border-white/10">
+          <button aria-label="Close personal shopper" onClick={onClose} className="p-4 bg-white/10 hover:bg-white/20 rounded-2xl transition-all relative z-10 border border-white/10">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={3} stroke="currentColor" className="w-6 h-6">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
             </svg>
@@ -150,14 +150,14 @@ export const PersonalShopper: React.FC<Props> = ({
         {/* Input Field */}
         <div className="p-10 border-t border-[#CA9CE1]/20 bg-white">
           <form onSubmit={handleSend} className="flex gap-4">
-            <input
+            <input aria-label="Ask the personal shopper"
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Query impact analytics..."
               className="flex-1 px-8 py-5 bg-slate-50 border border-[#CA9CE1]/20 rounded-2xl text-sm font-bold focus:ring-4 focus:ring-[#7851A9]/10 outline-none transition-all placeholder-slate-400"
             />
-            <button 
+            <button aria-label="Send question" 
               type="submit" 
               disabled={!input.trim() || isLoading}
               className="bg-black hover:bg-[#7851A9] disabled:opacity-50 text-white p-5 rounded-2xl shadow-2xl transition-all active:scale-90"

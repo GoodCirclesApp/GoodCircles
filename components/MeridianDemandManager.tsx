@@ -96,14 +96,14 @@ export const MeridianDemandManager: React.FC<{ isViewer?: boolean }> = ({ isView
         </div>
         <div className="flex gap-2 items-center">
           {tab !== 'suggestions' && (
-            <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)}
+            <select aria-label="Filter by category" value={catFilter} onChange={(e) => setCatFilter(e.target.value)}
               className="text-xs border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-600 bg-white">
               <option value="">All categories</option>
               {(tab === 'nonprofits' ? npCats : bizCats).map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           )}
           {tab === 'businesses' && (
-            <select value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)}
+            <select aria-label="Filter by area" value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)}
               className="text-xs border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-600 bg-white">
               <option value="">All areas</option>
               {bizAreas.map((a) => <option key={a} value={a}>{a}</option>)}
@@ -189,7 +189,7 @@ export const MeridianDemandManager: React.FC<{ isViewer?: boolean }> = ({ isView
                 </div>
                 {!isViewer && (approvingId === s.id ? (
                   <div className="flex items-center gap-2">
-                    <input value={approveCategory} onChange={(e) => setApproveCategory(e.target.value)} placeholder="category (e.g. food)"
+                    <input aria-label="Category to approve this request under" value={approveCategory} onChange={(e) => setApproveCategory(e.target.value)} placeholder="category (e.g. food)"
                       className="text-xs border border-slate-200 rounded-xl px-3 py-2 w-40" />
                     <button onClick={() => moderate(s.id, 'approve', approveCategory)}
                       className="flex items-center gap-1 px-3 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold hover:bg-emerald-500">

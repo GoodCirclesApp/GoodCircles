@@ -78,11 +78,11 @@ export const MerchantFinancials: React.FC = () => {
         </div>
         <div className="flex gap-4 w-full md:w-auto">
           <div className="flex bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm">
-            <input 
+            <input aria-label="Report start date" 
               type="date" value={dateRange.startDate} onChange={e => setDateRange({...dateRange, startDate: e.target.value})}
               className="px-4 py-3 text-[10px] font-black uppercase tracking-widest outline-none border-r border-slate-50"
             />
-            <input 
+            <input aria-label="Report end date" 
               type="date" value={dateRange.endDate} onChange={e => setDateRange({...dateRange, endDate: e.target.value})}
               className="px-4 py-3 text-[10px] font-black uppercase tracking-widest outline-none"
             />
@@ -109,7 +109,7 @@ export const MerchantFinancials: React.FC = () => {
           <h4 className="text-xl font-black italic uppercase tracking-tighter">Transaction Ledger</h4>
           <div className="relative w-full md:w-64">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-            <input 
+            <input aria-label="Filter by product or nonprofit" 
               type="text" placeholder="Filter by product or nonprofit..." 
               value={search} onChange={e => setSearch(e.target.value)}
               className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-100 rounded-xl text-[10px] font-black uppercase tracking-widest outline-none"

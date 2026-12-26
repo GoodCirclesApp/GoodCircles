@@ -353,8 +353,8 @@ function ProductCard({
           >
             <div className="p-4 sm:p-5 space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Title</label>
-                <input
+                <label htmlFor="catalogpro-title" className="block text-xs font-medium text-gray-600 mb-1">Title</label>
+                <input id="catalogpro-title"
                   type="text"
                   value={editValues.title}
                   onChange={(e) => setEditValues((v) => ({ ...v, title: e.target.value }))}
@@ -362,8 +362,8 @@ function ProductCard({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Description</label>
-                <textarea
+                <label htmlFor="catalogpro-description" className="block text-xs font-medium text-gray-600 mb-1">Description</label>
+                <textarea id="catalogpro-description"
                   value={editValues.description}
                   onChange={(e) => setEditValues((v) => ({ ...v, description: e.target.value }))}
                   rows={3}
@@ -372,8 +372,8 @@ function ProductCard({
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">COGS ($)</label>
-                  <input
+                  <label htmlFor="catalogpro-cogs" className="block text-xs font-medium text-gray-600 mb-1">COGS ($)</label>
+                  <input id="catalogpro-cogs"
                     type="number"
                     step="0.01"
                     min="0"
@@ -383,8 +383,8 @@ function ProductCard({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Price ($)</label>
-                  <input
+                  <label htmlFor="catalogpro-price" className="block text-xs font-medium text-gray-600 mb-1">Price ($)</label>
+                  <input id="catalogpro-price"
                     type="number"
                     step="0.01"
                     min="0"
@@ -394,8 +394,8 @@ function ProductCard({
                   />
                 </div>
                 <div className="col-span-2 sm:col-span-1">
-                  <label className="block text-xs font-medium text-gray-600 mb-1">Category</label>
-                  <input
+                  <label htmlFor="catalogpro-category" className="block text-xs font-medium text-gray-600 mb-1">Category</label>
+                  <input id="catalogpro-category"
                     type="text"
                     value={editValues.category}
                     onChange={(e) => setEditValues((v) => ({ ...v, category: e.target.value }))}
@@ -712,7 +712,7 @@ export function CatalogProductReview({ jobId, platform, onPublished }: CatalogPr
           {/* Search */}
           <div className="relative sm:ml-auto sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
+            <input aria-label="Search imported products"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}

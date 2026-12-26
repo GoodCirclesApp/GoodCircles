@@ -103,7 +103,7 @@ export const MerchantAdvisor: React.FC<Props> = ({
               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#CA9CE1] font-accent">Strategic Ecosystem Growth</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-3 hover:bg-white/10 rounded-xl transition-all">
+          <button aria-label="Close merchant advisor" onClick={onClose} className="p-3 hover:bg-white/10 rounded-xl transition-all">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
@@ -150,14 +150,14 @@ export const MerchantAdvisor: React.FC<Props> = ({
         {/* Input */}
         <div className="p-10 border-t border-[#CA9CE1]/10 bg-white">
           <form onSubmit={handleSend} className="flex gap-4">
-            <input
+            <input aria-label="Ask the merchant advisor"
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Query strategic advice..."
               className="flex-1 px-8 py-5 bg-slate-50 rounded-2xl border border-[#CA9CE1]/20 text-sm font-bold focus:ring-4 focus:ring-[#C2A76F]/10 outline-none transition-all"
             />
-            <button type="submit" className="bg-black text-white p-5 rounded-2xl hover:bg-[#C2A76F] transition-all">
+            <button aria-label="Send question" type="submit" className="bg-black text-white p-5 rounded-2xl hover:bg-[#C2A76F] transition-all">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" /></svg>
             </button>
           </form>

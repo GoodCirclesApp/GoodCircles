@@ -119,7 +119,7 @@ const UserManagement = () => {
       <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
         <div className="relative w-full md:w-96">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input type="text" placeholder="Search users by name or email..." className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+          <input aria-label="Search users by name or email" type="text" placeholder="Search users by name or email..." className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
         </div>
       </div>
       <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
@@ -793,7 +793,7 @@ const EmailDelivery = ({ isViewer }: { isViewer?: boolean }) => {
       <div className="p-5 border border-slate-100 rounded-2xl space-y-3">
         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Check one address</p>
         <div className="flex gap-2">
-          <input
+          <input aria-label="Email address to check"
             value={lookup}
             onChange={e => setLookup(e.target.value)}
             placeholder="someone@example.com"
@@ -1124,12 +1124,12 @@ const UserDetailModal = ({ user, onClose, onRefresh, isViewer }: { user: any; on
           {tab === 'info' && (
             <>
               <div className="grid grid-cols-2 gap-4">
-                <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">First Name</label><input className={inputCls + ' mt-1'} value={editData.firstName} onChange={e => !isViewer && setEditData(p => ({ ...p, firstName: e.target.value }))} readOnly={isViewer} /></div>
-                <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Last Name</label><input className={inputCls + ' mt-1'} value={editData.lastName} onChange={e => !isViewer && setEditData(p => ({ ...p, lastName: e.target.value }))} readOnly={isViewer} /></div>
+                <div><label htmlFor="adminporta-first-name" className="text-xs font-bold text-slate-500 uppercase tracking-wider">First Name</label><input id="adminporta-first-name" className={inputCls + ' mt-1'} value={editData.firstName} onChange={e => !isViewer && setEditData(p => ({ ...p, firstName: e.target.value }))} readOnly={isViewer} /></div>
+                <div><label htmlFor="adminporta-last-name" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Last Name</label><input id="adminporta-last-name" className={inputCls + ' mt-1'} value={editData.lastName} onChange={e => !isViewer && setEditData(p => ({ ...p, lastName: e.target.value }))} readOnly={isViewer} /></div>
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Role</label>
-                <select className={inputCls + ' mt-1'} value={editData.role} onChange={e => !isViewer && setEditData(p => ({ ...p, role: e.target.value }))} disabled={isViewer}>
+                <label htmlFor="adminporta-role" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Role</label>
+                <select id="adminporta-role" className={inputCls + ' mt-1'} value={editData.role} onChange={e => !isViewer && setEditData(p => ({ ...p, role: e.target.value }))} disabled={isViewer}>
                   {['NEIGHBOR', 'MERCHANT', 'NONPROFIT', 'CDFI', 'PLATFORM', 'PLATFORM_VIEWER'].map(r => <option key={r}>{r}</option>)}
                 </select>
               </div>
@@ -1138,14 +1138,14 @@ const UserDetailModal = ({ user, onClose, onRefresh, isViewer }: { user: any; on
           )}
           {tab === 'credits' && (
             <>
-              <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Amount ($)</label><input type="number" min="0" step="0.01" className={inputCls + ' mt-1'} value={creditAmount} onChange={e => setCreditAmount(e.target.value)} placeholder="10.00" /></div>
-              <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Reason</label><input className={inputCls + ' mt-1'} value={creditReason} onChange={e => setCreditReason(e.target.value)} placeholder="Promotional credit, support adjustment…" /></div>
+              <div><label htmlFor="adminporta-amount" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Amount ($)</label><input id="adminporta-amount" type="number" min="0" step="0.01" className={inputCls + ' mt-1'} value={creditAmount} onChange={e => setCreditAmount(e.target.value)} placeholder="10.00" /></div>
+              <div><label htmlFor="adminporta-reason" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Reason</label><input id="adminporta-reason" className={inputCls + ' mt-1'} value={creditReason} onChange={e => setCreditReason(e.target.value)} placeholder="Promotional credit, support adjustment…" /></div>
               <button onClick={saveCredits} disabled={saving || !creditAmount || !creditReason} className="w-full py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-emerald-700 transition-colors disabled:opacity-50">{saving ? 'Issuing…' : 'Issue Credits'}</button>
             </>
           )}
           {tab === 'password' && (
             <>
-              <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">New Password</label><input type="password" className={inputCls + ' mt-1'} value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="Min 10 characters" /></div>
+              <div><label htmlFor="adminporta-new-password" className="text-xs font-bold text-slate-500 uppercase tracking-wider">New Password</label><input id="adminporta-new-password" type="password" className={inputCls + ' mt-1'} value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="Min 10 characters" /></div>
               <p className="text-xs text-slate-400">This immediately overrides the user's current password. The user will need to use the new password on their next login.</p>
               <button onClick={savePwd} disabled={saving || newPassword.length < 10} className="w-full py-2.5 bg-rose-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-rose-700 transition-colors disabled:opacity-50">{saving ? 'Resetting…' : 'Reset Password'}</button>
             </>
@@ -1199,8 +1199,8 @@ const UserDetailModal = ({ user, onClose, onRefresh, isViewer }: { user: any; on
                     de-identified, as tax law requires.
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Where the request came from</label>
-                    <input
+                    <label htmlFor="adminporta-where-the-request-came-from" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Where the request came from</label>
+                    <input id="adminporta-where-the-request-came-from"
                       className={inputCls + ' mt-1'}
                       value={erasureReason}
                       onChange={e => setErasureReason(e.target.value)}
@@ -1212,8 +1212,8 @@ const UserDetailModal = ({ user, onClose, onRefresh, isViewer }: { user: any; on
                     </p>
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Type the account's email to confirm</label>
-                    <input
+                    <label htmlFor="adminporta-input" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Type the account's email to confirm</label>
+                    <input id="adminporta-input"
                       className={inputCls + ' mt-1 font-mono'}
                       value={erasureTyped}
                       onChange={e => setErasureTyped(e.target.value)}
@@ -1264,7 +1264,7 @@ const UserManagementEnhanced = ({ isViewer }: { isViewer?: boolean }) => {
       <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
         <div className="relative w-full md:w-96">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input type="text" placeholder="Search by name or email…" className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+          <input type="text" aria-label="Search members by name or email" placeholder="Search by name or email…" className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
         </div>
         <button onClick={load} aria-label="Refresh" className="p-2 hover:bg-slate-100 rounded-xl transition-colors"><RefreshCw className="w-4 h-4 text-slate-400" /></button>
       </div>
@@ -1447,9 +1447,9 @@ const AdminSettings = ({ isViewer }: { isViewer?: boolean }) => {
           <div><h4 className="font-black text-base">Change Admin Password</h4><p className="text-xs text-slate-400">Update your admin portal credentials.</p></div>
         </div>
         {pwdMsg && <div className={`px-4 py-2 rounded-xl text-xs font-bold ${pwdMsg.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>{pwdMsg.text}</div>}
-        <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Current Password</label><input type="password" className={inputCls + ' mt-1'} value={currentPwd} onChange={e => setCurrentPwd(e.target.value)} /></div>
-        <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">New Password</label><input type="password" className={inputCls + ' mt-1'} value={newPwd} onChange={e => setNewPwd(e.target.value)} /></div>
-        <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Confirm New Password</label><input type="password" className={inputCls + ' mt-1'} value={confirmPwd} onChange={e => setConfirmPwd(e.target.value)} /></div>
+        <div><label htmlFor="adminporta-current-password" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Current Password</label><input id="adminporta-current-password" type="password" className={inputCls + ' mt-1'} value={currentPwd} onChange={e => setCurrentPwd(e.target.value)} /></div>
+        <div><label htmlFor="adminporta-new-password-2" className="text-xs font-bold text-slate-500 uppercase tracking-wider">New Password</label><input id="adminporta-new-password-2" type="password" className={inputCls + ' mt-1'} value={newPwd} onChange={e => setNewPwd(e.target.value)} /></div>
+        <div><label htmlFor="adminporta-confirm-new-password" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Confirm New Password</label><input id="adminporta-confirm-new-password" type="password" className={inputCls + ' mt-1'} value={confirmPwd} onChange={e => setConfirmPwd(e.target.value)} /></div>
         <button onClick={changePwd} disabled={savingPwd || !currentPwd || !newPwd || !confirmPwd} className="px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-emerald-700 transition-colors disabled:opacity-50">{savingPwd ? 'Saving…' : 'Update Password'}</button>
       </div>
 
@@ -1729,8 +1729,8 @@ const SupportInbox = ({ isViewer }: { isViewer?: boolean }) => {
               )}
               <div className="flex gap-3">
                 <div className="flex-1">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1 block">To *</label>
-                  <input
+                  <label htmlFor="adminporta-to" className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1 block">To *</label>
+                  <input id="adminporta-to"
                     type="email"
                     placeholder="recipient@example.com"
                     value={composeTo}
@@ -1739,8 +1739,8 @@ const SupportInbox = ({ isViewer }: { isViewer?: boolean }) => {
                   />
                 </div>
                 <div className="flex-1">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1 block">Recipient name</label>
-                  <input
+                  <label htmlFor="adminporta-recipient-name" className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1 block">Recipient name</label>
+                  <input id="adminporta-recipient-name"
                     type="text"
                     placeholder="Jane Smith (optional)"
                     value={composeToName}
@@ -1750,8 +1750,8 @@ const SupportInbox = ({ isViewer }: { isViewer?: boolean }) => {
                 </div>
               </div>
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1 block">Subject *</label>
-                <input
+                <label htmlFor="adminporta-subject" className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1 block">Subject *</label>
+                <input id="adminporta-subject"
                   type="text"
                   placeholder="Subject"
                   value={composeSubject}
@@ -1760,8 +1760,8 @@ const SupportInbox = ({ isViewer }: { isViewer?: boolean }) => {
                 />
               </div>
               <div className="flex-1">
-                <label className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1 block">Message *</label>
-                <textarea
+                <label htmlFor="adminporta-message" className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1 block">Message *</label>
+                <textarea id="adminporta-message"
                   rows={12}
                   placeholder="Write your message here…&#10;&#10;Separate paragraphs with a blank line."
                   value={composeBody}
@@ -1870,7 +1870,7 @@ const SupportInbox = ({ isViewer }: { isViewer?: boolean }) => {
                   </div>
                 )}
                 <div className="flex gap-3 items-end">
-                  <textarea
+                  <textarea aria-label="Reply message"
                     rows={3}
                     placeholder={`Reply to ${selected.fromName || selected.fromAddress}…`}
                     value={replyBody}
@@ -2034,8 +2034,8 @@ const BriefingRequests = ({ isViewer }: { isViewer?: boolean }) => {
 
               {/* Admin notes */}
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Admin Notes</label>
-                <textarea
+                <label htmlFor="adminporta-admin-notes" className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Admin Notes</label>
+                <textarea id="adminporta-admin-notes"
                   rows={2}
                   value={notes[e.id] ?? ''}
                   onChange={ev => !isViewer && setNotes(prev => ({ ...prev, [e.id]: ev.target.value }))}
@@ -2197,7 +2197,7 @@ const WaitlistManagement = () => {
         </div>
         <div className="flex gap-2 items-center">
           {tab === 'waitlist' && (
-            <select value={roleFilter} onChange={e => { setRoleFilter(e.target.value); setPage(1); }}
+            <select aria-label="Filter by role" value={roleFilter} onChange={e => { setRoleFilter(e.target.value); setPage(1); }}
               className="text-xs border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-600 bg-white">
               <option value="">All Roles</option>
               {roles.map(r => <option key={r} value={r}>{r}</option>)}

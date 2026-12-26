@@ -100,8 +100,8 @@ export const SupplyChainView: React.FC = () => {
 
             <form onSubmit={handleDeclare} className="space-y-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Supplier Name</label>
-                <input 
+                <label htmlFor="supplychai-supplier-name" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Supplier Name</label>
+                <input id="supplychai-supplier-name" 
                   required
                   value={declaration.externalSupplierName}
                   onChange={e => setDeclaration({...declaration, externalSupplierName: e.target.value})}
@@ -110,8 +110,8 @@ export const SupplyChainView: React.FC = () => {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Product Category</label>
-                <select 
+                <label htmlFor="supplychai-product-category" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Product Category</label>
+                <select id="supplychai-product-category" 
                   required
                   value={declaration.productCategory}
                   onChange={e => setDeclaration({...declaration, productCategory: e.target.value})}
@@ -126,8 +126,8 @@ export const SupplyChainView: React.FC = () => {
                 </select>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Avg. Monthly Spend ($)</label>
-                <input 
+                <label htmlFor="supplychai-avg-monthly-spend" className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Avg. Monthly Spend ($)</label>
+                <input id="supplychai-avg-monthly-spend" 
                   required
                   type="number"
                   value={declaration.avgMonthlySpend}

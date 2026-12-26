@@ -63,8 +63,8 @@ export const TaxCenter: React.FC<Props> = ({ orders, user }) => {
             <h3 className="text-xl font-black uppercase italic tracking-tighter mb-6">Statement Settings</h3>
             <div className="space-y-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Fiscal Year</label>
-                <select 
+                <label htmlFor="taxcentert-fiscal-year" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Fiscal Year</label>
+                <select id="taxcentert-fiscal-year" 
                   value={selectedYear}
                   onChange={(e) => setSelectedYear(e.target.value)}
                   className="w-full p-4 bg-slate-50 rounded-2xl border border-slate-100 font-bold outline-none"

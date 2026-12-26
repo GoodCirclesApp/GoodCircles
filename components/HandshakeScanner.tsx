@@ -145,7 +145,7 @@ export const HandshakeScanner: React.FC<Props> = ({ onVerify, onCancel, products
 
           <form onSubmit={handleTokenSubmit} className="space-y-8">
             <div className="relative">
-              <input
+              <input aria-label="Handshake token"
                 type="text"
                 value={token}
                 onChange={(e) => setToken(e.target.value.trim())}

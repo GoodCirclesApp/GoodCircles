@@ -71,7 +71,7 @@ export const NonprofitSelectionView: React.FC<Props> = ({ currentNonprofitId, on
       </header>
 
       <div className="relative max-w-2xl">
-        <input
+        <input aria-label="Search verified nonprofits"
           type="text"
           placeholder="Search verified nonprofits by name or mission..."
           value={searchTerm}

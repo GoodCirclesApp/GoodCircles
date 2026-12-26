@@ -194,8 +194,8 @@ export const GovernanceView: React.FC<Props> = ({ proposals, waivedFundsLog, cur
               <form onSubmit={handleCreate} className="space-y-6 relative z-10">
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                       <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Objective</label>
-                       <input
+                       <label htmlFor="governance-objective" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Objective</label>
+                       <input id="governance-objective"
                          required
                          value={newTitle}
                          onChange={e => setNewTitle(e.target.value)}
@@ -204,8 +204,8 @@ export const GovernanceView: React.FC<Props> = ({ proposals, waivedFundsLog, cur
                        />
                     </div>
                     <div className="space-y-2">
-                       <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Type</label>
-                       <select
+                       <label htmlFor="governance-type" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Type</label>
+                       <select id="governance-type"
                          value={newType}
                          onChange={e => setNewType(e.target.value as any)}
                          className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl outline-none font-bold focus:bg-white transition-all"
@@ -217,8 +217,8 @@ export const GovernanceView: React.FC<Props> = ({ proposals, waivedFundsLog, cur
                     </div>
                  </div>
                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Rationale</label>
-                    <textarea
+                    <label htmlFor="governance-rationale" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Rationale</label>
+                    <textarea id="governance-rationale"
                       required
                       value={newDesc}
                       onChange={e => setNewDesc(e.target.value)}

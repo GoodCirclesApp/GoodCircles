@@ -128,7 +128,7 @@ export const CartDrawer: React.FC<Props> = ({
         <div className="relative w-full sm:max-w-lg bg-white shadow-2xl flex flex-col animate-in slide-in-from-right duration-500 border-l border-[#CA9CE1]/30">
           <div className="px-5 py-5 sm:px-10 sm:py-8 border-b border-[#CA9CE1]/20 flex items-center justify-between">
             <h2 className="text-xl sm:text-3xl font-black text-black tracking-tighter italic uppercase">Checkout.</h2>
-            <button onClick={onClose} className="p-4 text-slate-300 hover:text-black rounded-2xl transition-colors">
+            <button aria-label="Close basket" onClick={onClose} className="p-4 text-slate-300 hover:text-black rounded-2xl transition-colors">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
           </div>
@@ -201,7 +201,7 @@ export const CartDrawer: React.FC<Props> = ({
                             >
                               -
                             </button>
-                            <input 
+                            <input aria-label="Quantity" 
                               type="number"
                               min="0"
                               value={item.quantity}
@@ -269,8 +269,8 @@ export const CartDrawer: React.FC<Props> = ({
 
                   {isDiscountWaived && (
                     <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Select Community Initiative</label>
-                      <select 
+                      <label htmlFor="cartdrawer-select-community-initiative" className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Select Community Initiative</label>
+                      <select id="cartdrawer-select-community-initiative" 
                         value={selectedProjectId}
                         onChange={(e) => setSelectedProjectId(e.target.value)}
                         className="w-full bg-white border border-[#CA9CE1]/30 rounded-xl px-4 py-3 text-xs font-bold outline-none focus:ring-2 focus:ring-[#7851A9]/20"
@@ -299,7 +299,7 @@ export const CartDrawer: React.FC<Props> = ({
                         <span>Amount to apply</span>
                         <span className="text-[#CA9CE1]">${appliedCredits.toFixed(2)}</span>
                       </div>
-                      <input 
+                      <input aria-label="Credits to apply to this order" 
                         type="range"
                         min="0"
                         max={Math.min(currentUser.platformCredits || 0, totals.totalMsrp + totals.tax)}

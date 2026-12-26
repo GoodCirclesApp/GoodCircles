@@ -142,8 +142,8 @@ const EmailCampaignsManager = ({ isViewer }: { isViewer?: boolean }) => {
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-bold text-slate-500 uppercase">Send to</label>
-                <select className={inputCls} value={type} onChange={e => setType(e.target.value as RecipientType)}>
+                <label htmlFor="emailcampa-send-to" className="text-[11px] font-bold text-slate-500 uppercase">Send to</label>
+                <select id="emailcampa-send-to" className={inputCls} value={type} onChange={e => setType(e.target.value as RecipientType)}>
                   <option value="INDIVIDUAL">Individual</option>
                   <option value="ROLE_BASED">A role</option>
                   <option value="SYSTEM_WIDE">All users</option>
@@ -151,30 +151,30 @@ const EmailCampaignsManager = ({ isViewer }: { isViewer?: boolean }) => {
               </div>
               {type === 'ROLE_BASED' && (
                 <div>
-                  <label className="text-[11px] font-bold text-slate-500 uppercase">Role</label>
-                  <select className={inputCls} value={targetRole} onChange={e => setTargetRole(e.target.value)}>
+                  <label htmlFor="emailcampa-role" className="text-[11px] font-bold text-slate-500 uppercase">Role</label>
+                  <select id="emailcampa-role" className={inputCls} value={targetRole} onChange={e => setTargetRole(e.target.value)}>
                     {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
                   </select>
                 </div>
               )}
               {type === 'INDIVIDUAL' && (
                 <div>
-                  <label className="text-[11px] font-bold text-slate-500 uppercase">To email</label>
-                  <input className={inputCls} value={recipientEmail} onChange={e => setRecipientEmail(e.target.value)} placeholder="person@example.com" />
+                  <label htmlFor="emailcampa-to-email" className="text-[11px] font-bold text-slate-500 uppercase">To email</label>
+                  <input id="emailcampa-to-email" className={inputCls} value={recipientEmail} onChange={e => setRecipientEmail(e.target.value)} placeholder="person@example.com" />
                 </div>
               )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-bold text-slate-500 uppercase">From</label>
-                <select className={inputCls} value={fromAlias} onChange={e => setFromAlias(e.target.value)}>
+                <label htmlFor="emailcampa-from" className="text-[11px] font-bold text-slate-500 uppercase">From</label>
+                <select id="emailcampa-from" className={inputCls} value={fromAlias} onChange={e => setFromAlias(e.target.value)}>
                   {ALIASES.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
                 </select>
               </div>
               <div>
-                <label className="text-[11px] font-bold text-slate-500 uppercase">Layout</label>
-                <select className={inputCls} value={layoutVariant} onChange={e => setLayoutVariant(e.target.value as any)}>
+                <label htmlFor="emailcampa-layout" className="text-[11px] font-bold text-slate-500 uppercase">Layout</label>
+                <select id="emailcampa-layout" className={inputCls} value={layoutVariant} onChange={e => setLayoutVariant(e.target.value as any)}>
                   <option value="MARKETING">Marketing (dark footer + unsubscribe)</option>
                   <option value="TRANSACTIONAL">Transactional (light footer)</option>
                 </select>
@@ -182,8 +182,8 @@ const EmailCampaignsManager = ({ isViewer }: { isViewer?: boolean }) => {
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase">Subject</label>
-              <input className={inputCls} value={subject} onChange={e => setSubject(e.target.value)} placeholder="Subject line" />
+              <label htmlFor="emailcampa-subject" className="text-[11px] font-bold text-slate-500 uppercase">Subject</label>
+              <input id="emailcampa-subject" className={inputCls} value={subject} onChange={e => setSubject(e.target.value)} placeholder="Subject line" />
             </div>
 
             <div>
@@ -196,13 +196,13 @@ const EmailCampaignsManager = ({ isViewer }: { isViewer?: boolean }) => {
                 <button type="button" onClick={() => insert('{{orgName}}')} className="text-[10px] font-bold px-2 py-1 rounded bg-violet-100 text-violet-700 hover:bg-violet-200">{'{{orgName}}'}</button>
                 <button type="button" onClick={() => insert('{{businessName}}')} className="text-[10px] font-bold px-2 py-1 rounded bg-violet-100 text-violet-700 hover:bg-violet-200">{'{{businessName}}'}</button>
               </div>
-              <textarea className={inputCls + ' font-mono h-48'} value={bodyHtml} onChange={e => setBodyHtml(e.target.value)} />
+              <textarea aria-label="Email body (HTML)" className={inputCls + ' font-mono h-48'} value={bodyHtml} onChange={e => setBodyHtml(e.target.value)} />
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button onClick={refreshPreview} disabled={busy} className="text-xs font-bold px-3 py-2 rounded-xl bg-slate-800 text-white disabled:opacity-50">Preview & count</button>
               {!isViewer && <>
-                <input className={inputCls + ' max-w-[200px]'} value={testTo} onChange={e => setTestTo(e.target.value)} placeholder="test@ (your email)" />
+                <input aria-label="Send a test to this address" className={inputCls + ' max-w-[200px]'} value={testTo} onChange={e => setTestTo(e.target.value)} placeholder="test@ (your email)" />
                 <button onClick={sendTest} disabled={busy} className="text-xs font-bold px-3 py-2 rounded-xl bg-amber-500 text-white disabled:opacity-50">Send test</button>
                 <button onClick={saveTemplate} disabled={busy} className="text-xs font-bold px-3 py-2 rounded-xl bg-slate-100 text-slate-700">Save template</button>
                 <button onClick={send} disabled={busy} className="text-xs font-bold px-4 py-2 rounded-xl bg-emerald-600 text-white disabled:opacity-50">Send{recipientCount != null ? ` (${recipientCount})` : ''}</button>

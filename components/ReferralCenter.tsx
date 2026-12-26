@@ -60,8 +60,8 @@ export const ReferralCenter: React.FC<Props> = ({ user, onReferralSubmit }) => {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-2">Business Name</label>
-                <input 
+                <label htmlFor="referralce-business-name" className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-2">Business Name</label>
+                <input id="referralce-business-name" 
                   required
                   value={bizName}
                   onChange={(e) => setBizName(e.target.value)}
@@ -70,8 +70,8 @@ export const ReferralCenter: React.FC<Props> = ({ user, onReferralSubmit }) => {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-2">Owner / Contact Email</label>
-                <input 
+                <label htmlFor="referralce-owner-contact-email" className="text-[10px] font-black text-white/40 uppercase tracking-widest ml-2">Owner / Contact Email</label>
+                <input id="referralce-owner-contact-email" 
                   required
                   type="email"
                   value={bizEmail}

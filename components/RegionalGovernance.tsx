@@ -63,7 +63,7 @@ export const RegionalGovernance: React.FC<Props> = ({ communities, onUpdatePolic
            <p className="text-slate-400 text-xs font-medium mt-1">Configure localized economic constitutions and dynamic fiscal floors.</p>
         </div>
         <div className="flex gap-4">
-           <select 
+           <select aria-label="Select a region" 
             value={selectedId} 
             onChange={(e) => setSelectedId(e.target.value)}
             className="px-8 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-black uppercase outline-none focus:ring-4 focus:ring-[#C2A76F]/10"
@@ -143,7 +143,7 @@ export const RegionalGovernance: React.FC<Props> = ({ communities, onUpdatePolic
                      <div className="flex gap-10 items-center">
                         <div className="flex flex-col items-center gap-2">
                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Discount</span>
-                           <input 
+                           <input aria-label="Member discount percentage" 
                              type="number" step="1" 
                              value={Math.round(rates.discountRate * 100)} 
                              onChange={(e) => handleUpdateCategoryOverride(cat, 'discountRate', parseInt(e.target.value) / 100)}
@@ -152,7 +152,7 @@ export const RegionalGovernance: React.FC<Props> = ({ communities, onUpdatePolic
                         </div>
                         <div className="flex flex-col items-center gap-2">
                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Impact</span>
-                           <input 
+                           <input aria-label="Nonprofit donation percentage" 
                              type="number" step="1" 
                              value={Math.round(rates.donationRate * 100)} 
                              onChange={(e) => handleUpdateCategoryOverride(cat, 'donationRate', parseInt(e.target.value) / 100)}
@@ -223,10 +223,10 @@ export const RegionalGovernance: React.FC<Props> = ({ communities, onUpdatePolic
 const PolicyControl = ({ label, value, onChange, unit, helper }: any) => (
   <div className="space-y-4 p-8 bg-slate-50 rounded-[2.5rem] border border-slate-100 group hover:border-[#C2A76F]/30 transition-all">
     <div className="flex justify-between items-start">
-      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">{label}</label>
+      <label htmlFor="regionalgo-range" className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">{label}</label>
       <span className="text-[10px] font-black text-[#C2A76F]">{value.toFixed(1)}{unit}</span>
     </div>
-    <input 
+    <input id="regionalgo-range" 
       type="range" 
       min="0" max="50" step="0.5" 
       value={value} 

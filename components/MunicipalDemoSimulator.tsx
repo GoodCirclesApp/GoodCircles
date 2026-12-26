@@ -203,22 +203,22 @@ export const MunicipalDemoSimulator: React.FC = () => {
         <h3 className="text-sm font-black text-[#7851A9] uppercase tracking-widest mb-4">Configuration</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Market Name</label>
-            <input type="text" value={cityName} onChange={e => setCityName(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-[#CA9CE1]/20 text-sm font-bold focus:ring-2 focus:ring-[#7851A9]/20 outline-none" />
+            <label htmlFor="municipald-market-name" className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Market Name</label>
+            <input id="municipald-market-name" type="text" value={cityName} onChange={e => setCityName(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-[#CA9CE1]/20 text-sm font-bold focus:ring-2 focus:ring-[#7851A9]/20 outline-none" />
           </div>
           <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Market Size: {formatNumber(population)}</label>
-            <input type="range" min={popToSlider(1000)} max={popToSlider(5e9)} step={1} value={popToSlider(population)} onChange={e => setPopulation(sliderToPop(Number(e.target.value)))} className="w-full h-2 rounded-full appearance-none cursor-pointer" style={{ accentColor: BRAND.purple }} />
+            <label htmlFor="municipald-market-size" className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Market Size: {formatNumber(population)}</label>
+            <input id="municipald-market-size" type="range" min={popToSlider(1000)} max={popToSlider(5e9)} step={1} value={popToSlider(population)} onChange={e => setPopulation(sliderToPop(Number(e.target.value)))} className="w-full h-2 rounded-full appearance-none cursor-pointer" style={{ accentColor: BRAND.purple }} />
             <div className="flex justify-between text-[10px] text-slate-300 mt-1"><span>1K</span><span>1M</span><span>1B</span><span>5B</span></div>
           </div>
           <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Adoption: {adoptionRate}%</label>
-            <input type="range" min={0.5} max={50} step={0.5} value={adoptionRate} onChange={e => setAdoptionRate(Number(e.target.value))} className="w-full h-2 rounded-full appearance-none cursor-pointer" style={{ accentColor: BRAND.gold }} />
+            <label htmlFor="municipald-adoption" className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Adoption: {adoptionRate}%</label>
+            <input id="municipald-adoption" type="range" min={0.5} max={50} step={0.5} value={adoptionRate} onChange={e => setAdoptionRate(Number(e.target.value))} className="w-full h-2 rounded-full appearance-none cursor-pointer" style={{ accentColor: BRAND.gold }} />
             <div className="flex justify-between text-[10px] text-slate-300 mt-1"><span>0.5%</span><span>50%</span></div>
           </div>
           <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Avg Transaction: ${avgTransactionSize}</label>
-            <input type="range" min={5} max={300} step={5} value={avgTransactionSize} onChange={e => setAvgTransactionSize(Number(e.target.value))} className="w-full h-2 rounded-full appearance-none cursor-pointer" style={{ accentColor: BRAND.crimson }} />
+            <label htmlFor="municipald-avg-transaction" className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Avg Transaction: ${avgTransactionSize}</label>
+            <input id="municipald-avg-transaction" type="range" min={5} max={300} step={5} value={avgTransactionSize} onChange={e => setAvgTransactionSize(Number(e.target.value))} className="w-full h-2 rounded-full appearance-none cursor-pointer" style={{ accentColor: BRAND.crimson }} />
             <div className="flex justify-between text-[10px] text-slate-300 mt-1"><span>$5</span><span>$300</span></div>
           </div>
         </div>
@@ -227,10 +227,10 @@ export const MunicipalDemoSimulator: React.FC = () => {
         </button>
         {showAdvanced && (
           <motion.div initial={{height:0,opacity:0}} animate={{height:'auto',opacity:1}} className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4 pt-4 border-t border-slate-100">
-            <div><label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Merchant Participation: {merchantParticipation}%</label>
-              <input type="range" min={1} max={50} value={merchantParticipation} onChange={e => setMerchantParticipation(Number(e.target.value))} className="w-full h-2 rounded-full appearance-none cursor-pointer" style={{accentColor:BRAND.purple}} /></div>
-            <div><label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Txns/Month: {transactionsPerMonth}</label>
-              <input type="range" min={1} max={30} value={transactionsPerMonth} onChange={e => setTransactionsPerMonth(Number(e.target.value))} className="w-full h-2 rounded-full appearance-none cursor-pointer" style={{accentColor:BRAND.gold}} /></div>
+            <div><label htmlFor="municipald-merchant-participation" className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Merchant Participation: {merchantParticipation}%</label>
+              <input id="municipald-merchant-participation" type="range" min={1} max={50} value={merchantParticipation} onChange={e => setMerchantParticipation(Number(e.target.value))} className="w-full h-2 rounded-full appearance-none cursor-pointer" style={{accentColor:BRAND.purple}} /></div>
+            <div><label htmlFor="municipald-txns-month" className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Txns/Month: {transactionsPerMonth}</label>
+              <input id="municipald-txns-month" type="range" min={1} max={30} value={transactionsPerMonth} onChange={e => setTransactionsPerMonth(Number(e.target.value))} className="w-full h-2 rounded-full appearance-none cursor-pointer" style={{accentColor:BRAND.gold}} /></div>
           </motion.div>
         )}
       </div>

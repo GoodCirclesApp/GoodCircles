@@ -287,7 +287,7 @@ export const IntegrityTestSuite: React.FC = () => {
           <p className="text-slate-500 font-medium mt-2">Comprehensive diagnostic suite for every Good Circles pillar.</p>
         </div>
         <div className="flex gap-4">
-          <select 
+          <select aria-label="Filter test results" 
             value={filter} 
             onChange={(e) => setFilter(e.target.value as any)}
             className="px-6 py-4 rounded-2xl bg-white border border-slate-200 text-[10px] font-black uppercase tracking-widest outline-none focus:ring-2 focus:ring-[#7851A9]/20"

@@ -161,7 +161,7 @@ export const MerchantQRDisplay: React.FC<MerchantQRProps> = ({
         <div className="max-w-md mx-auto space-y-4">
           <div className="relative">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-black text-slate-300">$</span>
-            <input
+            <input aria-label="Payment amount"
               type="number"
               value={customAmount}
               onChange={e => setCustomAmount(e.target.value)}

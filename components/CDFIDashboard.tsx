@@ -546,7 +546,7 @@ export const CDFIDashboard: React.FC = () => {
               label="Target Census Tracts"
               hint="Comma-separated FIPS tract codes (e.g. 28049000100, 28049000200)"
             >
-              <textarea
+              <textarea aria-label="Target census tracts, one per line"
                 rows={3}
                 value={settingsInput.targetCensusTracts}
                 onChange={e => setSettingsInput(s => ({ ...s, targetCensusTracts: e.target.value }))}
@@ -560,7 +560,7 @@ export const CDFIDashboard: React.FC = () => {
               label="Merchant Milestone Threshold (transactions)"
               hint="Number of completed transactions before a merchant is auto-packaged for CDFI review (e.g. 50)"
             >
-              <input
+              <input aria-label="Milestone threshold"
                 type="number"
                 value={settingsInput.milestoneThreshold}
                 onChange={e => setSettingsInput(s => ({ ...s, milestoneThreshold: e.target.value }))}
@@ -570,7 +570,7 @@ export const CDFIDashboard: React.FC = () => {
             </SettingsField>
 
             <SettingsField label="Reporting Frequency" hint="TLR reporting cadence for compliance submissions">
-              <select
+              <select aria-label="Reporting frequency"
                 value={settingsInput.reportingFrequency}
                 onChange={e => setSettingsInput(s => ({ ...s, reportingFrequency: e.target.value }))}
                 disabled={isDemo}
@@ -586,7 +586,7 @@ export const CDFIDashboard: React.FC = () => {
               label="TLR Column Mapping (JSON)"
               hint="Optional. Maps Good Circles fields to your CDFI's TLR column headers. E.g. {&quot;merchantId&quot;: &quot;Borrower_ID&quot;}"
             >
-              <textarea
+              <textarea aria-label="TLR column mapping"
                 rows={5}
                 value={settingsInput.tlrColumnMapping}
                 onChange={e => setSettingsInput(s => ({ ...s, tlrColumnMapping: e.target.value }))}

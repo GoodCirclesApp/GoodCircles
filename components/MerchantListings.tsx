@@ -123,7 +123,7 @@ export const MerchantListings: React.FC = () => {
         <div className="flex gap-4 w-full md:w-auto">
           <div className="relative flex-1 md:w-64">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-            <input 
+            <input aria-label="Search your listings" 
               type="text" placeholder="Search listings..." 
               value={search} onChange={e => setSearch(e.target.value)}
               className="w-full pl-12 pr-4 py-4 bg-white border border-slate-100 rounded-2xl text-base font-bold outline-none focus:ring-4 focus:ring-[#7851A9]/10 transition-all"
@@ -233,16 +233,16 @@ export const MerchantListings: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase ml-2">Product Name</label>
-                    <input 
+                    <label htmlFor="merchantli-product-name" className="text-[10px] font-black text-slate-400 uppercase ml-2">Product Name</label>
+                    <input id="merchantli-product-name" 
                       required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})}
                       className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none"
                       placeholder="e.g. Artisanal Espresso"
                     />
                  </div>
                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase ml-2">Market Taxonomy</label>
-                    <select 
+                    <label htmlFor="merchantli-market-taxonomy" className="text-[10px] font-black text-slate-400 uppercase ml-2">Market Taxonomy</label>
+                    <select id="merchantli-market-taxonomy" 
                       value={formData.category} 
                       onChange={e => setFormData({...formData, category: e.target.value})}
                       className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none"
@@ -268,16 +268,16 @@ export const MerchantListings: React.FC = () => {
                     </div>
                  </div>
                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase ml-2">MSRP ($)</label>
-                    <input 
+                    <label htmlFor="merchantli-msrp" className="text-[10px] font-black text-slate-400 uppercase ml-2">MSRP ($)</label>
+                    <input id="merchantli-msrp" 
                       type="number" step="0.01" inputMode="decimal" required value={formData.price} onChange={e => setFormData({...formData, price: e.target.value})}
                       className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none"
                       placeholder="0.00"
                     />
                  </div>
                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase ml-2">Cost of Goods (COGS)</label>
-                    <input 
+                    <label htmlFor="merchantli-cost-of-goods-cogs" className="text-[10px] font-black text-slate-400 uppercase ml-2">Cost of Goods (COGS)</label>
+                    <input id="merchantli-cost-of-goods-cogs" 
                       type="number" step="0.01" inputMode="decimal" required value={formData.cogs} onChange={e => setFormData({...formData, cogs: e.target.value})}
                       className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none"
                       placeholder="0.00"
@@ -341,8 +341,8 @@ export const MerchantListings: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                 <label className="text-[10px] font-black text-slate-400 uppercase ml-2">Listing Narrative</label>
-                 <textarea 
+                 <label htmlFor="merchantli-listing-narrative" className="text-[10px] font-black text-slate-400 uppercase ml-2">Listing Narrative</label>
+                 <textarea id="merchantli-listing-narrative" 
                   required value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})}
                   rows={3} 
                   className="w-full p-4 sm:p-6 bg-slate-50 border border-slate-100 rounded-[2rem] font-medium outline-none text-base" 
