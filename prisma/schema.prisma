@@ -64,6 +64,41 @@ model User {
   passwordResetTokens PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
   referralPayoutsPaid  ReferralBonusPayout[] @relation("ReferralPayoutsPaid")
+  authEvents          AuthEvent[]
+}
+
+/// Durable record of authentication activity: who signed in, when, from where,
+/// and what was refused.
+///
+/// Nothing recorded this before. Sign-ins, failures, lockouts, password changes
+/// and role changes went to the application log as console lines, which Railway
+/// rotates away and which nobody can query — so "who looked at this account, and
+/// when" had no answer. That question is the whole point of an access control,
+/// and it is the first thing asked after any suspected compromise.
+model AuthEvent {
+  id        String   @id @default(uuid())
+  /// Null when no account matched — a sign-in attempt on an address that does
+  /// not exist still matters, because repetition is the signal.
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// The address the attempt was made with, lower-cased as everywhere else.
+  /// Kept even with no matching user, for the same reason.
+  email     String?
+  /// SIGN_IN | SIGN_IN_FAILED | SIGN_IN_REFUSED | ACCOUNT_LOCKED |
+  /// PASSWORD_CHANGED | PASSWORD_RESET_REQUESTED | PASSWORD_RESET_COMPLETED |
+  /// ROLE_CHANGED | EMAIL_CHANGED | CONFIRMATION_RESENT
+  event     String
+  succeeded Boolean  @default(true)
+  /// Why, in words, when something was refused. Never a password or a token.
+  reason    String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([email, createdAt])
+  @@index([event, createdAt])
+  @@index([createdAt])
 }
 
 model MerchantReferral {

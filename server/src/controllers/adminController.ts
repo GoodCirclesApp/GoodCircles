@@ -13,6 +13,7 @@ import { ErrorLogService } from '../services/errorLogService';
 import { LocalDollarGraphService } from '../services/localDollarGraphService';
 import { ReferralPayoutService } from '../services/referralPayoutService';
 import { sendVerification } from '../services/emailVerificationService';
+import { recordAuthEvent } from '../services/authEventService';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 
@@ -927,6 +928,22 @@ export const editUser = async (req: AuthRequest, res: Response) => {
       userId,
       JSON.stringify({ before, after: update }),
     );
+
+    // An admin moving someone's address or role is an authentication event for
+    // that member, not only an admin action, so it belongs in their own history
+    // as well as in the admin audit log.
+    if (emailChanged) {
+      await recordAuthEvent({
+        event: 'EMAIL_CHANGED', userId, email: data.email, req,
+        reason: `changed from ${before.email} by an administrator`,
+      });
+    }
+    if (data.role !== undefined && data.role !== before.role) {
+      await recordAuthEvent({
+        event: 'ROLE_CHANGED', userId, email: user.email, req,
+        reason: `${before.role} → ${data.role}, by an administrator`,
+      });
+    }
     res.json({ ...user, confirmationCleared: emailChanged });
   } catch (err: any) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues });
@@ -974,6 +991,10 @@ export const resendUserConfirmation = async (req: AuthRequest, res: Response) =>
 
     const sent = await sendVerification(userId);
     await writeAuditLog(req.user.id, 'RESEND_CONFIRMATION_EMAIL', userId, JSON.stringify({ email: user.email, sent }));
+    await recordAuthEvent({
+      event: 'CONFIRMATION_RESENT', userId, email: user.email, succeeded: sent, req,
+      reason: sent ? 'sent by an administrator' : 'administrator requested it; the send failed',
+    });
     if (!sent) {
       return res.status(502).json({
         error: 'The link could not be sent. Check the Support Inbox and the Resend dashboard.',

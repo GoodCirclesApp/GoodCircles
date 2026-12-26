@@ -11,6 +11,7 @@ import { decideNonprofitVerification } from '../services/nonprofitVerificationSe
 import { sendMerchantWelcomeEmail, sendNonprofitWelcomeEmail } from '../services/emailService';
 import { sendVerification } from '../services/emailVerificationService';
 import { sendWelcomeEmail } from '../services/waitlistEmailService';
+import { recordAuthEvent } from '../services/authEventService';
 
 /**
  * A bcrypt hash of a value nobody can present. The user-miss path compares
@@ -392,11 +393,30 @@ export const login = async (req: Request, res: Response) => {
             userId: user.id,
             minutes: LOCK_DURATION_MS / 60000,
           });
+          await recordAuthEvent({
+            event: 'ACCOUNT_LOCKED', userId: user.id, email, succeeded: false,
+            reason: `${MAX_FAILED_ATTEMPTS} consecutive failed sign-ins`, req,
+          });
         }
       }
       if (user && !user.isActive) {
         logger.warn('[Auth] sign-in refused — account is deactivated', { userId: user.id });
       }
+
+      // The caller is told nothing beyond "Invalid credentials" — the reason
+      // must never leak which addresses exist. The audit log is internal, so it
+      // records what actually happened, which is the point of having one.
+      await recordAuthEvent({
+        event: !user ? 'SIGN_IN_FAILED' : (locked || !user.isActive) ? 'SIGN_IN_REFUSED' : 'SIGN_IN_FAILED',
+        userId: user?.id ?? null,
+        email,
+        succeeded: false,
+        reason: !user ? 'no account for that address'
+          : locked ? 'account is locked'
+          : !user.isActive ? 'account is deactivated'
+          : 'wrong password',
+        req,
+      });
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
@@ -405,6 +425,8 @@ export const login = async (req: Request, res: Response) => {
         .update({ where: { id: user.id }, data: { failedLoginAttempts: 0, lockedUntil: null } })
         .catch(() => null);
     }
+
+    await recordAuthEvent({ event: 'SIGN_IN', userId: user.id, email, req });
 
     const tokens = generateTokens(user);
     res.json({

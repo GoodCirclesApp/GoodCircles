@@ -46,6 +46,7 @@ Sensitive/quasi-sensitive to note: cause/affinity preference (may include `faith
 | Error logs | 30 days | `ErrorLogService.pruneOlderThan(30)` daily (`server.ts`) |
 | Webhook idempotency keys (`ProcessedWebhookEvent`) | 90 days (`RETAIN_WEBHOOK_EVENTS_DAYS`) | `dataRetentionService.runDataRetention()` daily |
 | Unconverted affiliate clicks (`AffiliateClick` with no conversion) | 180 days (`RETAIN_UNCONVERTED_CLICKS_DAYS`) | `dataRetentionService.runDataRetention()` daily |
+| Authentication events (`AuthEvent`) — sign-ins, failures, lockouts, password and role changes, with IP address and user agent | **12 months** (`RETAIN_AUTH_EVENTS_DAYS`) | `dataRetentionService.runDataRetention()` daily |
 | Financial/tax records (`Transaction`, `LedgerEntry`, `DonationReceipt`, `AdminAuditLog`) | **Retained** for legal/tax obligations (min. 7 years recommended) — **not auto-pruned** | Policy |
 | `LocalDollarEdge` | Immutable/append-only by design | Policy |
 | Email delivery records (`EmailRecipient`/`EmailCampaign`) | **Owner-configurable policy — no auto-prune yet** | See "Open retention items" below |

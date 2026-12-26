@@ -25,10 +25,15 @@ function envDays(name: string, fallback: number): number {
 export interface RetentionResult {
   processedWebhookEvents: number;
   unconvertedAffiliateClicks: number;
+  authEvents: number;
 }
 
 export async function runDataRetention(): Promise<RetentionResult> {
-  const result: RetentionResult = { processedWebhookEvents: 0, unconvertedAffiliateClicks: 0 };
+  const result: RetentionResult = {
+    processedWebhookEvents: 0,
+    unconvertedAffiliateClicks: 0,
+    authEvents: 0,
+  };
 
   // 1) Webhook idempotency keys — safe to drop well past any provider retry window.
   try {
@@ -50,6 +55,19 @@ export async function runDataRetention(): Promise<RetentionResult> {
     result.unconvertedAffiliateClicks = count;
   } catch (err) {
     console.error('[Retention] affiliateClick prune failed:', err);
+  }
+
+  // 3) Authentication events — 12 months. They carry an IP address and a user
+  //    agent, so they are personal data with a real reason to exist (access
+  //    review, investigating a compromise) and therefore a real end date. A year
+  //    covers an annual review cycle and any plausible investigation; keeping
+  //    them longer would be holding personal data without a reason to.
+  try {
+    const cutoff = daysAgo(envDays('RETAIN_AUTH_EVENTS_DAYS', 365));
+    const { count } = await prisma.authEvent.deleteMany({ where: { createdAt: { lt: cutoff } } });
+    result.authEvents = count;
+  } catch (err) {
+    console.error('[Retention] authEvent prune failed:', err);
   }
 
   return result;
