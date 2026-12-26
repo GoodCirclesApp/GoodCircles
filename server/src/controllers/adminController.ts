@@ -12,6 +12,7 @@ import { FeatureFlagService, FeatureFlags } from '../services/featureFlagService
 import { ErrorLogService } from '../services/errorLogService';
 import { LocalDollarGraphService } from '../services/localDollarGraphService';
 import { ReferralPayoutService } from '../services/referralPayoutService';
+import { anonymizeAccount, isAlreadyAnonymized } from '../services/accountErasureService';
 import { sendVerification } from '../services/emailVerificationService';
 import { recordAuthEvent } from '../services/authEventService';
 import bcrypt from 'bcryptjs';
@@ -1270,5 +1271,124 @@ export const markReferralPayoutPaid = async (req: AuthRequest, res: Response) =>
     res.json(result);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+};
+
+/**
+ * POST /api/admin/users/:userId/anonymize
+ *
+ * Right-to-erasure actioned by an administrator, for a request that arrived by
+ * email from someone who cannot — or will not — sign in and do it themselves.
+ *
+ * Until this existed, `DATA_PRACTICES.md` advertised a right that only worked
+ * from inside a working account, which excluded precisely the people most
+ * likely to need it: someone who has lost access, or who simply emails support
+ * and expects that to count. A documented right with no mechanism behind it for
+ * those cases is a promise that cannot be kept.
+ *
+ * The scrub itself is in accountErasureService and is identical to the member's
+ * own path. What differs is here: the guards, and an audit trail naming the
+ * administrator as the actor rather than the member, since the member did not
+ * press the button and the record should not suggest they did.
+ */
+export const anonymizeUserAccount = async (req: AuthRequest, res: Response) => {
+  if (!req.user || req.user.role !== 'PLATFORM') {
+    return res.status(403).json({ error: 'Unauthorized' });
+  }
+
+  const userId = req.params.userId as string;
+  const confirm = req.body?.confirm === true || req.body?.confirm === 'ERASE';
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+
+  if (!confirm) {
+    const msg =
+      'Confirmation required. Re-send with { "confirm": true } to anonymize this account. ' +
+      'This cannot be undone.';
+    return res.status(400).json({ error: msg, message: msg });
+  }
+
+  // A reason is required because this is someone acting on another person's
+  // behalf. The audit row is the evidence that the request was real, which is
+  // the thing an auditor — or the member, later — will ask for.
+  if (reason.length < 3) {
+    const msg =
+      'A reason is required — where the request came from, so the audit record shows ' +
+      'this was actioned on a real request (e.g. "emailed support 2026-12-26").';
+    return res.status(400).json({ error: msg, message: msg });
+  }
+
+  // Erasing yourself through the admin screen would scrub the account you are
+  // holding and deactivate it mid-session. Use the member flow deliberately if
+  // that is genuinely intended.
+  if (userId === req.user.id) {
+    const msg =
+      'You cannot anonymize the account you are signed in as. This would deactivate you ' +
+      'immediately and there is no way back.';
+    return res.status(400).json({ error: msg, message: msg });
+  }
+
+  try {
+    const target = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, role: true, isActive: true },
+    });
+    if (!target) {
+      return res.status(404).json({ error: 'User not found', message: 'User not found' });
+    }
+
+    // Erasure is a member's data right, not a tool for managing staff accounts.
+    // Letting it point at a PLATFORM or PLATFORM_VIEWER account would make it a
+    // way for one administrator to destroy another's access and scrub the trail
+    // of who they were. Operational accounts are deactivated instead.
+    if (target.role === 'PLATFORM' || target.role === 'PLATFORM_VIEWER') {
+      const msg =
+        'Administrator accounts cannot be anonymized here. Erasure is a member data right, ' +
+        'not an account-management action — deactivate the account instead.';
+      return res.status(403).json({ error: msg, message: msg });
+    }
+
+    if (await isAlreadyAnonymized(userId)) {
+      const msg = 'This account has already been anonymized.';
+      return res.status(409).json({ error: msg, message: msg });
+    }
+
+    const erasure = await anonymizeAccount(userId);
+
+    // Actor is the administrator; target is the member. Written before the
+    // response and NOT best-effort: for an admin acting on someone else's
+    // account, the record of who did it is part of the operation, not a
+    // nice-to-have, so a failure to write it surfaces rather than disappears.
+    await writeAuditLog(
+      req.user.id,
+      'ACCOUNT_ANONYMIZED_BY_ADMIN',
+      userId,
+      `reason: ${reason} — ` +
+        `waitlist ${erasure.scrubbed.waitlistEntries}, ` +
+        `mail recipients ${erasure.scrubbed.emailRecipients}, ` +
+        `auth events ${erasure.scrubbed.authEvents}, ` +
+        `tokens ${erasure.scrubbed.resetTokens + erasure.scrubbed.verificationTokens}, ` +
+        `recovery codes ${erasure.scrubbed.recoveryCodes}; ` +
+        `inbound support mail retained for review: ${erasure.retainedForReview.inboundEmails}`,
+    );
+
+    res.json({
+      ok: true,
+      scrubbed: erasure.scrubbed,
+      retainedForReview: erasure.retainedForReview,
+      message:
+        'Account anonymized and deactivated. De-identified financial records are retained ' +
+        'where required by tax and program-compliance law.' +
+        (erasure.retainedForReview.inboundEmails > 0
+          ? ` ${erasure.retainedForReview.inboundEmails} inbound support email(s) from this address were NOT ` +
+            'removed — correspondence can evidence a dispute or a refund, so deleting it is a ' +
+            'decision for you rather than something done automatically.'
+          : ''),
+    });
+  } catch (err: any) {
+    logger.error('[Admin] account anonymization failed', {
+      targetUserId: userId,
+      detail: String(err?.message ?? err),
+    });
+    res.status(500).json({ error: err.message, message: err.message });
   }
 };

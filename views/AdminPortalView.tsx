@@ -1037,7 +1037,12 @@ const CdfiManagement = ({ isViewer }: { isViewer?: boolean }) => {
 // ── User Detail Modal ────────────────────────────────────────────────────────
 
 const UserDetailModal = ({ user, onClose, onRefresh, isViewer }: { user: any; onClose: () => void; onRefresh: () => void; isViewer?: boolean }) => {
-  const [tab, setTab] = useState<'info' | 'credits' | 'password'>('info');
+  const [tab, setTab] = useState<'info' | 'credits' | 'password' | 'erasure'>('info');
+  // Right-to-erasure, for a request that arrived by email from someone who
+  // cannot sign in and action it themselves.
+  const [erasureReason, setErasureReason] = useState('');
+  const [erasureTyped, setErasureTyped] = useState('');
+  const [erasureResult, setErasureResult] = useState<any>(null);
   const [editData, setEditData] = useState({ firstName: user.firstName || '', lastName: user.lastName || '', role: user.role });
   const [creditAmount, setCreditAmount] = useState('');
   const [creditReason, setCreditReason] = useState('');
@@ -1070,6 +1075,30 @@ const UserDetailModal = ({ user, onClose, onRefresh, isViewer }: { user: any; on
     finally { setSaving(false); }
   };
 
+  // Erasure cannot be undone, so it asks for the account's own email address to
+  // be typed out. A confirm dialog is dismissed by reflex; transcribing the
+  // address makes you look at which account you are about to erase.
+  const isAdminAccount = user.role === 'PLATFORM' || user.role === 'PLATFORM_VIEWER';
+  const erasureArmed =
+    erasureReason.trim().length >= 3 &&
+    erasureTyped.trim().toLowerCase() === String(user.email).toLowerCase() &&
+    !isAdminAccount;
+
+  const runErasure = async () => {
+    if (!erasureArmed) return;
+    setSaving(true);
+    try {
+      const res = await adminService.anonymizeUser(user.id, erasureReason.trim());
+      setErasureResult(res);
+      setErasureTyped('');
+      onRefresh();
+    } catch (e: any) {
+      flash(false, e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const inputCls = 'w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20';
 
   return (
@@ -1085,7 +1114,7 @@ const UserDetailModal = ({ user, onClose, onRefresh, isViewer }: { user: any; on
         <div className="flex border-b border-slate-100">
           {(isViewer
             ? [['info', 'Info']] as const
-            : [['info', 'Edit'], ['credits', 'Credits'], ['password', 'Password']] as const
+            : [['info', 'Edit'], ['credits', 'Credits'], ['password', 'Password'], ['erasure', 'Erasure']] as const
           ).map(([id, label]) => (
             <button key={id} onClick={() => setTab(id as typeof tab)} className={`flex-1 py-3 text-xs font-bold uppercase tracking-wider transition-colors ${tab === id ? 'border-b-2 border-emerald-600 text-emerald-700' : 'text-slate-400 hover:text-slate-600'}`}>{label}</button>
           ))}
@@ -1119,6 +1148,88 @@ const UserDetailModal = ({ user, onClose, onRefresh, isViewer }: { user: any; on
               <div><label className="text-xs font-bold text-slate-500 uppercase tracking-wider">New Password</label><input type="password" className={inputCls + ' mt-1'} value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="Min 10 characters" /></div>
               <p className="text-xs text-slate-400">This immediately overrides the user's current password. The user will need to use the new password on their next login.</p>
               <button onClick={savePwd} disabled={saving || newPassword.length < 10} className="w-full py-2.5 bg-rose-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-rose-700 transition-colors disabled:opacity-50">{saving ? 'Resetting…' : 'Reset Password'}</button>
+            </>
+          )}
+          {tab === 'erasure' && (
+            <>
+              {erasureResult ? (
+                <div className="space-y-3">
+                  <div className="px-4 py-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold">
+                    Account anonymised and deactivated.
+                  </div>
+                  <div className="text-xs text-slate-600 space-y-1">
+                    <p className="font-bold text-slate-900">What was removed</p>
+                    <ul className="space-y-0.5 pl-4 list-disc">
+                      <li>Name, phone, address and email on the account</li>
+                      <li>Password and any two-factor secret</li>
+                      <li>{erasureResult.scrubbed?.emailRecipients ?? 0} mail delivery record(s)</li>
+                      <li>{erasureResult.scrubbed?.authEvents ?? 0} sign-in log entr(ies) — address, IP and device</li>
+                      <li>{erasureResult.scrubbed?.waitlistEntries ?? 0} waitlist record(s)</li>
+                      <li>{(erasureResult.scrubbed?.resetTokens ?? 0) + (erasureResult.scrubbed?.verificationTokens ?? 0)} live token(s) and {erasureResult.scrubbed?.recoveryCodes ?? 0} recovery code(s)</li>
+                    </ul>
+                    <p className="font-bold text-slate-900 pt-2">What was kept, on purpose</p>
+                    <p>
+                      Transactions, ledger entries and donation receipts stay, de-identified. A donation
+                      receipt may have been claimed on a tax return, and the tax and program-compliance
+                      obligations run for years.
+                    </p>
+                    {erasureResult.retainedForReview?.inboundEmails > 0 && (
+                      <p className="text-amber-800 bg-amber-50 rounded-lg px-3 py-2 mt-2">
+                        {erasureResult.retainedForReview.inboundEmails} support email(s) from this address
+                        were <strong>not</strong> removed. Correspondence can evidence a dispute or a refund,
+                        so whether it goes is your decision, not an automatic one.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ) : isAdminAccount ? (
+                <div className="px-4 py-3 rounded-xl bg-slate-50 text-slate-600 text-xs leading-relaxed">
+                  <p className="font-bold text-slate-900 mb-1">Not available for administrator accounts.</p>
+                  Erasure is a member's data right, not a way to manage staff accounts — allowing it here
+                  would let one administrator destroy another's access and scrub the record of who they
+                  were. Deactivate the account instead.
+                </div>
+              ) : (
+                <>
+                  <div className="px-4 py-3 rounded-xl bg-rose-50 text-rose-800 text-xs leading-relaxed">
+                    <p className="font-bold mb-1">This cannot be undone.</p>
+                    Use this only for a request from this person to be erased — typically one that arrived
+                    by email from someone who cannot sign in to do it themselves. Their name, address,
+                    phone, email and sign-in history are removed permanently. Financial records are kept,
+                    de-identified, as tax law requires.
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Where the request came from</label>
+                    <input
+                      className={inputCls + ' mt-1'}
+                      value={erasureReason}
+                      onChange={e => setErasureReason(e.target.value)}
+                      placeholder="e.g. emailed support 2026-12-26"
+                    />
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Recorded in the audit log against your account. This is the evidence that the request
+                      was real, which is what an auditor — or this person, later — will ask to see.
+                    </p>
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Type the account's email to confirm</label>
+                    <input
+                      className={inputCls + ' mt-1 font-mono'}
+                      value={erasureTyped}
+                      onChange={e => setErasureTyped(e.target.value)}
+                      placeholder={user.email}
+                      autoComplete="off"
+                    />
+                  </div>
+                  <button
+                    onClick={runErasure}
+                    disabled={saving || !erasureArmed}
+                    className="w-full py-2.5 bg-rose-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-rose-700 transition-colors disabled:opacity-50"
+                  >
+                    {saving ? 'Erasing…' : 'Anonymise This Account'}
+                  </button>
+                </>
+              )}
             </>
           )}
         </div>

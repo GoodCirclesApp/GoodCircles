@@ -11,6 +11,10 @@ export const adminService = {
     apiClient.put<any>(`/admin/users/${userId}`, data),
   resetUserPassword: (userId: string, newPassword: string) =>
     apiClient.post<any>(`/admin/users/${userId}/reset-password`, { newPassword }),
+  // Right-to-erasure actioned on a member's behalf. `reason` records where the
+  // request came from and is required by the server, not just the UI.
+  anonymizeUser: (userId: string, reason: string) =>
+    apiClient.post<any>(`/admin/users/${userId}/anonymize`, { confirm: true, reason }),
   issueCredits: (userId: string, amount: number, reason: string) =>
     apiClient.post<any>(`/admin/users/${userId}/credits`, { amount, reason }),
   // adjustWalletBalance was removed with the custodial wallet on 22 December

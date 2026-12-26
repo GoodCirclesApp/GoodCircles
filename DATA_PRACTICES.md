@@ -52,13 +52,20 @@ Sensitive/quasi-sensitive to note: cause/affinity preference (may include `faith
 | Email delivery records (`EmailRecipient`/`EmailCampaign`) | **Owner-configurable policy — no auto-prune yet** | See "Open retention items" below |
 | Inbound support email | Retained until manually cleared (admin "delete read") | Manual |
 
-**Open retention items (documented, not yet automated):** `EmailRecipient`/`EmailCampaign` (stores email + full rendered HTML per send) and `InboundEmail` are not auto-pruned because they are referenced by reporting/webhook-correlation and support workflows; automating their prune (e.g. 24-month window, keeping aggregate counts) is a recommended follow-up. Tracked in `COMPLIANCE_CALENDAR.md`.
+**Open retention items (documented, not yet automated):** `EmailRecipient`/`EmailCampaign` (stores email + full rendered HTML per send) and `InboundEmail` are not auto-pruned because they are referenced by reporting/webhook-correlation and support workflows; automating their prune (e.g. 24-month window, keeping aggregate counts) is a recommended follow-up. Tracked in `COMPLIANCE_CALENDAR.md`. Note this is a *retention* gap, not an *erasure* gap: an erasure request now scrubs the identifiers out of `EmailRecipient` immediately (see §4), so what these rows retain past that point is delivery outcome, not a person.
 
 ## 4. Data-subject rights (implemented)
 
 - **Access / portability:** `GET /api/account/export` returns the caller's account data **and** any waitlist records keyed to their email as a JSON download (excludes `passwordHash` and live tokens). (`accountController.exportMyData`)
-- **Erasure:** `POST /api/account/delete` (requires `{ "confirm": true }`) anonymizes the account in place — scrubs email/name/phone/address and matching waitlist PII (incl. `ipHash`, `verifyToken`, UTM), deactivates the account, and records an `AdminAuditLog` entry. **De-identified** financial/tax records are retained as required by law. (`accountController.deleteMyAccount`)
-- Both endpoints require authentication and are self-scoped (`req.user.id`); no admin can be impersonated and no other user's data is reachable.
+- **Erasure, by the member:** `POST /api/account/delete` (requires `{ "confirm": true }`) anonymizes the account in place. (`accountController.deleteMyAccount`)
+- **Erasure, actioned on request:** `POST /api/admin/users/:userId/anonymize` (PLATFORM only; requires `{ "confirm": true, "reason": "…" }`) runs the identical scrub for a request that arrives by email from someone who cannot sign in. The reason is mandatory and is written to `AdminAuditLog` with the **administrator** as the actor and the member as the target, so the record does not imply the member pressed the button. Refuses to target the caller's own account or any `PLATFORM`/`PLATFORM_VIEWER` account — erasure is a member data right, not an account-management action. (`adminController.anonymizeUserAccount`)
+- Both erasure paths call the same `accountErasureService.anonymizeAccount`, so their extent cannot drift apart. **Until 2026-12-26 erasure was self-service only**, which excluded anyone who had lost access to their account; and the scrub reached the `User` row and waitlist records but left the address behind in `EmailRecipient.emailAddress`/`toName` and in `AuthEvent.email`/`ipAddress`/`userAgent`. Both are now scrubbed.
+
+**What erasure removes:** on `User` — email (replaced with a `deleted-<id>@deleted.invalid` tombstone), first/last name, phone, address; the password hash and any TOTP secret, since those are credentials belonging to a person who asked to be forgotten. On `WaitlistEntry` — email, first name, zip, city, `ipHash`, `verifyToken`, UTM and referrer. On `EmailRecipient` — address and addressed-to name, keeping the delivery outcome. On `AuthEvent` — address, IP and user agent, keeping the event, outcome and timestamp as the security record. Deleted outright: live `PasswordResetToken`, `EmailVerificationToken` and `TotpRecoveryCode` rows, which are loose ends rather than records.
+
+**What erasure keeps, deliberately:** transactions, ledger entries and donation receipts, de-identified — a donation receipt may have been claimed on a tax return and the tax/CCV obligations run for years. `InboundEmail` from the address is **counted and reported, not deleted**: support correspondence can evidence a dispute or a refund, so removing it is a human decision and the response says how many messages are awaiting one.
+
+- The member-facing endpoints require authentication and are self-scoped (`req.user.id`); no admin can be impersonated and no other user's data is reachable through them.
 
 ## 5. Security measures (summary)
 

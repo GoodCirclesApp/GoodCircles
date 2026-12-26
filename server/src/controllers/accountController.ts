@@ -4,6 +4,7 @@ import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
+import { anonymizeAccount, isAlreadyAnonymized } from '../services/accountErasureService';
 
 // DSAR / data-portability: returns the authenticated user's own data as a JSON
 // download. Read-only and self-scoped (always keyed by req.user.id) — never
@@ -97,51 +98,39 @@ export const deleteMyAccount = async (req: AuthRequest, res: Response) => {
   }
   try {
     const userId = req.user.id;
-    const existing = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
-    if (!existing) return res.status(404).json({ error: 'Account not found' });
 
-    const tombstoneEmail = `deleted-${userId}@deleted.invalid`;
-
-    await prisma.$transaction(async (tx) => {
-      // Scrub the account's direct identifiers and deactivate it. Financial records
-      // (transactions/ledger/receipts) are intentionally NOT deleted — they are
-      // de-identified by virtue of the User PII being removed, and retained per
-      // tax/CCV obligations.
-      await tx.user.update({
-        where: { id: userId },
-        data: {
-          email: tombstoneEmail,
-          firstName: 'Deleted',
-          lastName: 'User',
-          phone: null,
-          address: null,
-          isActive: false,
-        },
+    if (await isAlreadyAnonymized(userId)) {
+      return res.status(409).json({
+        error: 'This account has already been anonymized.',
+        message: 'This account has already been anonymized.',
       });
+    }
 
-      // Scrub matching waitlist PII (email/name/geo/tracking + one-way ipHash and
-      // any live verify token) so erasure is complete across non-FK-linked rows.
-      if (existing.email) {
-        await tx.waitlistEntry.updateMany({
-          where: { email: existing.email },
-          data: {
-            email: tombstoneEmail,
-            firstName: null,
-            zipCode: null,
-            city: null,
-            ipHash: null,
-            verifyToken: null,
-            utmSource: null,
-            utmCampaign: null,
-            referrer: null,
-          },
-        });
-      }
-    });
+    // The scrub itself lives in accountErasureService so that this path and the
+    // administrator path — for a request that arrives by email from someone who
+    // cannot sign in — remove exactly the same fields. An erasure whose extent
+    // depends on who asked is not an erasure.
+    const erasure = await anonymizeAccount(userId);
 
     // Best-effort audit trail of the erasure (actor = the user themselves).
+    // The per-table counts go in the detail so the record says what was actually
+    // reached, not merely that an erasure was requested.
     await prisma.adminAuditLog
-      .create({ data: { adminId: userId, action: 'ACCOUNT_ANONYMIZED', targetId: userId, detail: 'self-service DSR erasure' } })
+      .create({
+        data: {
+          adminId: userId,
+          action: 'ACCOUNT_ANONYMIZED',
+          targetId: userId,
+          detail:
+            'self-service DSR erasure — ' +
+            `waitlist ${erasure.scrubbed.waitlistEntries}, ` +
+            `mail recipients ${erasure.scrubbed.emailRecipients}, ` +
+            `auth events ${erasure.scrubbed.authEvents}, ` +
+            `tokens ${erasure.scrubbed.resetTokens + erasure.scrubbed.verificationTokens}, ` +
+            `recovery codes ${erasure.scrubbed.recoveryCodes}; ` +
+            `inbound support mail retained for review: ${erasure.retainedForReview.inboundEmails}`,
+        },
+      })
       .catch(() => {});
 
     logger.info('[account] account anonymized', { requestId: (req as any).id, userId });

@@ -50,6 +50,11 @@ router.post('/users/:userId/reset-password', adminController.resetUserPassword);
 // confirmation; this sends the new link. Neither marks an address confirmed.
 router.post('/users/:userId/resend-confirmation', adminController.resendUserConfirmation);
 router.post('/users/:userId/credits', adminController.issueCredits);
+// Right-to-erasure actioned by an admin, for a request that came in by email
+// from someone who cannot sign in to do it themselves. Destructive and not
+// reversible; the handler requires an explicit confirm and a reason, and
+// refuses to target an administrator account or the caller's own.
+router.post('/users/:userId/anonymize', adminController.anonymizeUserAccount);
 
 // Admin self-service
 router.post('/change-password', adminController.changeAdminPassword);
