@@ -36,6 +36,29 @@
   --color-amber-600: #b45309;
 }
 
+/* ── The dark-surface case the token change inverted ────────────────────
+ * Darkening slate-400 fixed it everywhere on light backgrounds and broke it on
+ * dark ones: inside a slate-900 or black card the old #90a1b9 was 6.78:1 and
+ * the new #62748e is 3.74:1, which fails AA for small text. Re-running axe
+ * against the deployed app found exactly one such element — the Data
+ * Cooperative opt-in copy in merchant settings — and a static search turned up
+ * 51 places where a dark container is followed by slate-400 somewhere nearby,
+ * most of which are siblings rather than descendants and therefore false
+ * positives that no amount of reading will resolve reliably.
+ *
+ * A descendant rule settles it correctly without 51 speculative edits: it
+ * matches only elements that actually carry text-slate-400 AND actually sit
+ * inside a dark surface, which is the whole and exact set. An element given
+ * text-slate-300 deliberately is untouched, because it does not carry the
+ * class this selector names.
+ *
+ * slate-300 on slate-900 is 12.0:1.
+ */
+.bg-slate-900 .text-slate-400,
+.bg-black .text-slate-400 {
+  color: var(--color-slate-300);
+}
+
 /* ── GoodCircles Brand System (Powerup Media) ──────────────────── */
 :root {
   --gc-purple: #7851A9;
