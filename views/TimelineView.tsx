@@ -224,7 +224,7 @@ export const TimelineView: React.FC<Props> = ({
                                  requested from support and returns to the card
                                  that paid, so there is nothing for a member to
                                  press. Removed rather than relabelled. */}
-                             <button onClick={() => showToast('To request a refund, reply to your receipt email and we will return it to the card you paid with.', 'success')} className="p-4 border border-red-100 text-[#A20021] rounded-2xl hover:bg-red-50 transition-all opacity-0 group-hover:opacity-100" title="How refunds work">
+                             <button onClick={() => showToast('To request a refund, reply to your receipt email and we will return it to the card you paid with.', 'info')} className="p-4 border border-red-100 text-[#A20021] rounded-2xl hover:bg-red-50 transition-all opacity-0 group-hover:opacity-100" title="How refunds work">
                                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M16 15v-1a4 4 0 00-4-4H8m0 0l3 3m-3-3l3-3" /></svg>
                              </button>
                              {order.handshakeStatus !== 'PENDING' && (

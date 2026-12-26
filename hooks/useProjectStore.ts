@@ -2,7 +2,6 @@
 import { useState, useEffect } from 'react';
 import { CommunityProject, User } from '../types';
 import { neighborService } from '../services/neighborService';
-import { showToast } from './toast';
 
 export function useProjectStore(currentUser: User | null, onUpdateUser: (u: User) => void) {
   const [projects, setProjects] = useState<CommunityProject[]>([]);
@@ -36,46 +35,32 @@ export function useProjectStore(currentUser: User | null, onUpdateUser: (u: User
     }
   };
 
-  const voteOnProject = async (projectId: string) => {
-    if (!currentUser) return;
-    const currentPoints = currentUser.impactPoints || 0;
-    
-    if (currentPoints < 100) {
-      showToast('Impact Milestone Required: You need 100 Impact Points to cast a Priority Vote.', 'error');
-      return;
-    }
-
-    // Local update for votes
-    setProjects(prev => {
-      const updated = prev.map(p => 
-        p.id === projectId ? { ...p, votes: (p.votes || 0) + 1 } : p
-      );
-      return updated;
-    });
-
-    onUpdateUser({
-      ...currentUser,
-      impactPoints: currentPoints - 100
-    });
-    
-    showToast('Priority Vote Recorded. You have influenced the community funding queue.', 'success');
-  };
-
-  const contributeToProject = async (projectId: string, amount: number) => {
-    // In a real app, this would call a contribution API
-    setProjects(prev => {
-      const updated = prev.map(p => 
-        p.id === projectId ? { ...p, currentAmount: p.currentAmount + amount } : p
-      );
-      return updated;
-    });
-  };
+  /**
+   * voteOnProject and contributeToProject were removed on 26 December.
+   *
+   * Neither was called by anything, and both would have done real damage the
+   * moment they were wired to a button.
+   *
+   * voteOnProject incremented a vote count that exists only in this array —
+   * `votes` is initialised to 0 above with the note that the backend has no votes
+   * — then deducted 100 impact points through onUpdateUser, which DOES persist
+   * (authService.updateProfile writes to the server). A member would have paid
+   * 100 real points for a vote that was never recorded anywhere, and been told
+   * "Priority Vote Recorded. You have influenced the community funding queue."
+   *
+   * contributeToProject was worse. It added the contributed amount straight onto
+   * the initiative's currentAmount in local state, with no payment and no server
+   * call, so the funding bar moved on the strength of a number the client made
+   * up. That is precisely the forgery the server's waive-discount route was
+   * deliberately closed against: currentFunding is rendered with a dollar total
+   * and a progress bar, and it is the number the platform exists to report.
+   *
+   * Voting and contributing come back when the server can record them.
+   */
 
   return {
     projects,
     isLoading,
-    voteOnProject,
-    contributeToProject,
     refresh: fetchInitiatives
   };
 }

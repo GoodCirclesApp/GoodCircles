@@ -79,8 +79,6 @@ function useGoodCirclesStoreInstance() {
 
     // Project Domain
     projects: project.projects,
-    voteOnProject: project.voteOnProject,
-    contributeToProject: project.contributeToProject,
 
     // Booking Domain
     ...booking,

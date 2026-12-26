@@ -29,7 +29,9 @@ export const MerchantCoop: React.FC = () => {
     if (!quantity || isNaN(Number(quantity))) return;
     try {
       await merchantService.commitToCoopDeal(dealId, Number(quantity));
-      showToast('Commitment secured. You will be notified when the deal activates.', 'success');
+      // The commitment itself is real — commitToCoopDeal is a server call. The
+      // notification was not: nothing sends one when a deal activates.
+      showToast('Commitment recorded.', 'success');
       fetchDeals();
     } catch (err) {
       console.error('Failed to commit to deal', err);

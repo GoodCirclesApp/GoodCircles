@@ -38,7 +38,9 @@ export const TreasuryDashboard: React.FC<Props> = ({ stats }) => {
 
   const handleApply = (id: string) => {
     setRecommendations(prev => prev.map(r => r.id === id ? { ...r, isApplied: true } : r));
-    showToast('Recommendation queued for Governance Node verification.', 'info');
+    // Nothing is queued and nothing verifies it: handleApply only flips a flag in
+    // this component's own state, which is gone on reload.
+    showToast('Marked as applied here. This is not sent anywhere yet.', 'info');
   };
 
   const flowData = [

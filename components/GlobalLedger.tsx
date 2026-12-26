@@ -24,7 +24,11 @@ export const GlobalLedger: React.FC<Props> = ({ orders, batches = [] }) => {
     setIsAuditing(true);
     try {
       await generateAccountingReport(orders);
-      showToast('AI Audit Engine: Financial integrity across all 10/10/1 nodes verified. No drift detected.', 'success');
+      // Was: "Financial integrity across all 10/10/1 nodes verified. No drift
+      // detected." Nothing was verified and no drift was checked for — the call
+      // returns a written summary, not an audit result. Announcing a clean audit
+      // that nobody ran is the most dangerous kind of toast in the building.
+      showToast('Accounting summary generated.', 'success');
     } catch (err) {
       // Not a synchronization error: the AI services are not reachable from
       // the browser at all (see the audit note on _aiClient). Say that instead

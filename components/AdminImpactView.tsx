@@ -10,6 +10,12 @@ export const AdminImpactView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [showActivateModal, setShowActivateModal] = useState<string | null>(null);
   const [activationForm, setActivationForm] = useState({ name: '', email: '' });
+  // The activation token used to be announced in a toast, which vanishes after
+  // four seconds. A credential in a disappearing banner is both unusable — the
+  // admin cannot copy it in time — and careless, since it sits in the page for
+  // anyone looking over a shoulder with no way to dismiss it deliberately. It is
+  // held here instead, shown once, copyable, and cleared by the admin.
+  const [issuedToken, setIssuedToken] = useState<{ token: string; partner: string } | null>(null);
 
   useEffect(() => {
     fetchRegions();
@@ -35,7 +41,8 @@ export const AdminImpactView: React.FC = () => {
           `/admin/impact/municipal/${regionId}/activate`,
           activationForm,
         );
-        showToast(`Partnership activated! Token: ${result.token}`, 'success');
+        if (result?.token) setIssuedToken({ token: result.token, partner: activationForm.name });
+        showToast('Partnership activated.', 'success');
         setShowActivateModal(null);
         setActivationForm({ name: '', email: '' });
         fetchRegions();
@@ -49,6 +56,38 @@ export const AdminImpactView: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto p-8 space-y-12 font-sans">
+      {issuedToken && (
+        <div className="p-8 rounded-[2rem] border-2 border-[#C2A76F] bg-[#C2A76F]/10 space-y-4">
+          <div className="flex items-start justify-between gap-6">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-widest text-[#9a7d3a]">
+                Activation token{issuedToken.partner ? ` — ${issuedToken.partner}` : ''}
+              </p>
+              <p className="text-sm font-medium text-slate-600 mt-1">
+                Shown once. Send it to the partner over a channel you trust, then dismiss it.
+              </p>
+            </div>
+            <button
+              onClick={() => setIssuedToken(null)}
+              className="px-5 py-2.5 rounded-xl bg-black text-white text-[10px] font-black uppercase tracking-widest shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+          <div className="flex items-center gap-3">
+            <code className="flex-1 px-5 py-4 rounded-xl bg-white border border-slate-200 font-mono text-sm break-all">
+              {issuedToken.token}
+            </code>
+            <button
+              onClick={() => { navigator.clipboard.writeText(issuedToken.token); showToast('Token copied.', 'info'); }}
+              className="px-5 py-4 rounded-xl border-2 border-black text-[10px] font-black uppercase tracking-widest shrink-0"
+            >
+              Copy
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div className="space-y-2">
