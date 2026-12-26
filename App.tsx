@@ -563,15 +563,15 @@ const App: React.FC = () => {
                   put here until platform-wide stats exist. */}
             </div>
             <div className="flex items-center gap-1 shrink-0">
-              <button onClick={() => setIsWishlistOpen(true)} className="p-1.5 sm:p-2.5 bg-white rounded-xl sm:rounded-2xl border border-[#CA9CE1]/30 relative">
+              <button onClick={() => setIsWishlistOpen(true)} aria-label={`Wishlist, ${wishlistIds.length} item${wishlistIds.length === 1 ? '' : 's'}`} className="p-1.5 sm:p-2.5 bg-white rounded-xl sm:rounded-2xl border border-[#CA9CE1]/30 relative">
                 <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
-                {wishlistIds.length > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#A20021] text-white text-[7px] font-black rounded-full flex items-center justify-center">{wishlistIds.length}</span>}
+                {wishlistIds.length > 0 && <span aria-hidden="true" className="absolute -top-1 -right-1 w-4 h-4 bg-[#A20021] text-white text-[7px] font-black rounded-full flex items-center justify-center">{wishlistIds.length}</span>}
               </button>
-              <button onClick={() => store.setIsCartOpen(true)} className="p-1.5 sm:p-2.5 bg-white rounded-xl sm:rounded-2xl border border-[#CA9CE1]/30 relative">
+              <button onClick={() => store.setIsCartOpen(true)} aria-label={`Cart, ${store.cart.length} item${store.cart.length === 1 ? '' : 's'}`} className="p-1.5 sm:p-2.5 bg-white rounded-xl sm:rounded-2xl border border-[#CA9CE1]/30 relative">
                 <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
-                {store.cart.length > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#7851A9] text-white text-[7px] font-black rounded-full flex items-center justify-center">{store.cart.length}</span>}
+                {store.cart.length > 0 && <span aria-hidden="true" className="absolute -top-1 -right-1 w-4 h-4 bg-[#7851A9] text-white text-[7px] font-black rounded-full flex items-center justify-center">{store.cart.length}</span>}
               </button>
-              <button onClick={() => store.setActiveView('PROFILE')} className="p-1.5 sm:p-2.5 bg-white rounded-xl sm:rounded-2xl border border-[#CA9CE1]/30">
+              <button onClick={() => store.setActiveView('PROFILE')} aria-label="Your profile" className="p-1.5 sm:p-2.5 bg-white rounded-xl sm:rounded-2xl border border-[#CA9CE1]/30">
                 <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
               </button>
               <button onClick={store.logout} className="px-2 sm:px-3 py-1.5 sm:py-2 bg-white rounded-xl sm:rounded-2xl text-[#A20021] border border-red-100 font-black text-[10px] sm:text-[10px] uppercase tracking-wide">Out</button>

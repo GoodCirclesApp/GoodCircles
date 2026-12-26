@@ -98,8 +98,9 @@ export const MerchantSettings: React.FC = () => {
               <InputBlock label="Business Name" value={profile.businessName} onChange={(v: any) => setProfile({...profile, businessName: v})} />
               <InputBlock label="Category" value={profile.category} onChange={(v: any) => setProfile({...profile, category: v})} />
               <div className="md:col-span-2 space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase ml-2">Business Description</label>
-                <textarea 
+                <label htmlFor="field-business-description" className="text-[10px] font-black text-slate-400 uppercase ml-2">Business Description</label>
+                <textarea
+                  id="field-business-description"
                   value={profile.description} onChange={e => setProfile({...profile, description: e.target.value})}
                   rows={3} className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none"
                 />
@@ -125,8 +126,15 @@ export const MerchantSettings: React.FC = () => {
                       <p className="text-[10px] font-medium text-slate-400">Allow customers to pay with platform credits.</p>
                     </div>
                   </div>
-                  <button 
+                  {/* A bare <button> containing only a sliding <div> announced as
+                      "button", with no name and no indication of whether it was on
+                      or off. role="switch" + aria-checked makes a screen reader
+                      read it as the toggle it visually is. */}
+                  <button
                     type="button"
+                    role="switch"
+                    aria-checked={profile.creditAcceptance !== 'NONE'}
+                    aria-label="Accept platform credits as payment"
                     onClick={() => setProfile({...profile, creditAcceptance: profile.creditAcceptance === 'NONE' ? 'FULL' : 'NONE'})}
                     className={`w-14 h-8 rounded-full transition-all relative ${profile.creditAcceptance !== 'NONE' ? 'bg-[#7851A9]' : 'bg-slate-200'}`}
                   >
@@ -300,13 +308,21 @@ export const MerchantSettings: React.FC = () => {
   );
 };
 
-const InputBlock = ({ label, value, onChange, placeholder, type = "text" }: any) => (
-  <div className="space-y-2">
-    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">{label}</label>
-    <input 
-      type={type} required value={value} onChange={e => onChange(e.target.value)}
-      className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none focus:bg-white focus:ring-4 focus:ring-[#7851A9]/10 transition-all"
-      placeholder={placeholder}
-    />
-  </div>
-);
+// The label was a bare <label> with no htmlFor beside an <input> with no id, so
+// a screen reader reached the field and announced nothing — the label was
+// adjacent text, visible but unassociated. Every field built from this
+// component had the problem; wiring it here fixes all of them.
+const InputBlock = ({ label, value, onChange, placeholder, type = "text" }: any) => {
+  const id = `field-${String(label).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  return (
+    <div className="space-y-2">
+      <label htmlFor={id} className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">{label}</label>
+      <input
+        id={id}
+        type={type} required value={value} onChange={e => onChange(e.target.value)}
+        className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none focus:bg-white focus:ring-4 focus:ring-[#7851A9]/10 transition-all"
+        placeholder={placeholder}
+      />
+    </div>
+  );
+};

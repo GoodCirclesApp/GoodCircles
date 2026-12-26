@@ -251,7 +251,15 @@ export const CartDrawer: React.FC<Props> = ({
                       <h4 className="text-sm font-black uppercase tracking-tight text-[#7851A9]">Waive 10% Discount?</h4>
                       <p className="text-[10px] font-medium text-slate-500 italic">Contribute your savings to a community project.</p>
                     </div>
-                    <button 
+                    {/* Announced as an unnamed "button" before this. It decides
+                        whether the member's 10% goes to a community project, so
+                        it is one of the more consequential controls in checkout
+                        to be operating blind. */}
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={isDiscountWaived}
+                      aria-label="Waive my 10% discount and contribute it to a community project"
                       onClick={() => setIsDiscountWaived(!isDiscountWaived)}
                       className={`w-14 h-8 rounded-full transition-all relative ${isDiscountWaived ? 'bg-[#7851A9]' : 'bg-slate-200'}`}
                     >

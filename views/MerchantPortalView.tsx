@@ -228,6 +228,8 @@ export const MerchantPortalView: React.FC = () => {
         <div className="p-4 border-t border-slate-50">
           <button
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            aria-label={isSidebarOpen ? 'Collapse menu' : 'Expand menu'}
+            aria-expanded={isSidebarOpen}
             className="w-full p-4 rounded-2xl text-slate-400 hover:bg-slate-50 hover:text-black transition-all flex items-center justify-center"
           >
             {isSidebarOpen ? <X size={20} /> : <Menu size={20} />}

@@ -2,7 +2,6 @@
 import React, { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { TreasuryStats, TreasuryRecommendation } from '../types';
-import { generateTreasuryInsights } from '../services/aiReportingService';
 import { generateTreasuryRecommendations } from '../services/aiTreasuryService';
 import { isFeatureOpen } from '../featureAvailability';
 import { BrandSubmark } from './BrandAssets';
@@ -15,22 +14,21 @@ interface Props {
 const COLORS = ['#7851A9', '#C2A76F', '#A20021', '#E2E8F0'];
 
 export const TreasuryDashboard: React.FC<Props> = ({ stats }) => {
-  const [insights, setInsights] = useState<string | null>(null);
   const [recommendations, setRecommendations] = useState<TreasuryRecommendation[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Both calls go through the browser AI client, which has no key and no route,
+    // This goes through the browser AI client, which has no key and no route,
     // so this only ever produced an empty grid under a heading promising agents.
     if (!isFeatureOpen('AI_ASSISTANTS')) return;
     async function fetchData() {
       setLoading(true);
-      const [ins, recs] = await Promise.all([
-        generateTreasuryInsights(stats),
-        generateTreasuryRecommendations(stats)
-      ]);
-      setInsights(ins);
-      setRecommendations(recs);
+      // generateTreasuryInsights was called here too and its result stored in an
+      // `insights` state that nothing rendered — a narrative fetched, paid for on
+      // every mount once there is a server route, and then discarded. Dropped
+      // rather than given a home: if a written summary belongs on this screen it
+      // should be added deliberately, when there is something behind it.
+      setRecommendations(await generateTreasuryRecommendations(stats));
       setLoading(false);
     }
     fetchData();

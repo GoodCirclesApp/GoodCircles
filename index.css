@@ -3,6 +3,37 @@
 @theme {
   --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
   --font-accent: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* ── Contrast: slate-400 and amber-600 darkened ──────────────────
+   * An axe-core pass over the live merchant portal (26 Dec) returned 18
+   * colour-contrast failures. Seventeen were one colour: Tailwind's stock
+   * slate-400 (#90a1b9), which gives 2.63:1 on white and 2.51:1 on slate-50
+   * against the 4.5:1 WCAG AA needs for normal text. It is used 772 times
+   * across 95 files for secondary copy — labels, hints, captions, and the
+   * "your payout setup is not finished" notice, which is exactly the sort of
+   * text that has to be readable.
+   *
+   * Overridden here rather than edited in 772 places. Tailwind v4 resolves
+   * text-slate-400 through this variable, so every usage moves at once and
+   * none of them can drift back.
+   *
+   * Value is Tailwind's own slate-500: 4.76:1 on white, 4.55:1 on slate-50,
+   * 4.66:1 on the lavender tint — passing on every light background in the
+   * app, chosen as the lightest shade that does, so the visual hierarchy
+   * between primary and secondary text survives.
+   *
+   * The known trade: on a dark background slate-400 was 6.78:1 and this is
+   * 3.74:1, which still meets AA for large text but not for small. Only one
+   * element in the codebase pairs them in the same class string and it is a
+   * hover state that turns the text white, so nothing regresses there; any
+   * nested case is caught by re-running axe against the deployed app.
+   */
+  --color-slate-400: #62748e;
+
+  /* amber-600 (#e17100) was 3.2:1 on white, used for "Setup unfinished" and
+   * similar status copy. Tailwind's amber-700 gives 5.02:1. A status warning
+   * is the last thing that should be hard to read. */
+  --color-amber-600: #b45309;
 }
 
 /* ── GoodCircles Brand System (Powerup Media) ──────────────────── */

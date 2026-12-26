@@ -18,6 +18,46 @@ import { recordAuthEvent } from '../services/authEventService';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 
+/**
+ * The user fields an admin screen may receive.
+ *
+ * An allow-list, not an exclusion list, and that is the point. These three
+ * handlers each used to return the raw Prisma row, which meant `passwordHash`
+ * travelled to the browser on every user list, every activate/deactivate and
+ * every profile edit — and `totpSecret` joined it the morning two-factor
+ * shipped, because a column was added to the table and nobody revisited the
+ * query. Nothing was exploited by it, but a credential in a response body sits
+ * in devtools, in the browser's memory and in any logging proxy in between, for
+ * no reason: the admin UI reads seven of these fields.
+ *
+ * Written as an allow-list so the next sensitive column is excluded by default
+ * rather than exposed until somebody notices. Anything genuinely needed by a
+ * screen gets added here deliberately.
+ */
+export const ADMIN_USER_SELECT = {
+  id: true,
+  email: true,
+  role: true,
+  firstName: true,
+  lastName: true,
+  phone: true,
+  address: true,
+  isActive: true,
+  createdAt: true,
+  updatedAt: true,
+  emailVerifiedAt: true,
+  passwordChangedAt: true,
+  failedLoginAttempts: true,
+  lockedUntil: true,
+  acceptedTermsVersion: true,
+  termsAcceptedAt: true,
+  discountMode: true,
+  electedNonprofitId: true,
+  // Whether a second factor is on — needed for an access review. The secret
+  // itself is deliberately absent.
+  totpEnabledAt: true,
+} as const;
+
 export async function writeAuditLog(adminId: string, action: string, targetId?: string, detail?: string) {
   await prisma.adminAuditLog.create({ data: { adminId, action, targetId, detail } }).catch(() => {});
 }
@@ -81,7 +121,8 @@ export const getUsers = async (req: AuthRequest, res: Response) => {
 
   try {
     const users = await prisma.user.findMany({
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
+      select: ADMIN_USER_SELECT,
     });
     res.json(users);
   } catch (err: any) {
@@ -100,7 +141,8 @@ export const updateUserStatus = async (req: AuthRequest, res: Response) => {
   try {
     const user = await prisma.user.update({
       where: { id: userId },
-      data: { isActive }
+      data: { isActive },
+      select: ADMIN_USER_SELECT,
     });
     res.json(user);
   } catch (err: any) {
@@ -922,7 +964,7 @@ export const editUser = async (req: AuthRequest, res: Response) => {
     const emailChanged = data.email !== undefined && data.email !== before.email;
     const update = emailChanged ? { ...data, emailVerifiedAt: null } : data;
 
-    const user = await prisma.user.update({ where: { id: userId }, data: update });
+    const user = await prisma.user.update({ where: { id: userId }, data: update, select: ADMIN_USER_SELECT });
     await writeAuditLog(
       req.user.id,
       emailChanged ? 'EDIT_USER_EMAIL_CHANGED' : 'EDIT_USER',
