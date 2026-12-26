@@ -1,152 +1,179 @@
 
-import React, { useState, useMemo } from 'react';
-import { Order } from '../types';
-import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
-import { Package, Truck, CheckCircle, XCircle, Search, Filter, Clock, ArrowRight } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { apiClient } from '../services/apiClient';
+import { Package, Search, AlertCircle, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
 
+/**
+ * A merchant's completed sales.
+ *
+ * This screen used to read `orders` out of useLedgerStore, which is browser
+ * storage that nothing ever writes to — so it showed zero orders however much a
+ * merchant had sold, and would have gone on showing zero after the first real
+ * sale on 1 January. Its status buttons wrote a new status into that merchant's
+ * own browser and told nobody: not the customer, not the server, not even the
+ * same merchant on another device.
+ *
+ * It now reads GET /api/merchant/transactions, which is real and scoped server-
+ * side to the caller's own merchant row. Deliberately read-only: there is no
+ * fulfilment status anywhere in the schema, so a control that appeared to set one
+ * would be the same lie in a new place.
+ */
+
+interface MerchantTransaction {
+  id: string;
+  createdAt: string;
+  paymentMethod: string;
+  grossAmount: number;
+  merchantNet: number;
+  nonprofitShare: number;
+  neighborPays: number | null;
+  amountCharged: number | null;
+  productService?: { name: string; type?: string } | null;
+  nonprofit?: { orgName: string } | null;
+  neighbor?: { firstName: string | null; lastName: string | null } | null;
+  booking?: { id: string; scheduledDate: string; scheduledTime: string; status: string } | null;
+}
+
+const buyerName = (t: MerchantTransaction) => {
+  const parts = [t.neighbor?.firstName, t.neighbor?.lastName].filter(Boolean);
+  return parts.length ? parts.join(' ') : 'A neighbour';
+};
+
+const money = (n: number | null | undefined) => `$${Number(n ?? 0).toFixed(2)}`;
+
 export const MerchantOrders: React.FC = () => {
-  const { orders, currentUser, updateOrders } = useGoodCirclesStore();
-  const [filter, setFilter] = useState<'ALL' | 'PENDING' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED'>('ALL');
+  const [orders, setOrders] = useState<MerchantTransaction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [kind, setKind] = useState<'ALL' | 'GOODS' | 'SERVICE'>('ALL');
 
-  const merchantOrders = useMemo(() => {
-    if (!currentUser?.merchantId) return [];
-    return orders.filter(o => o.items.some(item => item.product.merchantId === currentUser.merchantId));
-  }, [orders, currentUser]);
+  useEffect(() => {
+    let cancelled = false;
+    apiClient
+      .get<MerchantTransaction[]>('/merchant/transactions')
+      .then(data => { if (!cancelled) { setOrders(Array.isArray(data) ? data : []); setLoading(false); } })
+      .catch(err => {
+        // Say the read failed. A failed read rendered as an empty list is the
+        // exact shape this audit has spent a month clearing.
+        if (!cancelled) { setError(err?.message || 'Could not load your orders.'); setLoading(false); }
+      });
+    return () => { cancelled = true; };
+  }, []);
 
-  const filteredOrders = merchantOrders.filter(o => {
-    const matchesSearch = o.id.toLowerCase().includes(search.toLowerCase()) || 
-                         o.neighborName.toLowerCase().includes(search.toLowerCase());
-    const matchesFilter = filter === 'ALL' || o.status === filter;
-    return matchesSearch && matchesFilter;
-  });
+  const filtered = useMemo(() => orders.filter(o => {
+    const haystack = `${o.id} ${o.productService?.name ?? ''} ${buyerName(o)}`.toLowerCase();
+    const matchesSearch = haystack.includes(search.toLowerCase());
+    const isService = !!o.booking || o.productService?.type === 'SERVICE';
+    const matchesKind = kind === 'ALL' || (kind === 'SERVICE' ? isService : !isService);
+    return matchesSearch && matchesKind;
+  }), [orders, search, kind]);
 
-  const handleStatusUpdate = (orderId: string, newStatus: string) => {
-    const updated = orders.map(o => o.id === orderId ? { ...o, status: newStatus } : o);
-    updateOrders(updated);
-  };
+  const totalNet = useMemo(
+    () => filtered.reduce((s, o) => s + Number(o.merchantNet ?? 0), 0),
+    [filtered],
+  );
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <h3 className="text-3xl font-black italic uppercase tracking-tighter">Order Fulfillment</h3>
-          <p className="text-slate-400 text-xs font-medium mt-1">Manage your {merchantOrders.length} customer orders and track delivery status.</p>
+          <p className="text-slate-400 text-xs font-medium mt-1">
+            {loading ? 'Loading your sales…' : `${orders.length} completed ${orders.length === 1 ? 'sale' : 'sales'}.`}
+          </p>
         </div>
         <div className="flex gap-4 w-full md:w-auto">
           <div className="relative flex-1 md:w-64">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-            <input 
-              type="text" placeholder="Search orders..." 
-              value={search} onChange={e => setSearch(e.target.value)}
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search orders..."
+              aria-label="Search your orders"
               className="w-full pl-12 pr-4 py-4 bg-white border border-slate-100 rounded-2xl text-sm font-bold outline-none focus:ring-4 focus:ring-[#7851A9]/10 transition-all"
             />
           </div>
+          <select
+            value={kind}
+            onChange={e => setKind(e.target.value as 'ALL' | 'GOODS' | 'SERVICE')}
+            aria-label="Filter by type"
+            className="px-5 py-4 rounded-2xl border border-slate-100 bg-white text-[10px] font-black uppercase tracking-widest outline-none"
+          >
+            <option value="ALL">All</option>
+            <option value="GOODS">Goods</option>
+            <option value="SERVICE">Services</option>
+          </select>
         </div>
       </div>
 
-      <div className="flex gap-4 overflow-x-auto pb-2">
-        {['ALL', 'PENDING', 'SHIPPED', 'COMPLETED', 'CANCELLED'].map(f => (
-          <button 
-            key={f} onClick={() => setFilter(f as any)}
-            className={`px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${filter === f ? 'bg-black text-white' : 'bg-white text-slate-400 border border-slate-100 hover:border-slate-300'}`}
-          >
-            {f}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:gap-6">
-        {filteredOrders.length === 0 ? (
-          <div className="py-24 text-center border-2 border-dashed border-slate-100 rounded-[4rem]">
-            <p className="text-slate-400 font-bold italic">No orders found.</p>
+      {error && (
+        <div className="flex items-start gap-3 p-6 rounded-2xl bg-red-50 border border-red-100">
+          <AlertCircle size={16} className="text-red-500 mt-0.5 shrink-0" />
+          <div>
+            <p className="text-xs font-black uppercase tracking-widest text-red-500">Could not load your orders</p>
+            <p className="text-sm font-medium text-slate-600 mt-1">{error}</p>
+            <p className="text-xs font-medium text-slate-400 mt-2">
+              This is a failed read, not an empty order book. Reload the page to try again.
+            </p>
           </div>
-        ) : (
-          filteredOrders.map(order => (
-            <div key={order.id} className="bg-white p-4 sm:p-8 rounded-[2rem] sm:rounded-[3rem] border border-slate-100 shadow-sm hover:shadow-xl transition-all">
-              <div className="flex flex-col lg:flex-row justify-between gap-4 sm:gap-8">
-                <div className="flex-1 space-y-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="p-3 bg-slate-50 rounded-2xl"><Package size={20} className="text-slate-400" /></div>
-                      <div>
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Order ID</p>
-                        <p className="text-sm font-black uppercase tracking-tighter">#{order.id.slice(0, 8)}</p>
-                      </div>
-                    </div>
-                    <div className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${
-                      order.status === 'PENDING' ? 'bg-amber-50 text-amber-600' :
-                      order.status === 'SHIPPED' ? 'bg-blue-50 text-blue-600' :
-                      order.status === 'COMPLETED' ? 'bg-emerald-50 text-emerald-600' :
-                      'bg-slate-50 text-slate-400'
-                    }`}>
-                      {order.status}
-                    </div>
-                  </div>
+        </div>
+      )}
 
-                  <div className="space-y-4">
-                    {order.items.map((item, idx) => (
-                      <div key={idx} className="flex items-center gap-4 p-4 bg-slate-50 rounded-2xl">
-                        <img src={item.product.imageUrl} alt={item.product.name} className="w-12 h-12 rounded-xl object-cover" />
-                        <div className="flex-1">
-                          <p className="text-xs font-black uppercase tracking-tight">{item.product.name}</p>
-                          <p className="text-[10px] text-slate-400 font-bold">Qty: {item.quantity} × ${item.product.price.toFixed(2)}</p>
-                        </div>
-                        <p className="text-sm font-black italic">${(item.quantity * item.product.price).toFixed(2)}</p>
-                      </div>
-                    ))}
+      {!error && !loading && filtered.length === 0 && (
+        <div className="py-20 text-center">
+          <Package size={28} className="mx-auto text-slate-300" />
+          <p className="mt-4 text-sm font-bold text-slate-400">
+            {orders.length === 0 ? 'No completed sales yet.' : 'No orders match that search.'}
+          </p>
+        </div>
+      )}
+
+      {!error && filtered.length > 0 && (
+        <>
+          <div className="space-y-4">
+            {filtered.map(o => {
+              const isService = !!o.booking || o.productService?.type === 'SERVICE';
+              return (
+                <div key={o.id} className="p-8 rounded-[2rem] border border-slate-100 bg-white shadow-sm">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="space-y-1 min-w-0">
+                      <p className="text-base font-black tracking-tight truncate">
+                        {o.productService?.name ?? 'Item no longer listed'}
+                      </p>
+                      <p className="text-xs font-bold text-slate-400">
+                        {buyerName(o)} · {format(new Date(o.createdAt), 'd MMM yyyy')} · {o.paymentMethod}
+                      </p>
+                      {isService && o.booking && (
+                        <p className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-[#7851A9] mt-1">
+                          <Calendar size={11} />
+                          {format(new Date(o.booking.scheduledDate), 'd MMM')} at {o.booking.scheduledTime}
+                        </p>
+                      )}
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-2xl font-black italic tracking-tighter">{money(o.merchantNet)}</p>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Your share</p>
+                      <p className="text-[10px] font-bold text-[#7851A9] mt-1">
+                        {money(o.nonprofitShare)} to {o.nonprofit?.orgName ?? 'their cause'}
+                      </p>
+                    </div>
                   </div>
                 </div>
+              );
+            })}
+          </div>
 
-                <div className="lg:w-80 space-y-6 lg:border-l lg:border-slate-50 lg:pl-8">
-                  <div className="space-y-4">
-                    <div>
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Customer</p>
-                      <p className="text-sm font-black uppercase tracking-tight">{order.neighborName}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Date</p>
-                      <p className="text-sm font-black uppercase tracking-tight">{format(new Date(order.createdAt), 'MMM d, yyyy h:mm a')}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Settlement</p>
-                      <p className="text-sm font-black italic text-emerald-600">${order.accounting.merchantNet.toFixed(2)} Net</p>
-                    </div>
-                  </div>
-
-                  <div className="pt-6 border-t border-slate-50 space-y-3">
-                    {order.status === 'PENDING' && (
-                      <button 
-                        onClick={() => handleStatusUpdate(order.id, 'SHIPPED')}
-                        className="w-full py-4 bg-black text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all flex items-center justify-center gap-2"
-                      >
-                        <Truck size={14} /> Mark as Shipped
-                      </button>
-                    )}
-                    {order.status === 'SHIPPED' && (
-                      <button 
-                        onClick={() => handleStatusUpdate(order.id, 'COMPLETED')}
-                        className="w-full py-4 bg-emerald-500 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-600 transition-all flex items-center justify-center gap-2"
-                      >
-                        <CheckCircle size={14} /> Mark as Completed
-                      </button>
-                    )}
-                    {order.status !== 'COMPLETED' && order.status !== 'CANCELLED' && (
-                      <button 
-                        onClick={() => handleStatusUpdate(order.id, 'CANCELLED')}
-                        className="w-full py-4 border border-slate-100 text-slate-400 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-red-50 hover:text-red-500 hover:border-red-100 transition-all flex items-center justify-center gap-2"
-                      >
-                        <XCircle size={14} /> Cancel Order
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+          <div className="flex justify-between items-center p-6 rounded-2xl bg-slate-50 border border-slate-100">
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+              Your share, {filtered.length === orders.length ? 'all sales' : 'filtered'}
+            </p>
+            <p className="text-xl font-black italic tracking-tighter">{money(totalNet)}</p>
+          </div>
+        </>
+      )}
     </div>
   );
 };

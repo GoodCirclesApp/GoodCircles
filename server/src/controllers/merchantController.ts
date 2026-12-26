@@ -280,11 +280,33 @@ export const getTransactionHistory = async (req: AuthRequest, res: Response) => 
       where: { status: 'COMPLETED', merchantId: merchant.id },
       orderBy: { createdAt: 'desc' },
       include: {
-        productService: { select: { name: true } },
-        nonprofit: { select: { orgName: true } }
+        productService: { select: { name: true, type: true } },
+        nonprofit: { select: { orgName: true } },
+        // The merchant has to know who the sale was for in order to fulfil it.
+        // Name only: there is no shipping address on a Transaction, and nothing
+        // here needs the buyer's email.
+        neighbor: { select: { firstName: true, lastName: true } },
+        booking: { select: { id: true, scheduledDate: true, scheduledTime: true, status: true } },
       }
     });
-    res.json(transactions);
+
+    // Prisma Decimal serialises to a STRING in JSON. Returning raw rows is what
+    // broke the merchant's listings screen on 24 December (price.toFixed is not a
+    // function), so every money field is converted here rather than trusted to
+    // whatever the caller does with it.
+    res.json(transactions.map(t => ({
+      ...t,
+      grossAmount: Number(t.grossAmount),
+      discountAmount: Number(t.discountAmount),
+      nonprofitShare: Number(t.nonprofitShare),
+      platformFee: Number(t.platformFee),
+      merchantNet: Number(t.merchantNet),
+      appliedCredits: Number(t.appliedCredits),
+      neighborPays: t.neighborPays === null ? null : Number(t.neighborPays),
+      amountCharged: t.amountCharged === null ? null : Number(t.amountCharged),
+      cardCostUplift: t.cardCostUplift === null ? null : Number(t.cardCostUplift),
+      processorFeeActual: t.processorFeeActual === null ? null : Number(t.processorFeeActual),
+    })));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

@@ -13,9 +13,7 @@ import { GovernanceNotes } from './GovernanceNotes';
 import { MerchantReview } from './MerchantReview';
 import { ComplianceAudit } from './ComplianceAudit';
 import { ReferralPayouts } from './ReferralPayouts';
-import { GlobalLedger } from './GlobalLedger';
 import { RegionalGovernance } from './RegionalGovernance';
-import { TreasuryDashboard } from './TreasuryDashboard';
 
 interface Props {
   orders: Order[];
@@ -42,9 +40,17 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
     ? (openFlagCount / products.length) * 100
     : null;
 
-  const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'LEDGER' | 'INTEGRITY' | 'CATALOG' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'NOTES' | 'REGIONS' | 'TREASURY' | 'MEDIATION' | 'REFERRAL_PAYOUTS'>('HEALTH');
-  
-  const { batches, treasuryStats, resolveDispute } = useLedgerStore();
+  // LEDGER and TREASURY were removed on 26 December. Both read useLedgerStore,
+  // which is browser storage nothing writes to, so both showed zero whatever the
+  // database held — beside Transaction Monitoring and Financial Overview in the
+  // same portal, which read the server and are correct. Two tabs showing zero
+  // next to two showing the truth is how an admin stops trusting the panel.
+  const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'INTEGRITY' | 'CATALOG' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'NOTES' | 'REGIONS' | 'MEDIATION' | 'REFERRAL_PAYOUTS'>('HEALTH');
+
+  // Still from the local store, and still empty for the same reason: Mediation
+  // reads disputes off the browser-local orders. Recorded in the audit rather
+  // than changed here, because it was not part of what was decided.
+  const { resolveDispute } = useLedgerStore();
   const { allRegions, updateCommunityPolicy } = useRegionalStore();
 
   const disputedOrders = useMemo(() => orders.filter(o => o.disputeStatus === 'OPEN'), [orders]);
@@ -54,8 +60,6 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
       {currentRole === 'PLATFORM' && (
         <div className="flex bg-slate-100 p-1.5 rounded-[2rem] w-fit mx-auto overflow-x-auto scrollbar-hide max-w-full">
           <TabButton active={governanceTab === 'HEALTH'} onClick={() => setGovernanceTab('HEALTH')} label="Ecosystem Health" />
-          <TabButton active={governanceTab === 'LEDGER'} onClick={() => setGovernanceTab('LEDGER')} label="Ledger" />
-          <TabButton active={governanceTab === 'TREASURY'} onClick={() => setGovernanceTab('TREASURY')} label="Treasury" highlight="gold" />
           <TabButton 
             active={governanceTab === 'MEDIATION'} 
             onClick={() => setGovernanceTab('MEDIATION')} 
@@ -137,7 +141,6 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
         </div>
       )}
 
-      {governanceTab === 'TREASURY' && <TreasuryDashboard stats={treasuryStats} />}
       {governanceTab === 'APPROVALS' && <MerchantReview />}
       {governanceTab === 'REFERRAL_PAYOUTS' && <ReferralPayouts />}
       {governanceTab === 'COMPLIANCE' && <ComplianceAudit />}
@@ -147,7 +150,6 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
           Shows zeros until imports exist, which is the honest state. */}
       {governanceTab === 'CATALOG' && <CatalogMonitorDashboard />}
       {governanceTab === 'SECURITY' && <SentinelSecurity />}
-      {governanceTab === 'LEDGER' && <GlobalLedger orders={orders} batches={batches} />}
       {governanceTab === 'REGIONS' && <RegionalGovernance communities={allRegions} onUpdatePolicy={updateCommunityPolicy} />}
     </div>
   );
