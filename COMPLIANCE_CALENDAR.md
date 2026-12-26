@@ -26,12 +26,15 @@ is scheduled. Add a row here each time one is completed; do not remove rows.
 |---|---|---|---|
 | 2026-12-23 | Backup restore test (D16) | Restored `postgres/goodcircles-2026-12-23T09-18-10.sql.gz` (80 MB) into a scratch database. Verified 5 Users, 1 Merchant, 1 Nonprofit, 4 referral tiers matching `seedTiers()`, and the `ReferralBonusPayout_referralId_tierId_key` unique index. Logged in `docs/RUNBOOK-backups.md`. | 2027-03-23 |
 | 2026-12-26 | Restore runbook (D16) | Production-recovery procedure written, including the Stripe reconciliation step for transactions settled after the dump, and the ~24h recovery window stated explicitly. `docs/RUNBOOK-backups.md`. | — (one-time) |
+| 2026-12-26 | Incident response plan | Written: `docs/RUNBOOK-incident-response.md`. Severity definitions tied to consequence, a first-fifteen-minutes sequence, where the evidence lives (`AuthEvent`, `AdminAuditLog`, Stripe, Railway logs, the backup bucket), and containment steps for admin compromise, a leaked Stripe key, data exposure, a failed boot and data loss. Its own known gaps are listed in it. **Never rehearsed** — walking the admin-compromise scenario once on a test account is the next step. | Rehearse by 2027-03-31 |
+| 2026-12-26 | Authentication audit log | `AuthEvent` shipped (`a3ed3e35`): sign-ins, failures, refusals, lockouts, password and role changes, with IP and user agent, retained 12 months by the daily retention job. Makes "who signed in to this account, and when" answerable for the first time. | — |
 | 2026-12-26 | PAT embedding check (D12) | Verified `.git/config` contains no credential: both remotes are plain `https://github.com/...` URLs, zero matches for a token pattern. **The embedding is resolved. Revoking the token that was previously embedded is a separate act and is still outstanding** — see HUMAN REQUIRED below. | — |
 
 ## Quarterly
 - **Backup restore test:** verify Railway Postgres PITR/backups are enabled and perform a **test restore** to a scratch database; record the result in the table above. (Audit D16 — first completed 2026-12-23.)
 - **Secret rotation:** rotate `JWT_SECRET`/`JWT_REFRESH_SECRET`, Stripe/Resend keys as policy dictates; confirm no secret is present in `.git/config` remotes.
 - **Access-control spot check:** re-run the RBAC review for any new routes (every admin/compliance route has `authorizeRole`).
+- **Incident-response rehearsal:** walk one scenario from `docs/RUNBOOK-incident-response.md` end to end on a test account — the admin-compromise one first. A plan nobody has followed once is a document, not a control.
 
 ## Annually
 - **Full compliance audit re-run** (regenerate `COMPLIANCE_AUDIT.md`; refresh PII map + before/after grades).
@@ -49,5 +52,7 @@ is scheduled. Add a row here each time one is completed; do not remove rows.
 - [x] **Write the restore runbook.** (D16) Done 2026-12-26 — `docs/RUNBOOK-backups.md` now covers verification, production recovery, Stripe reconciliation and a dated restore-test log.
 - [ ] **Enable & verify Railway PITR/backups.** (D16) The scheduled dump-to-bucket job is the backup in use; PITR on the managed Postgres is separate and has not been confirmed enabled.
 - [ ] **Attorney review** of money-flow (audit §B), tax nexus/1099-K posture, and `DATA_PRACTICES.md`. (B, Phase 4)
-- [ ] **Confirm the `security@goodcircles.org` alias** routes to a monitored inbox.
+- [ ] **Confirm the `security@goodcircles.org` alias** routes to a monitored inbox. `SECURITY.md` points researchers at it; if nobody reads it, the disclosure policy sends them into a void and they will post publicly instead.
+- [ ] **Name a second responder.** Good Circles is a one-person operation, so if you are unavailable nothing in the incident-response runbook happens. One trusted person who can deactivate an account and roll back a deployment is the single highest-value gap in that plan.
+- [ ] **TOTP on `PLATFORM` and `PLATFORM_VIEWER` accounts.** The admin portal reads every member's record and can mark a referral payout paid; a password alone protects it. Not built.
 - [ ] **Apply the held tax migration** (`docs/HELD-MIGRATION-tax-scaffolding.md`) after review, if/when tax capture is enabled.
