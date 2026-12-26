@@ -81,6 +81,18 @@ a referral payout as paid.
    `SELECT * FROM "AdminAuditLog" WHERE action LIKE 'REFERRAL_BONUS%' ORDER BY "createdAt" DESC;`
 6. Check whether any member's email address was changed — that is how an
    attacker keeps access after you lock them out.
+7. **Retire the recovery codes.** If that account had two-factor on, ten
+   single-use recovery codes exist, and any one of them is a second way in that
+   a password change does not touch. In Admin Settings, turn two-factor off and
+   enrol again — that issues a fresh set and deletes the old one. Check whether
+   any were already spent:
+   `SELECT "usedAt" FROM "TotpRecoveryCode" WHERE "userId" = '<id>' AND "usedAt" IS NOT NULL;`
+   A spent code you did not use yourself means the attacker had the list, not
+   just the password.
+8. Confirm whether the account even had a second factor:
+   `SELECT email, "totpEnabledAt" FROM "User" WHERE role IN ('PLATFORM','PLATFORM_VIEWER');`
+   NULL means a password was the only thing in front of it, which widens what
+   you have to assume the attacker reached.
 
 ## Scenario: a Stripe key or webhook secret leaks
 
@@ -158,8 +170,17 @@ Honest, because a plan that overstates its own readiness is worse than none:
 - **No second responder.** If you are unavailable, nothing in here happens.
   Naming one trusted person who can at least deactivate accounts and roll back a
   deployment is the single highest-value improvement to this document.
-- **Admin accounts are protected by a password alone.** TOTP on `PLATFORM` and
-  `PLATFORM_VIEWER` is outstanding and is tracked in `COMPLIANCE_CALENDAR.md`.
+- **Admin two-factor is built but may not be enrolled.** TOTP is available to
+  `PLATFORM` and `PLATFORM_VIEWER` from Admin Settings as of 2026-12-26, but it
+  protects nothing until each account switches it on, and nothing in the product
+  forces that. Before treating an admin account as second-factor protected,
+  check: `SELECT email, "totpEnabledAt" FROM "User" WHERE role IN
+  ('PLATFORM','PLATFORM_VIEWER');` — a NULL means password alone. Enrolment is
+  tracked in `COMPLIANCE_CALENDAR.md`.
+- **A recovery code is a second way in.** Ten are issued per account. If an
+  admin compromise is suspected and the attacker may have had the recovery
+  codes, disabling and re-enrolling TOTP retires the old set; changing the
+  password alone does not.
 - **This plan has never been rehearsed.** Walking through the admin-compromise
   scenario once, on a test account, is worth more than another page of writing.
 - **`security@goodcircles.org` is not confirmed as monitored.** If it is not, the

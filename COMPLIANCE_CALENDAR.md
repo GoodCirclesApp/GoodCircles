@@ -30,6 +30,8 @@ is scheduled. Add a row here each time one is completed; do not remove rows.
 | 2026-12-26 | Authentication audit log | `AuthEvent` shipped (`a3ed3e35`): sign-ins, failures, refusals, lockouts, password and role changes, with IP and user agent, retained 12 months by the daily retention job. Makes "who signed in to this account, and when" answerable for the first time. | — |
 | 2026-12-26 | PAT embedding check (D12) | Verified `.git/config` contains no credential: both remotes are plain `https://github.com/...` URLs, zero matches for a token pattern. **The embedding is resolved. Revoking the token that was previously embedded is a separate act and is still outstanding** — see HUMAN REQUIRED below. | — |
 
+| 2026-12-26 | Admin two-factor, built (D2) | TOTP available to `PLATFORM` and `PLATFORM_VIEWER` accounts, enrolled from Admin Settings. Enrolment stays inert until a live code confirms it, so a mis-scan cannot lock out the only administrator; ten single-use recovery codes, stored as hashes; disabling requires a current code; a wrong code counts toward the account lockout, so the six-digit code is not free to brute-force behind a known password. Checked against the RFC 6238 test vectors. Deployed `6436fde6`; the `User` columns and `TotpRecoveryCode` verified present in production. **Built is not enrolled** — see HUMAN REQUIRED below. | — (one-time) |
+
 ## Quarterly
 - **Backup restore test:** verify Railway Postgres PITR/backups are enabled and perform a **test restore** to a scratch database; record the result in the table above. (Audit D16 — first completed 2026-12-23.)
 - **Secret rotation:** rotate `JWT_SECRET`/`JWT_REFRESH_SECRET`, Stripe/Resend keys as policy dictates; confirm no secret is present in `.git/config` remotes.
@@ -47,7 +49,8 @@ is scheduled. Add a row here each time one is completed; do not remove rows.
 - [ ] **Wire Stripe Connect money-out** as a facilitator (destination charges/transfers) — legal-design decision with counsel. (B2)
 - [ ] **Set `EMAIL_PHYSICAL_ADDRESS`** to a real postal/PO-box before any marketing send. (E2)
 - [ ] **Decide the minimum age** (13 / 16 / 18) — drives COPPA/parental-consent posture. Implemented default is 16+. (F)
-- [ ] **Set `FIELD_ENCRYPTION_KEY`** (32-byte) in production before any TIN is stored. (Phase 4)
+- [ ] **Enrol two-factor on every admin account** (D2). The capability is built and deployed, but it protects nothing until it is switched on: Admin Portal → Admin Settings → Two-Factor Authentication, scan the code, enter the six digits, then **save the ten recovery codes somewhere that is not this laptop** — they are stored as hashes and cannot be shown a second time. Do this for the view-only account too if one exists: it can read every member record on the platform.
+- [~] **Set `FIELD_ENCRYPTION_KEY`** (32-byte) in production before any TIN is stored. (Phase 4) The variable is present in the production service as of 2026-12-26. Whether its value decodes to exactly 32 bytes has not been confirmed from here — the two-factor panel reports that directly the first time it loads, so verifying it comes free with the enrolment step above.
 - [ ] **Browser-based color-contrast pass** (Lighthouse/axe in Chrome); audit gold-on-white text. (I2)
 - [x] **Write the restore runbook.** (D16) Done 2026-12-26 — `docs/RUNBOOK-backups.md` now covers verification, production recovery, Stripe reconciliation and a dated restore-test log.
 - [ ] **Enable & verify Railway PITR/backups.** (D16) The scheduled dump-to-bucket job is the backup in use; PITR on the managed Postgres is separate and has not been confirmed enabled.
