@@ -66,7 +66,7 @@ export default function RoleMirror({ onSelect }: Props) {
                   </p>
                   <motion.div
                     className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all"
-                    style={{ background: `${config.color}15`, color: config.color }}
+                    style={{ background: `${config.color}15`, color: config.textColor }}
                     whileHover={{ scale: 1.1 }}
                   >
                     <ArrowRight size={16} strokeWidth={3} />
@@ -75,7 +75,7 @@ export default function RoleMirror({ onSelect }: Props) {
 
                 <p
                   className="pl-3 mt-2 text-sm opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-                  style={{ color: config.color, fontWeight: 600, fontFamily: "'Fira Sans', sans-serif" }}
+                  style={{ color: config.textColor, fontWeight: 600, fontFamily: "'Fira Sans', sans-serif" }}
                 >
                   {config.tagline}
                 </p>

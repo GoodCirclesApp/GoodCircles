@@ -11,6 +11,8 @@ interface Props {
 }
 
 const COLOR  = BRAND.emerald;
+// Lettering only. COLOR stays the role's brand colour for fills and borders.
+const TEXT  = BRAND.emeraldText;
 const RING   = 'focus:ring-emerald-400/30';
 
 export default function NeighborStory({ onConfirm, onBack }: Props) {
@@ -42,19 +44,19 @@ export default function NeighborStory({ onConfirm, onBack }: Props) {
           {...fadeUp(0)}
           onClick={onBack}
           className="flex items-center gap-2 mb-10 text-sm font-bold transition-colors"
-          style={{ color: COLOR }}
+          style={{ color: TEXT }}
         >
           <ArrowLeft size={16} strokeWidth={3} /> Back
         </motion.button>
 
         {/* Screen A — The value */}
         <motion.div {...fadeUp(0.05)} className="mb-14">
-          <p className="text-xs font-black uppercase tracking-widest mb-3" style={{ color: COLOR }}>
+          <p className="text-xs font-black uppercase tracking-widest mb-3" style={{ color: TEXT }}>
             How it works for you
           </p>
           <h2 className="text-4xl sm:text-5xl font-black text-slate-900 leading-tight mb-6" style={{ letterSpacing: '-0.02em' }}>
             Shop local.<br />Save ~10%.<br />
-            <span style={{ color: COLOR }}>Fund your cause.</span>
+            <span style={{ color: TEXT }}>Fund your cause.</span>
           </h2>
           <p className="text-lg text-slate-600 mb-10 leading-relaxed" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
             Every local purchase you make through Good Circles is about 10% cheaper than the sticker price.
@@ -73,7 +75,7 @@ export default function NeighborStory({ onConfirm, onBack }: Props) {
                 className="p-6 rounded-2xl border"
                 style={{ background: '#fff', borderColor: `${COLOR}25` }}
               >
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4" style={{ background: `${COLOR}15`, color: COLOR }}>
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4" style={{ background: `${COLOR}15`, color: TEXT }}>
                   {card.icon}
                 </div>
                 <p className="font-black text-slate-900 mb-2">{card.title}</p>
@@ -85,7 +87,7 @@ export default function NeighborStory({ onConfirm, onBack }: Props) {
 
         {/* Screen B — The cause */}
         <motion.div {...fadeUp(0.3)} className="mb-14 p-8 rounded-3xl" style={{ background: `${COLOR}08`, border: `1px solid ${COLOR}20` }}>
-          <p className="text-xs font-black uppercase tracking-widest mb-3" style={{ color: COLOR }}>At launch</p>
+          <p className="text-xs font-black uppercase tracking-widest mb-3" style={{ color: TEXT }}>At launch</p>
           <h3 className="text-2xl font-black text-slate-900 mb-3">Pick your nonprofit once. Fund it forever.</h3>
           <p className="text-slate-600 leading-relaxed mb-0" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
             At launch, you'll elect any eligible 501(c)(3) in the United States as your cause.

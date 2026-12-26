@@ -82,7 +82,6 @@ Founding nonprofits are pre-verified and visible to neighbors from day one.
 
 export default function Confirmation({ data }: Props) {
   const config = ROLE_CONFIG[data.role];
-  const accentColor = config.color;
   const shareText = SHARE_COPY[data.role] ?? SHARE_COPY.NEIGHBOR;
   const shareUrl  = 'https://www.goodcircles.org';
   const fullText  = `${shareText} ${shareUrl}`;
@@ -151,7 +150,7 @@ export default function Confirmation({ data }: Props) {
     return (
       <section
         className="min-h-screen flex flex-col items-center justify-center px-6 py-20"
-        style={{ background: `linear-gradient(135deg, ${BRAND.purple} 0%, ${BRAND.lavender} 60%, ${BRAND.gold} 100%)` }}
+        style={{ background: `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), linear-gradient(135deg, ${BRAND.purple} 0%, ${BRAND.lavender} 60%, ${BRAND.gold} 100%)` }}
       >
         <Orbs />
         <div className="relative z-10 max-w-lg w-full text-center">
@@ -216,7 +215,7 @@ export default function Confirmation({ data }: Props) {
   return (
     <section
       className="min-h-screen flex flex-col items-center justify-center px-6 py-20"
-      style={{ background: `linear-gradient(135deg, ${BRAND.purple} 0%, ${BRAND.lavender} 60%, ${BRAND.gold} 100%)` }}
+      style={{ background: `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), linear-gradient(135deg, ${BRAND.purple} 0%, ${BRAND.lavender} 60%, ${BRAND.gold} 100%)` }}
     >
       <Orbs />
 

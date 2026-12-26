@@ -74,7 +74,7 @@ export default function ImpactDemo() {
             style={{ fontSize: 'clamp(2rem, 5vw, 3rem)', letterSpacing: '-0.02em', lineHeight: 1.05 }}
           >
             One purchase.<br />
-            <span style={{ color: BRAND.gold }}>Three wins.</span> Every time.
+            <span style={{ color: BRAND.goldText }}>Three wins.</span> Every time.
           </h2>
           <p className="text-slate-500 text-base leading-relaxed max-w-lg mx-auto" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
             Watch what happens when someone shops local through Good Circles.
@@ -96,7 +96,7 @@ export default function ImpactDemo() {
                 <motion.div className="text-center mb-6"
                   initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5 }}>
-                  <p className="text-[10px] font-black uppercase tracking-[0.35em] text-[#C2A76F]">✦ See It In Action ✦</p>
+                  <p className="text-[10px] font-black uppercase tracking-[0.35em] text-[#8A6F38]">✦ See It In Action ✦</p>
                   <h3 className="text-2xl font-black italic uppercase tracking-tighter text-black mt-1">Every Dollar Counts.</h3>
                 </motion.div>
               )}

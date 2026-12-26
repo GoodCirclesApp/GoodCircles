@@ -100,8 +100,8 @@ const yn = (b: boolean) => (b ? 'Yes' : 'No');
               {a.url ? <a href={a.url} rel="nofollow noopener">{a.name}</a> : a.name}
             </td>
             <td style="padding:9px">{a.givingRate}{!a.rateVerified && <span style="color:#8a83a0"> *</span>}</td>
-            <td style={`padding:9px;text-align:center;font-weight:700;${a.shopperSaves ? 'color:#059669' : 'color:#b91c1c'}`}>{yn(a.shopperSaves)}</td>
-            <td style={`padding:9px;text-align:center;font-weight:700;${a.localFirst ? 'color:#059669' : 'color:#b91c1c'}`}>{yn(a.localFirst)}</td>
+            <td style={`padding:9px;text-align:center;font-weight:700;${a.shopperSaves ? 'color:#047857' : 'color:#b91c1c'}`}>{yn(a.shopperSaves)}</td>
+            <td style={`padding:9px;text-align:center;font-weight:700;${a.localFirst ? 'color:#047857' : 'color:#b91c1c'}`}>{yn(a.localFirst)}</td>
           </tr>
         ))}
       </tbody>

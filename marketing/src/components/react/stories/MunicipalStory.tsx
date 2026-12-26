@@ -11,6 +11,8 @@ interface Props {
 }
 
 const COLOR = BRAND.navy;
+// Lettering only. COLOR stays the role's brand colour for fills and borders.
+const TEXT  = BRAND.navy;
 const RING  = 'focus:ring-blue-900/30';
 
 export default function MunicipalStory({ onConfirm, onBack }: Props) {
@@ -46,15 +48,15 @@ export default function MunicipalStory({ onConfirm, onBack }: Props) {
   return (
     <section className="py-20 px-6" style={{ background: '#f0f4fa' }}>
       <div className="max-w-3xl mx-auto">
-        <motion.button {...fadeUp(0)} onClick={onBack} className="flex items-center gap-2 mb-10 text-sm font-bold" style={{ color: COLOR }}>
+        <motion.button {...fadeUp(0)} onClick={onBack} className="flex items-center gap-2 mb-10 text-sm font-bold" style={{ color: TEXT }}>
           <ArrowLeft size={16} strokeWidth={3} /> Back
         </motion.button>
 
         <motion.div {...fadeUp(0.05)} className="mb-14">
-          <p className="text-xs font-black uppercase tracking-widest mb-3" style={{ color: COLOR }}>For cities & counties</p>
+          <p className="text-xs font-black uppercase tracking-widest mb-3" style={{ color: TEXT }}>For cities & counties</p>
           <h2 className="text-4xl sm:text-5xl font-black text-slate-900 leading-tight mb-6" style={{ letterSpacing: '-0.02em' }}>
             Strengthen the economy<br />
-            <span style={{ color: COLOR }}>your community already has.</span>
+            <span style={{ color: TEXT }}>your community already has.</span>
           </h2>
           <p className="text-lg text-slate-600 mb-10 leading-relaxed" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
             Good Circles keeps dollars circulating locally, surfaces the small businesses that are
@@ -69,7 +71,7 @@ export default function MunicipalStory({ onConfirm, onBack }: Props) {
               { icon: <Building2 size={20} />, title: 'No new infrastructure', body: 'Good Circles runs independently. Municipal partners connect their dashboard — nothing to build or maintain.' },
             ].map((card, i) => (
               <motion.div key={i} {...fadeUp(0.1 + i * 0.07)} className="p-6 rounded-2xl border" style={{ background: '#fff', borderColor: `${COLOR}25` }}>
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4" style={{ background: `${COLOR}12`, color: COLOR }}>
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4" style={{ background: `${COLOR}12`, color: TEXT }}>
                   {card.icon}
                 </div>
                 <p className="font-black text-slate-900 mb-1">{card.title}</p>

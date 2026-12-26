@@ -237,7 +237,7 @@ export default function MeridianElectionForm() {
               <div className="max-h-72 overflow-y-auto p-2" role="listbox" aria-label="Meridian nonprofits">
                 {groupBy(npFiltered, NP_CATEGORY_LABELS).map(([label, items]) => (
                   <div key={label}>
-                    <p className="px-2 pt-3 pb-1 text-[10px] font-black uppercase tracking-widest" style={{ color: '#C2A76F' }}>{label}</p>
+                    <p className="px-2 pt-3 pb-1 text-[10px] font-black uppercase tracking-widest" style={{ color: '#8A6F38' }}>{label}</p>
                     {items.map((n) => (
                       <button key={n.id} type="button" role="option" aria-selected={false}
                         onClick={() => { setNonprofitId(n.id); setNpOpen(false); }}
@@ -286,7 +286,7 @@ export default function MeridianElectionForm() {
         <div className="max-h-80 overflow-y-auto rounded-xl p-3" style={{ border: '2px solid #E7DCF2' }}>
           {groupBy(bizFiltered, BIZ_CATEGORY_LABELS).map(([label, items]) => (
             <div key={label} className="mb-2">
-              <p className="px-1 pt-2 pb-1 text-[10px] font-black uppercase tracking-widest" style={{ color: '#C2A76F' }}>{label}</p>
+              <p className="px-1 pt-2 pb-1 text-[10px] font-black uppercase tracking-widest" style={{ color: '#8A6F38' }}>{label}</p>
               <div className="flex flex-wrap gap-2">
                 {items.map((b) => {
                   const picked = businessIds.includes(b.id);

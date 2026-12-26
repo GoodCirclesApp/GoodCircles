@@ -11,6 +11,8 @@ interface Props {
 }
 
 const COLOR = BRAND.gold;
+// Lettering only. COLOR stays the role's brand colour for fills and borders.
+const TEXT  = BRAND.goldText;
 const RING  = 'focus:ring-amber-400/30';
 
 const COMPARISON = [
@@ -51,15 +53,15 @@ export default function MerchantStory({ onConfirm, onBack }: Props) {
     <section className="py-20 px-6" style={{ background: '#fdfbf5' }}>
       <div className="max-w-3xl mx-auto">
         {/* Back */}
-        <motion.button {...fadeUp(0)} onClick={onBack} className="flex items-center gap-2 mb-10 text-sm font-bold transition-colors" style={{ color: COLOR }}>
+        <motion.button {...fadeUp(0)} onClick={onBack} className="flex items-center gap-2 mb-10 text-sm font-bold transition-colors" style={{ color: TEXT }}>
           <ArrowLeft size={16} strokeWidth={3} /> Back
         </motion.button>
 
         {/* Screen A — The number */}
         <motion.div {...fadeUp(0.05)} className="mb-14">
-          <p className="text-xs font-black uppercase tracking-widest mb-3" style={{ color: COLOR }}>The math</p>
+          <p className="text-xs font-black uppercase tracking-widest mb-3" style={{ color: TEXT }}>The math</p>
           <h2 className="text-4xl sm:text-5xl font-black text-slate-900 leading-tight mb-6" style={{ letterSpacing: '-0.02em' }}>
-            You keep <span style={{ color: COLOR }}>89¢</span><br />
+            You keep <span style={{ color: TEXT }}>89¢</span><br />
             of every dollar<br />you earn.
           </h2>
           <p className="text-lg text-slate-600 mb-10 leading-relaxed" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
@@ -88,12 +90,12 @@ export default function MerchantStory({ onConfirm, onBack }: Props) {
                     }}
                   >
                     <td className="px-5 py-4">
-                      <span className={`font-bold text-sm ${row.highlight ? '' : 'text-slate-700'}`} style={row.highlight ? { color: COLOR } : {}}>
+                      <span className={`font-bold text-sm ${row.highlight ? '' : 'text-slate-700'}`} style={row.highlight ? { color: TEXT } : {}}>
                         {row.highlight && '★ '}{row.platform}
                       </span>
                     </td>
                     <td className="px-5 py-4 text-center">
-                      <span className={`font-black text-lg ${row.highlight ? '' : 'text-slate-800'}`} style={row.highlight ? { color: COLOR } : {}}>
+                      <span className={`font-black text-lg ${row.highlight ? '' : 'text-slate-800'}`} style={row.highlight ? { color: TEXT } : {}}>
                         {row.youKeep}
                       </span>
                     </td>
@@ -120,7 +122,7 @@ export default function MerchantStory({ onConfirm, onBack }: Props) {
               className="p-6 rounded-2xl border"
               style={{ background: '#fff', borderColor: `${COLOR}30` }}
             >
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4" style={{ background: `${COLOR}15`, color: COLOR }}>
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4" style={{ background: `${COLOR}15`, color: TEXT }}>
                 {card.icon}
               </div>
               <p className="font-black text-slate-900 mb-2">{card.title}</p>
