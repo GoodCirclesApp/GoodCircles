@@ -4,6 +4,7 @@ import { ImagePlaceholder } from './ImagePlaceholder';
 import { Product, Review, Order } from '../types';
 import { ProductReviews } from './ProductReviews';
 import { GC_DISCOUNT_RATE } from '../constants';
+import { isFeatureOpen } from '../featureAvailability';
 import { BrandSubmark } from './BrandAssets';
 import { format, addDays } from 'date-fns';
 import { apiClient } from '../services/apiClient';
@@ -270,7 +271,14 @@ export const ProductDetailModal: React.FC<Props> = ({
               </button>
             </div>
 
-            <ProductReviews product={product} reviews={reviews} onAddReview={onAddReview} canReview={hasPurchased} authorId={currentUserId} />
+            {/* Reviews are not built: there is no Review model and no server route,
+                so a posted review lived in its author's tab until they refreshed —
+                and none could be posted anyway, because moderation runs through the
+                browser AI client and returns approved:false whenever it cannot reach
+                a model, which is always. Hidden until it is real. */}
+            {isFeatureOpen('PRODUCT_REVIEWS') && (
+              <ProductReviews product={product} reviews={reviews} onAddReview={onAddReview} canReview={hasPurchased} authorId={currentUserId} />
+            )}
           </div>
 
           <footer className="p-10 border-t border-[#CA9CE1]/20 bg-slate-50 flex items-center justify-between">

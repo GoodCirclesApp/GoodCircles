@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { apiClient } from '../services/apiClient';
 import { Order, User, ComplianceData } from '../types';
 import { generateTaxStatement } from '../services/aiReportingService';
+import { isFeatureOpen } from '../featureAvailability';
 import { BrandLogo, BrandSubmark } from './BrandAssets';
 import { Download, FileText, ShieldCheck } from 'lucide-react';
 import { showToast } from '../hooks/toast';
@@ -76,13 +77,19 @@ export const TaxCenter: React.FC<Props> = ({ orders, user }) => {
                 <p className="text-[10px] font-black text-[#7851A9] uppercase mb-1">Total Deductible Value</p>
                 <p className="text-3xl font-black italic tracking-tighter">${totalDonated.toFixed(2)}</p>
               </div>
-              <button 
-                onClick={handleGenerate}
-                disabled={loading || filteredOrders.length === 0}
-                className="w-full bg-black text-white py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all shadow-xl disabled:opacity-30"
-              >
-                {loading ? 'Generating Receipt...' : 'Generate Official Statement'}
-              </button>
+              {/* "Official Statement" was an AI-written tax document. Gated twice
+                  over: the browser cannot reach a model, and a deductibility
+                  statement a member may file is not something to generate from a
+                  language model without an accountant's sign-off on the wording. */}
+              {isFeatureOpen('AI_ASSISTANTS') && (
+                <button
+                  onClick={handleGenerate}
+                  disabled={loading || filteredOrders.length === 0}
+                  className="w-full bg-black text-white py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all shadow-xl disabled:opacity-30"
+                >
+                  {loading ? 'Generating Receipt...' : 'Generate Official Statement'}
+                </button>
+              )}
             </div>
           </div>
 

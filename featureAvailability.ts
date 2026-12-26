@@ -24,7 +24,9 @@ export type GatedFeature =
   | 'BENEFITS'
   | 'SUPPLY_CHAIN'
   | 'NETTING_EXECUTION'
-  | 'CATALOG_IMPORT';
+  | 'CATALOG_IMPORT'
+  | 'AI_ASSISTANTS'
+  | 'PRODUCT_REVIEWS';
 
 export interface GateCopy {
   /** What the feature is, in a line a member would recognise. */
@@ -45,6 +47,8 @@ export const FEATURE_OPEN: Record<GatedFeature, boolean> = {
   SUPPLY_CHAIN: false,
   NETTING_EXECUTION: false,
   CATALOG_IMPORT: false,
+  AI_ASSISTANTS: false,
+  PRODUCT_REVIEWS: false,
 };
 
 export const FEATURE_COPY: Record<GatedFeature, GateCopy> = {
@@ -87,6 +91,22 @@ export const FEATURE_COPY: Record<GatedFeature, GateCopy> = {
     title: 'Catalog Import',
     blurb: 'Bring your existing product catalog across from Shopify, Square, Amazon or Etsy in one go, with pricing reworked for the Good Circles split, rather than typing every listing in by hand.',
     opensWhen: 'The importer can actually fetch and transform a catalog end to end. It will not take payment before it can finish the job.',
+  },
+  // AI_ASSISTANTS and PRODUCT_REVIEWS deliberately have no counterpart in
+  // featureFlagService.ts. The server flags exist to refuse a closed feature's
+  // ROUTES, and neither of these has a route to refuse: the AI client runs in the
+  // browser (which is why it can never reach the model), and reviews have no model
+  // and no endpoints at all. When the AI proxy route is built, mirror the flag
+  // there as well, so the server stops answering if the client is ever wrong.
+  AI_ASSISTANTS: {
+    title: 'AI Assistants',
+    blurb: 'Plain-language help built on your own figures — a merchant advisor on pricing and margin, a nonprofit advisor for telling your funding story, and a shopper that finds what you are after among local listings.',
+    opensWhen: 'The assistants have to run on the Good Circles server rather than in your browser. Until that route exists they cannot reach the model at all, so offering them would promise something nobody could actually use.',
+  },
+  PRODUCT_REVIEWS: {
+    title: 'Product Reviews',
+    blurb: 'Neighbours who actually bought something say what it was like, so the next person is not buying blind.',
+    opensWhen: 'Reviews need to be stored, shown to everyone rather than just their author, and screened before they appear. None of that is built yet, and there are no completed sales to review.',
   },
   NETTING_EXECUTION: {
     title: 'Invoice Netting',

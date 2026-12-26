@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { TreasuryStats, TreasuryRecommendation } from '../types';
 import { generateTreasuryInsights } from '../services/aiReportingService';
 import { generateTreasuryRecommendations } from '../services/aiTreasuryService';
+import { isFeatureOpen } from '../featureAvailability';
 import { BrandSubmark } from './BrandAssets';
 import { showToast } from '../hooks/toast';
 
@@ -19,6 +20,9 @@ export const TreasuryDashboard: React.FC<Props> = ({ stats }) => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    // Both calls go through the browser AI client, which has no key and no route,
+    // so this only ever produced an empty grid under a heading promising agents.
+    if (!isFeatureOpen('AI_ASSISTANTS')) return;
     async function fetchData() {
       setLoading(true);
       const [ins, recs] = await Promise.all([
@@ -70,6 +74,7 @@ export const TreasuryDashboard: React.FC<Props> = ({ stats }) => {
       </div>
 
       {/* AI Recommendations Hub */}
+      {isFeatureOpen('AI_ASSISTANTS') && (
       <section className="bg-black text-white p-12 rounded-[4rem] shadow-2xl relative overflow-hidden">
          <div className="relative z-10 space-y-12">
             <div className="flex justify-between items-center">
@@ -103,6 +108,7 @@ export const TreasuryDashboard: React.FC<Props> = ({ stats }) => {
             <BrandSubmark size={240} variant="WHITE" showCrown={false} />
          </div>
       </section>
+      )}
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-12">
         <div className="xl:col-span-2 bg-white p-12 rounded-[4rem] border border-[#CA9CE1]/20 shadow-sm">

@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { PayoutBatch, Nonprofit } from '../types';
 import { BrandLogo, BrandSubmark } from './BrandAssets';
 import { generateBatchSettlementSummary } from '../services/geminiService';
+import { isFeatureOpen } from '../featureAvailability';
 
 interface Props {
   batch: PayoutBatch;
@@ -16,6 +17,16 @@ export const SettlementReport: React.FC<Props> = ({ batch, onClose }) => {
 
   useEffect(() => {
     async function fetchSummary() {
+      // The narrative was written by the browser AI client, which cannot reach a
+      // model, so this panel sat on "Auditing period integrity..." forever. The
+      // figures below it are real and come straight from the batch record, so the
+      // report stays useful without a written summary over it.
+      if (!isFeatureOpen('AI_ASSISTANTS')) {
+        setNarrative('Written summaries are not available yet. The figures below come directly from the settlement record.');
+        setLoading(false);
+        setIsConflictDetected(false);
+        return;
+      }
       const text = await generateBatchSettlementSummary(batch);
       setNarrative(text);
       setLoading(false);

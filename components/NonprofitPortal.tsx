@@ -6,6 +6,7 @@ import { GlobalStats } from '../hooks/useGoodCirclesStore';
 import { StatementLedger } from './StatementLedger';
 import { BrandSubmark } from './BrandAssets';
 import { generatePressRelease } from '../services/aiReportingService';
+import { isFeatureOpen } from '../featureAvailability';
 import { NonprofitAdvisor } from './NonprofitAdvisor';
 import { showToast } from '../hooks/toast';
 
@@ -94,13 +95,15 @@ export const NonprofitPortal: React.FC<Props> = ({ nonprofit, orders, onUpdatePr
                       <p className="text-[10px] font-black text-[#7851A9] uppercase">Total Raised</p>
                       <p className="text-4xl font-black italic tracking-tighter">${totalRaised.toFixed(2)}</p>
                     </div>
-                    <button 
-                      onClick={handleGeneratePR}
-                      disabled={isGeneratingPR || totalRaised === 0}
-                      className="w-full bg-black text-white py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all shadow-xl disabled:opacity-30"
-                    >
-                      {isGeneratingPR ? 'Drafting Release...' : 'Generate Press Release'}
-                    </button>
+                    {isFeatureOpen('AI_ASSISTANTS') && (
+                      <button
+                        onClick={handleGeneratePR}
+                        disabled={isGeneratingPR || totalRaised === 0}
+                        className="w-full bg-black text-white py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all shadow-xl disabled:opacity-30"
+                      >
+                        {isGeneratingPR ? 'Drafting Release...' : 'Generate Press Release'}
+                      </button>
+                    )}
                  </div>
               </div>
               

@@ -2,6 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { Order, PayoutBatch } from '../types';
 import { generateAccountingReport } from '../services/geminiService';
+import { isFeatureOpen } from '../featureAvailability';
 import { AccountingService } from '../services/accountingService';
 import { SettlementReport } from './SettlementReport';
 import { showToast } from '../hooks/toast';
@@ -71,13 +72,18 @@ export const GlobalLedger: React.FC<Props> = ({ orders, batches = [] }) => {
               </button>
             </div>
           </div>
-          <button 
-            onClick={handleRunAudit}
-            disabled={isAuditing || orders.length === 0}
-            className={`bg-[#7851A9] text-white px-10 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl transition-all ${isAuditing ? 'opacity-50 animate-pulse' : 'hover:bg-black hover:scale-105 active:scale-95'}`}
-          >
-            {isAuditing ? 'Auditing Ledger...' : 'Run Global AI Audit'}
-          </button>
+          {/* The audit runs through the browser AI client, which can never reach a
+              model. Offering the button only to answer "not configured" is the
+              failure shape this audit has been clearing all month. */}
+          {isFeatureOpen('AI_ASSISTANTS') && (
+            <button
+              onClick={handleRunAudit}
+              disabled={isAuditing || orders.length === 0}
+              className={`bg-[#7851A9] text-white px-10 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl transition-all ${isAuditing ? 'opacity-50 animate-pulse' : 'hover:bg-black hover:scale-105 active:scale-95'}`}
+            >
+              {isAuditing ? 'Auditing Ledger...' : 'Run Global AI Audit'}
+            </button>
+          )}
         </header>
 
         {/* Global Summary Hub */}

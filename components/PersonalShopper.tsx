@@ -4,6 +4,8 @@ import { Product, Order, Nonprofit } from '../types';
 import { getPersonalShopperResponse } from '../services/geminiService';
 import { BrandSubmark } from './BrandAssets';
 import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
+import { isFeatureOpen } from '../featureAvailability';
+import { AiAdvisorClosed } from './AiAdvisorClosed';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -79,6 +81,10 @@ export const PersonalShopper: React.FC<Props> = ({
   };
 
   if (!isOpen) return null;
+
+  // Below the hooks, as the other gates are. The assistants cannot reach a model
+  // from the browser, so this replaces the chat rather than opening an empty one.
+  if (!isFeatureOpen('AI_ASSISTANTS')) return <AiAdvisorClosed onClose={onClose} />;
 
   return (
     <div className="fixed inset-0 z-[100] flex justify-end">
