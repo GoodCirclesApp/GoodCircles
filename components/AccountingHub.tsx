@@ -62,6 +62,12 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
   // goes through Stripe.
   const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'INTEGRITY' | 'CATALOG' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'REGIONS' | 'REFERRAL_PAYOUTS'>('HEALTH');
 
+  // Restored 26 December. Removing the Mediation block took this line out with
+  // it — it sat immediately below the useLedgerStore call being deleted — and the
+  // Governance tab below reads both of these. The build has failed on it ever
+  // since, which is how five commits ended up on main without reaching
+  // production.
+  const { allRegions, updateCommunityPolicy } = useRegionalStore();
 
   return (
     <div className="space-y-16 animate-in fade-in duration-700">
