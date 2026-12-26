@@ -8,7 +8,6 @@ import { EcosystemHealthHUD } from './EcosystemHealthHUD';
 import { IntegrityTestSuite } from './IntegrityTestSuite';
 import { CatalogMonitorDashboard } from './CatalogMonitorDashboard';
 import { SentinelSecurity } from './SentinelSecurity';
-import { GovernanceNotes } from './GovernanceNotes';
 import { MerchantReview } from './MerchantReview';
 import { ComplianceAudit } from './ComplianceAudit';
 import { ReferralPayouts } from './ReferralPayouts';
@@ -46,6 +45,14 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
   // showing zero next to tabs showing the truth is how an admin stops trusting
   // the panel.
   //
+  // NOTES went with them. It wrote to localStorage under gc_dev_notes and rendered
+  // each entry as "Authored by <name>" with a date, so it read as a shared
+  // governance record while being a private notepad in one browser — invisible to
+  // another admin, or to the same admin on another machine, and gone if browser
+  // data was cleared. A record only one person can see is worse than none, because
+  // the authored-by line invites people to rely on it. Real governance decisions
+  // live in the audit document and in the proposals table, which is server-backed.
+  //
   // Mediation was the worst of them. There is no dispute model, no dispute route
   // and no dispute controller anywhere on the server, so the Resolution Center
   // could never have shown a case. Its "Resolve & Credit" button wrote a status
@@ -53,7 +60,7 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
   // credited. Until a real dispute process exists, a disputed sale is handled
   // through Admin Portal → Transaction Monitoring → REFUND, which is real and
   // goes through Stripe.
-  const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'INTEGRITY' | 'CATALOG' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'NOTES' | 'REGIONS' | 'REFERRAL_PAYOUTS'>('HEALTH');
+  const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'INTEGRITY' | 'CATALOG' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'REGIONS' | 'REFERRAL_PAYOUTS'>('HEALTH');
 
 
   return (
@@ -67,7 +74,6 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
           <TabButton active={governanceTab === 'COMPLIANCE'} onClick={() => setGovernanceTab('COMPLIANCE')} label="Compliance" highlight="red" />
           <TabButton active={governanceTab === 'SECURITY'} onClick={() => setGovernanceTab('SECURITY')} label="Security" highlight="red" />
           <TabButton active={governanceTab === 'CATALOG'} onClick={() => setGovernanceTab('CATALOG')} label="Catalog COGS" />
-          <TabButton active={governanceTab === 'NOTES'} onClick={() => setGovernanceTab('NOTES')} label="Notes" />
         </div>
       )}
 
@@ -95,7 +101,6 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
       {governanceTab === 'APPROVALS' && <MerchantReview />}
       {governanceTab === 'REFERRAL_PAYOUTS' && <ReferralPayouts />}
       {governanceTab === 'COMPLIANCE' && <ComplianceAudit />}
-      {governanceTab === 'NOTES' && <GovernanceNotes />}
       {governanceTab === 'INTEGRITY' && <IntegrityTestSuite />}
       {/* Reads real CatalogImport / CatalogBilling rows via /admin/catalog/metrics.
           Shows zeros until imports exist, which is the honest state. */}

@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { GovernanceProposal, User, ConsensusVote, WaivedFundLog } from '../types';
 import { showToast } from './toast';
 import { governanceService } from '../services/governanceService';
+import { apiClient } from '../services/apiClient';
 
 export function useGovernanceStore(currentUser: User | null, onUpdateUser: (u: User) => void) {
   const [proposals, setProposals] = useState<GovernanceProposal[]>([]);
@@ -40,13 +41,34 @@ export function useGovernanceStore(currentUser: User | null, onUpdateUser: (u: U
     }
   }, [currentUser]);
 
+  /**
+   * The directed-funding ledger comes from the server now, for the same reason the
+   * proposals do: a transparency ledger held in one browser is not a ledger. It
+   * used to read gc_waived_funds_log, which nothing ever wrote, so the table was
+   * permanently empty — true while there had been no sales, and silently false
+   * from the first waived discount onwards.
+   */
   useEffect(() => {
     localStorage.removeItem('gc_governance_proposals');
     localStorage.removeItem('gc_governance_seed');
+    localStorage.removeItem('gc_waived_funds_log');
 
-    const savedLog = localStorage.getItem('gc_waived_funds_log');
-    if (savedLog) setWaivedFundsLog(JSON.parse(savedLog));
-  }, []);
+    if (!currentUser) {
+      setWaivedFundsLog([]);
+      return;
+    }
+    let cancelled = false;
+    apiClient
+      .get<WaivedFundLog[]>('/neighbor/directed-funding')
+      .then(rows => { if (!cancelled) setWaivedFundsLog(Array.isArray(rows) ? rows : []); })
+      .catch(err => {
+        // Leave the table empty but say so, rather than letting a failed read
+        // read as "nobody has directed any funding".
+        console.error('Failed to load the directed funding ledger', err);
+        if (!cancelled) showToast('Could not load the directed funding ledger.', 'error');
+      });
+    return () => { cancelled = true; };
+  }, [currentUser]);
 
   useEffect(() => {
     void refreshProposals();
@@ -106,18 +128,11 @@ export function useGovernanceStore(currentUser: User | null, onUpdateUser: (u: U
     }
   };
 
-  const logWaivedFunds = (log: Omit<WaivedFundLog, 'id' | 'timestamp'>) => {
-    const newLog: WaivedFundLog = {
-      ...log,
-      id: `log-${Date.now()}`,
-      timestamp: new Date().toISOString()
-    };
-    setWaivedFundsLog(prev => {
-      const updated = [newLog, ...prev];
-      localStorage.setItem('gc_waived_funds_log', JSON.stringify(updated));
-      return updated;
-    });
-  };
+  // logWaivedFunds was removed on 26 December. Nothing ever called it, so the log
+  // it wrote to could never gain an entry — and a waived discount is recorded by
+  // checkout on the transaction itself, which is what the ledger now reads. A
+  // client-side writer would only ever have produced a second, unverifiable
+  // version of a number the platform exists to report.
 
   return {
     proposals,
@@ -125,7 +140,6 @@ export function useGovernanceStore(currentUser: User | null, onUpdateUser: (u: U
     refreshProposals,
     waivedFundsLog,
     castVote,
-    createProposal,
-    logWaivedFunds
+    createProposal
   };
 }

@@ -8,6 +8,8 @@ router.get('/nonprofit', authenticateToken, neighborController.getElectedNonprof
 router.put('/nonprofit', authenticateToken, neighborController.setElectedNonprofit);
 router.get('/impact', authenticateToken, neighborController.getImpactData);
 router.post('/waive-discount', authenticateToken, neighborController.waiveDiscount);
+// Read side of the same thing: what was actually waived, and where it went.
+router.get('/directed-funding', authenticateToken, neighborController.getDirectedFunding);
 router.get('/list-nonprofits', neighborController.listNonprofits);
 
 router.get('/initiatives', neighborController.listInitiatives);

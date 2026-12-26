@@ -286,7 +286,9 @@ export interface OnboardingStep {
 export interface WaivedFundLog {
   id: string;
   orderId: string;
-  userId: string;
+  /** Not sent by the server: the ledger names contributors, it does not identify them. */
+  userId?: string;
+  /** First name and last initial, built server-side. Never a full name. */
   userName: string;
   amount: number;
   targetProjectId?: string;

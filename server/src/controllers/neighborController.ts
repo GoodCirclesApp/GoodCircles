@@ -7,6 +7,59 @@ import { toJson } from '../lib/decimalJson';
 
 
 
+/**
+ * The Directed Funding Ledger: every waived discount, where it went.
+ *
+ * The Governance screen has always rendered this table. Until now it read a
+ * browser-local array that nothing ever wrote, so it was permanently empty —
+ * truthfully empty while there were no sales, and silently wrong from the first
+ * waiver onwards. A transparency ledger that quietly stops being true is worse
+ * than no ledger, on a platform that asks people to trust exactly this number.
+ *
+ * Contributors are shown as a first name and a last initial. The fictional
+ * version printed full names; publishing one member's full name to every other
+ * member is a decision nobody made, and the ledger's purpose — showing that
+ * money really moved, and where — does not need it.
+ */
+export const getDirectedFunding = async (req: AuthRequest, res: Response) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const rows = await prisma.transaction.findMany({
+      where: { status: 'COMPLETED', discountWaived: true },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+      include: {
+        neighbor: { select: { firstName: true, lastName: true } },
+        waivedToInitiative: { select: { id: true, title: true } },
+        waivedToFund: { select: { id: true, name: true } },
+        nonprofit: { select: { id: true, orgName: true } },
+      },
+    });
+
+    res.json(rows.map(t => {
+      const first = t.neighbor?.firstName?.trim() || '';
+      const initial = t.neighbor?.lastName?.trim()?.[0];
+      const contributor = first
+        ? (initial ? `${first} ${initial}.` : first)
+        : 'A neighbour';
+      const target = t.waivedToInitiative ?? t.waivedToFund ?? t.nonprofit;
+      return {
+        id: t.id,
+        orderId: t.id,
+        userName: contributor,
+        amount: Number(t.discountAmount),
+        targetProjectId: target?.id,
+        targetProjectName:
+          (t.waivedToInitiative?.title ?? t.waivedToFund?.name ?? t.nonprofit?.orgName) ?? 'their elected cause',
+        timestamp: t.createdAt.toISOString(),
+      };
+    }));
+  } catch (err: any) {
+    logger.error('[neighbor] getDirectedFunding failed', { err: err?.message });
+    res.status(500).json({ error: err.message });
+  }
+};
+
 export const getElectedNonprofit = async (req: AuthRequest, res: Response) => {
   if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 

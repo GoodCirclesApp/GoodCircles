@@ -76,7 +76,6 @@ function useGoodCirclesStoreInstance() {
     // Governance Domain
     ...governance,
     waivedFundsLog: governance.waivedFundsLog,
-    logWaivedFunds: governance.logWaivedFunds,
 
     // Project Domain
     projects: project.projects,

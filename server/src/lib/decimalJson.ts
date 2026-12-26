@@ -27,14 +27,34 @@ import { Decimal } from '@prisma/client/runtime/library';
  * Dates are returned untouched: they are objects, and walking into one would
  * turn it into a map of its internals.
  */
-export function toJson<T>(value: T): T {
-  if (value === null || value === undefined) return value;
+/**
+ * What a value looks like once its Decimals have become numbers.
+ *
+ * Returning `T` would have been a lie: the function converts, so a caller reading
+ * `row.price.toFixed(2)` on the result would still typecheck against Decimal and
+ * still be wrong at runtime — the exact failure this file exists to stop. The
+ * conditional distributes over unions, so a nullable money column maps to
+ * `number | null` rather than collapsing.
+ */
+export type JsonSafe<T> =
+  T extends Decimal ? number
+  : T extends Date ? Date
+  : T extends (infer U)[] ? JsonSafe<U>[]
+  // Functions are objects, and mapping one over its keys loses the call
+  // signature, so a method on a passed-through class instance stops being
+  // callable. Left alone.
+  : T extends (...args: any[]) => any ? T
+  : T extends object ? { [K in keyof T]: JsonSafe<T[K]> }
+  : T;
 
-  if (value instanceof Decimal) return Number(value) as unknown as T;
-  if (value instanceof Date) return value;
+export function toJson<T>(value: T): JsonSafe<T> {
+  if (value === null || value === undefined) return value as JsonSafe<T>;
+
+  if (value instanceof Decimal) return Number(value) as JsonSafe<T>;
+  if (value instanceof Date) return value as JsonSafe<T>;
 
   if (Array.isArray(value)) {
-    return value.map(item => toJson(item)) as unknown as T;
+    return value.map(item => toJson(item)) as JsonSafe<T>;
   }
 
   // Plain objects only. A class instance (a Buffer, a stream) is left alone:
@@ -44,8 +64,8 @@ export function toJson<T>(value: T): T {
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
       out[k] = toJson(v);
     }
-    return out as unknown as T;
+    return out as JsonSafe<T>;
   }
 
-  return value;
+  return value as JsonSafe<T>;
 }
