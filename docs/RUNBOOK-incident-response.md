@@ -170,13 +170,12 @@ Honest, because a plan that overstates its own readiness is worse than none:
 - **No second responder.** If you are unavailable, nothing in here happens.
   Naming one trusted person who can at least deactivate accounts and roll back a
   deployment is the single highest-value improvement to this document.
-- **Admin two-factor is built but may not be enrolled.** TOTP is available to
-  `PLATFORM` and `PLATFORM_VIEWER` from Admin Settings as of 2026-12-26, but it
-  protects nothing until each account switches it on, and nothing in the product
-  forces that. Before treating an admin account as second-factor protected,
-  check: `SELECT email, "totpEnabledAt" FROM "User" WHERE role IN
-  ('PLATFORM','PLATFORM_VIEWER');` — a NULL means password alone. Enrolment is
-  tracked in `COMPLIANCE_CALENDAR.md`.
+- **Two-factor is per account, and only the primary admin is known to have it.**
+  The primary `PLATFORM` account was enrolled 2026-12-26. Every other account
+  enrols separately and nothing in the product forces it, so before treating any
+  admin account as second-factor protected, check:
+  `SELECT email, "totpEnabledAt" FROM "User" WHERE role IN ('PLATFORM','PLATFORM_VIEWER');`
+  A NULL means a password is the only thing in front of it.
 - **A recovery code is a second way in.** Ten are issued per account. If an
   admin compromise is suspected and the attacker may have had the recovery
   codes, disabling and re-enrolling TOTP retires the old set; changing the
