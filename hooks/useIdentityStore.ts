@@ -41,9 +41,9 @@ export function useIdentityStore() {
     initAuth();
   }, []);
 
-  const login = async (email: string, password?: string) => {
+  const login = async (email: string, password?: string, totpCode?: string) => {
     try {
-      const { user, token, refreshToken } = await authService.login(email, password);
+      const { user, token, refreshToken } = await authService.login(email, password, totpCode);
       setCurrentUser(user);
       localStorage.setItem('gc_auth_token', token);
       if (refreshToken) localStorage.setItem('gc_refresh_token', refreshToken);

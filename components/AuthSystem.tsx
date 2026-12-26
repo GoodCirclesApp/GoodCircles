@@ -6,7 +6,7 @@ import { SignupFlow, type SignupRole } from './SignupFlow';
 import { LegalDoc, TERMS_VERSION } from './LegalPages';
 
 interface Props {
-  onLogin: (email: string, password?: string) => Promise<any>;
+  onLogin: (email: string, password?: string, totpCode?: string) => Promise<any>;
   onShowLegal?: (doc: LegalDoc) => void;
   /** Present when the page was opened from a reset link. */
   resetToken?: string | null;
@@ -30,6 +30,9 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, 
   const [merchantPrefill, setMerchantPrefill] = useState<{ ownerName: string; email: string; password: string } | undefined>(undefined);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // Second factor, for the accounts that have one.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [totpCode, setTotpCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [recoverySuccess, setRecoverySuccess] = useState(false);
@@ -64,9 +67,20 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, 
     setIsLoading(true);
     setError(null);
     try {
-      await onLogin(email, password);
+      await onLogin(email, password, needsCode ? totpCode : undefined);
     } catch (err: any) {
-      setError(err.message || 'Invalid credentials. Please try again.');
+      // Accounts with two-factor on get a 401 carrying totpRequired once the
+      // password is accepted. Read the flag rather than matching the message,
+      // so a copy edit to the server text cannot quietly turn the code box off.
+      if (err?.details?.totpRequired) {
+        setNeedsCode(true);
+        setTotpCode('');
+        // On the first ask there is nothing wrong yet — only on a retry.
+        setError(needsCode ? 'That code was not accepted. Try the current one.' : null);
+      } else {
+        setNeedsCode(false);
+        setError(err.message || 'Invalid credentials. Please try again.');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -199,13 +213,29 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, 
             <form onSubmit={handleLogin} className="space-y-6">
               <LoginInput label="Email" value={email} onChange={setEmail} type="email" />
               <LoginInput label="Secure Key" value={password} onChange={setPassword} type="password" />
+
+              {needsCode && (
+                <div className="space-y-2">
+                  <LoginInput
+                    label="Authentication Code"
+                    value={totpCode}
+                    onChange={setTotpCode}
+                    autoComplete="one-time-code"
+                  />
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    Enter the 6-digit code from your authenticator app. If you no longer have your
+                    phone, enter one of your recovery codes instead.
+                  </p>
+                </div>
+              )}
+
               {error && <p className="text-red-500 text-xs font-bold p-3 bg-red-50 rounded-xl">{error}</p>}
               <button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || (needsCode && !totpCode.trim())}
                 className="w-full py-6 bg-black text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all disabled:opacity-50"
               >
-                {isLoading ? 'Authenticating...' : 'Access Circle'}
+                {isLoading ? 'Authenticating...' : needsCode ? 'Verify Code' : 'Access Circle'}
               </button>
             </form>
           )}

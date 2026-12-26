@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { showToast } from '../hooks/toast';
 import { MerchantReview } from '../components/MerchantReview';
+import { TwoFactorPanel } from '../components/TwoFactorPanel';
 import {
   LayoutDashboard,
   Users,
@@ -1253,8 +1254,12 @@ const AuditLogPanel = () => {
 // ── Admin Settings (password, demo mode, flags, demo reset) ──────────────────
 
 const AdminSettings = ({ isViewer }: { isViewer?: boolean }) => {
+  // A view-only admin still gets the two-factor panel. They can read every
+  // member record on the platform, so their account is worth protecting just as
+  // much; "view-only" limits what they can change about the platform, not what
+  // they can do to secure themselves.
   if (isViewer) return (
-    <div className="max-w-2xl">
+    <div className="max-w-2xl space-y-8">
       <div className="bg-blue-50 border border-blue-100 rounded-2xl p-8 flex items-center gap-5">
         <Eye className="w-8 h-8 text-blue-400 shrink-0" />
         <div>
@@ -1262,6 +1267,7 @@ const AdminSettings = ({ isViewer }: { isViewer?: boolean }) => {
           <p className="text-sm text-blue-600 mt-1">Password changes, demo mode, feature flags, and demo reset are only available to full Platform Admin accounts.</p>
         </div>
       </div>
+      <TwoFactorPanel />
     </div>
   );
   const [currentPwd, setCurrentPwd] = useState('');
@@ -1321,6 +1327,8 @@ const AdminSettings = ({ isViewer }: { isViewer?: boolean }) => {
 
   return (
     <div className="space-y-8 max-w-2xl">
+      <TwoFactorPanel />
+
       {/* Password Change */}
       <div className="bg-white p-6 rounded-2xl border border-slate-100 space-y-4">
         <div className="flex items-center gap-3 mb-2">

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as adminController from '../controllers/adminController';
 import * as catalogMetricsController from '../controllers/catalogMetricsController';
 import * as emailDiagnosticsController from '../controllers/emailDiagnosticsController';
+import * as totpController from '../controllers/totpController';
 import { authenticateToken, authorizeRole, blockViewOnly, AuthRequest } from '../middleware/authMiddleware';
 import { Response, NextFunction } from 'express';
 
@@ -11,6 +12,18 @@ router.use(authenticateToken);
 // role === 'PLATFORM', but gate the whole router so a future handler that
 // forgets the check is not silently exposed. PLATFORM_VIEWER kept for read-only.
 router.use(authorizeRole(['PLATFORM', 'PLATFORM_VIEWER']));
+
+// Two-factor setup, mounted BEFORE the view-only block on purpose.
+//
+// Every handler here acts on req.user.id alone, so the only account a caller can
+// ever enrol or disable is their own. A PLATFORM_VIEWER can read every member's
+// record, so they need a second factor at least as much as a PLATFORM account
+// does — blocking them from protecting themselves would be the wrong reading of
+// "view-only". There is deliberately no route for changing anyone else's.
+router.get('/totp/status', totpController.getStatus);
+router.post('/totp/begin', totpController.begin);
+router.post('/totp/confirm', totpController.confirm);
+router.post('/totp/disable', totpController.disable);
 
 // Block PLATFORM_VIEWER on all state-changing requests
 router.use((req: AuthRequest, res: Response, next: NextFunction) => {

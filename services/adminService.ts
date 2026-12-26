@@ -58,6 +58,13 @@ export const adminService = {
   deactivateCdfi: (cdfiId: string) => apiClient.post<any>(`/admin/cdfi/${cdfiId}/deactivate`, {}),
   changeAdminPassword: (currentPassword: string, newPassword: string) =>
     apiClient.post<any>('/admin/change-password', { currentPassword, newPassword }),
+  // Two-factor, for the signed-in admin's OWN account only. There is no route
+  // for changing anyone else's, deliberately.
+  getTotpStatus: () => apiClient.get<any>('/admin/totp/status'),
+  beginTotpEnrolment: () => apiClient.post<any>('/admin/totp/begin', {}),
+  confirmTotpEnrolment: (code: string) => apiClient.post<any>('/admin/totp/confirm', { code }),
+  disableTotp: (code: string) => apiClient.post<any>('/admin/totp/disable', { code }),
+
   getFeatureFlags: () => apiClient.get<any>('/admin/flags'),
   updateFeatureFlag: (key: string, value: boolean) =>
     // Backend expects { flag, value } (adminController.updateFeatureFlag); sending

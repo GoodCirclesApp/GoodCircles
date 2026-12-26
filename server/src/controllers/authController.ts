@@ -12,6 +12,7 @@ import { sendMerchantWelcomeEmail, sendNonprofitWelcomeEmail } from '../services
 import { sendVerification } from '../services/emailVerificationService';
 import { sendWelcomeEmail } from '../services/waitlistEmailService';
 import { recordAuthEvent } from '../services/authEventService';
+import { consumeSecondFactor } from '../services/totpService';
 
 /**
  * A bcrypt hash of a value nobody can present. The user-miss path compares
@@ -418,6 +419,68 @@ export const login = async (req: Request, res: Response) => {
         req,
       });
       return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    // ── Second factor, for accounts that have one ───────────────────────────
+    //
+    // Checked BEFORE the failed-attempt counter is reset, deliberately. Reset
+    // first and a correct password would clear the counter on every attempt,
+    // so a six-digit code could be guessed indefinitely without ever tripping
+    // the lock. A wrong code has to count toward the same lock a wrong password
+    // does, or the second factor is free to brute-force.
+    if (user.totpEnabledAt) {
+      const submitted = typeof (req.body as any)?.totpCode === 'string'
+        ? (req.body as any).totpCode
+        : '';
+
+      if (!submitted.trim()) {
+        await recordAuthEvent({
+          event: 'SIGN_IN_REFUSED', userId: user.id, email, succeeded: false,
+          reason: 'password accepted; second factor not supplied', req,
+        });
+        // Distinct from "Invalid credentials" on purpose: the password was
+        // right, so there is nothing left to conceal, and the client needs to
+        // know to ask for a code rather than claiming the password was wrong.
+        return res.status(401).json({
+          error: 'Two-factor code required',
+          message: 'Two-factor code required',
+          totpRequired: true,
+        });
+      }
+
+      const factor = await consumeSecondFactor(user.id, submitted);
+      if (!factor.ok) {
+        const attempts = user.failedLoginAttempts + 1;
+        const lockNow = attempts >= MAX_FAILED_ATTEMPTS;
+        await prisma.user
+          .update({
+            where: { id: user.id },
+            data: lockNow
+              ? { failedLoginAttempts: 0, lockedUntil: new Date(Date.now() + LOCK_DURATION_MS) }
+              : { failedLoginAttempts: attempts },
+          })
+          .catch(() => null);
+        await recordAuthEvent({
+          event: lockNow ? 'ACCOUNT_LOCKED' : 'SIGN_IN_FAILED',
+          userId: user.id, email, succeeded: false,
+          reason: lockNow
+            ? `${MAX_FAILED_ATTEMPTS} consecutive failures, last one a wrong two-factor code`
+            : 'wrong two-factor code',
+          req,
+        });
+        return res.status(401).json({ error: 'Invalid credentials', totpRequired: true });
+      }
+
+      if (factor.usedRecoveryCode) {
+        // Worth noticing: usually a lost phone, occasionally something worse.
+        logger.warn('[Auth] signed in with a recovery code', {
+          userId: user.id, remaining: factor.remainingRecoveryCodes,
+        });
+        await recordAuthEvent({
+          event: 'SIGN_IN', userId: user.id, email, req,
+          reason: `recovery code used; ${factor.remainingRecoveryCodes} left`,
+        });
+      }
     }
 
     if (user.failedLoginAttempts > 0 || user.lockedUntil) {

@@ -65,6 +65,29 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
   referralPayoutsPaid  ReferralBonusPayout[] @relation("ReferralPayoutsPaid")
   authEvents          AuthEvent[]
+  /// Base32 TOTP secret, encrypted at rest with FIELD_ENCRYPTION_KEY. Set while
+  /// enrolling; enrolment is not finished until totpEnabledAt is also set.
+  totpSecret          String?
+  /// Null means no second factor. Set only after a live code has been verified,
+  /// so a mistyped or unscanned secret can never lock an account out.
+  totpEnabledAt       DateTime?
+  totpRecoveryCodes   TotpRecoveryCode[]
+}
+
+/// Single-use recovery codes for a lost or wiped authenticator.
+///
+/// Without these, losing the phone means losing the only administrator account
+/// on the platform. Stored as hashes only: a database read must not hand anyone
+/// a way past the second factor.
+model TotpRecoveryCode {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }
 
 /// Durable record of authentication activity: who signed in, when, from where,

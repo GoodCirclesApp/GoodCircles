@@ -108,7 +108,12 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     const errMsg = Array.isArray(errorData.error)
       ? errorData.error.map((e: any) => e.message).join(', ')
       : errorData.error || `API Request failed with status ${response.status}`;
-    throw new Error(errMsg);
+    // Carry the status and the rest of the body on the error. Callers that only
+    // want a message still read err.message exactly as before; a caller that
+    // needs a flag the server sent alongside it — totpRequired on a sign-in,
+    // for one — can read it instead of matching on English text that any later
+    // copy edit would break.
+    throw Object.assign(new Error(errMsg), { status: response.status, details: errorData });
   }
 
   return response.json();

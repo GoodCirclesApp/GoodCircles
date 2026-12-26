@@ -17,7 +17,7 @@ import { recordAuthEvent } from '../services/authEventService';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 
-async function writeAuditLog(adminId: string, action: string, targetId?: string, detail?: string) {
+export async function writeAuditLog(adminId: string, action: string, targetId?: string, detail?: string) {
   await prisma.adminAuditLog.create({ data: { adminId, action, targetId, detail } }).catch(() => {});
 }
 

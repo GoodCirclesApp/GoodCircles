@@ -23,8 +23,14 @@ function flattenUser(data: any): any {
 }
 
 export const authService = {
-  async login(email: string, password?: string): Promise<AuthResponse> {
-    const res = await apiClient.post<AuthResponse>('/auth/login', { email, password });
+  /**
+   * `totpCode` is sent only by accounts that have a second factor, and may be
+   * either a 6-digit authenticator code or one of the account's recovery codes.
+   * When one is required and absent the server answers 401 with
+   * `totpRequired: true`, which apiClient carries on `err.details`.
+   */
+  async login(email: string, password?: string, totpCode?: string): Promise<AuthResponse> {
+    const res = await apiClient.post<AuthResponse>('/auth/login', { email, password, totpCode });
     return { ...res, user: flattenUser(res.user) };
   },
 
