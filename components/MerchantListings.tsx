@@ -73,6 +73,24 @@ export const MerchantListings: React.FC = () => {
     }
   };
 
+  /**
+   * Clear the dialog's state.
+   *
+   * Neither way out of this dialog cleared `formData`, and "New Listing" only
+   * set `isAdding`. So a merchant who edited a listing, closed it, then went to
+   * add their next product got the create form pre-filled with the previous
+   * listing -- same name, category, tax class and both prices -- and publishing
+   * it without clearing every field produced a duplicate of the item they had
+   * just been looking at.
+   *
+   * One function, called from every exit and every entry, so a dismissal path
+   * added later cannot forget a field the way these two did.
+   */
+  const resetForm = () => {
+    setEditingId(null);
+    setFormData({ name: '', description: '', price: '', cogs: '', category: PRODUCT_CATEGORIES[0], type: 'PRODUCT' as const, taxClass: '' as const, imageUrl: '' });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -92,8 +110,7 @@ export const MerchantListings: React.FC = () => {
         await merchantService.createListing(payload);
       }
       setIsAdding(false);
-      setEditingId(null);
-      setFormData({ name: '', description: '', price: '', cogs: '', category: PRODUCT_CATEGORIES[0], type: 'PRODUCT', taxClass: '', imageUrl: '' });
+      resetForm();
       fetchListings();
     } catch (err: any) {
       // Was console.error alone: on a failed save the modal simply stayed open
@@ -139,7 +156,7 @@ export const MerchantListings: React.FC = () => {
             />
           </div>
           <button 
-            onClick={() => setIsAdding(true)}
+            onClick={() => { resetForm(); setIsAdding(true); }}
             className="bg-black text-white px-8 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] shadow-xl transition-all flex items-center gap-2"
           >
             <Plus size={16} /> New Listing
@@ -191,6 +208,7 @@ export const MerchantListings: React.FC = () => {
               </div>
               <div className="flex gap-2">
                 <button 
+                  aria-label={`Edit ${l.name}`}
                   onClick={() => {
                     setEditingId(l.id);
                     setFormData({
@@ -212,6 +230,7 @@ export const MerchantListings: React.FC = () => {
                   <Edit2 size={16} />
                 </button>
                 <button 
+                  aria-label={`Delete ${l.name}`}
                   onClick={() => handleDelete(l.id)}
                   className="p-3 bg-red-50 text-red-500 rounded-xl hover:bg-red-500 hover:text-white transition-all"
                 >
@@ -235,10 +254,10 @@ export const MerchantListings: React.FC = () => {
             >
               <header className="flex justify-between items-start">
                  <div>
-                    <h3 className="text-3xl font-black italic uppercase tracking-tighter">{editingId ? 'Refine Asset.' : 'New Asset Node.'}</h3>
+                    <h3 className="text-3xl font-black italic uppercase tracking-tighter">{editingId ? 'Edit listing.' : 'New listing.'}</h3>
                     <p className="text-slate-400 text-xs font-medium">Listed prices are compared with the median for their category; outliers are flagged for review.</p>
                  </div>
-                 <button type="button" onClick={() => { setIsAdding(false); setEditingId(null); }} className="text-slate-300 hover:text-black transition-colors">
+                 <button type="button" aria-label="Close without saving" onClick={() => { setIsAdding(false); resetForm(); }} className="text-slate-300 hover:text-black transition-colors">
                     <X size={24} />
                  </button>
               </header>
