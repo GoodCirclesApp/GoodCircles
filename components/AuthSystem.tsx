@@ -362,7 +362,7 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, 
                 onClick={() => { setView('RECOVERY'); setError(null); }}
                 className="block mx-auto text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-slate-600"
               >
-                Forgot Key?
+                Forgot your password?
               </button>
             )}
           </div>

@@ -492,15 +492,26 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
           onChange={setPassword}
           placeholder="Min. 10 characters"
         />
-        {role !== 'MERCHANT' && (
-          <SignupInput
-            label="Confirm Password"
-            type="password"
-            value={confirmPassword}
-            onChange={setConfirmPassword}
-            placeholder="Re-enter your password"
-          />
-        )}
+        {/*
+          * Shown for every role, merchants included.
+          *
+          * This used to be hidden for MERCHANT while handleSubmit still ran
+          * `password !== confirmPassword` for merchants -- so confirmPassword
+          * was always the empty string, every merchant signup failed with
+          * "Passwords do not match", and the field it was complaining about was
+          * not on the screen. Merchant registration was impossible.
+          *
+          * Rendering it is the right fix rather than dropping the check: a
+          * merchant who typos the password they will use to reach their own
+          * payouts should get the same second chance as everybody else.
+          */}
+        <SignupInput
+          label="Confirm Password"
+          type="password"
+          value={confirmPassword}
+          onChange={setConfirmPassword}
+          placeholder="Re-enter your password"
+        />
 
         {/* Terms & Privacy consent — required for all roles */}
         <label className="flex items-start gap-3 px-1 cursor-pointer select-none">
@@ -509,6 +520,13 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
             checked={agreedToTerms}
             onChange={e => setAgreedToTerms(e.target.checked)}
             className="mt-0.5 w-4 h-4 shrink-0 accent-[#7851A9]"
+            // The Terms and Privacy links inside this label are buttons, and
+            // interactive descendants are dropped from a label's name
+            // computation -- so a screen reader announced "I confirm I am 16 or
+            // older and agree to the and ." Naming the control explicitly says
+            // what is being agreed to; the visible links still work for anyone
+            // who wants to read them first.
+            aria-label="I confirm I am 16 or older and agree to the Terms of Service and the Privacy Policy"
           />
           <span className="text-[11px] font-semibold text-slate-500 leading-snug">
             I confirm I am 16 or older and agree to the{' '}
