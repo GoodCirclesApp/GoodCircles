@@ -1,3 +1,8 @@
+// Sentry first: it instruments modules as they load, so anything imported
+// before it is only partially covered. Does nothing unless SENTRY_DSN is set.
+import { initSentry, captureServerError } from './server/src/lib/sentry';
+initSentry();
+
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -350,6 +355,18 @@ async function startServer() {
         source: `${req.method} ${req.originalUrl}`,
         statusCode: status,
         requestId: req.id,
+        userId: req.user?.id,
+        userRole: req.user?.role,
+      });
+
+      // The same failure, pushed. ErrorLogService is the durable record and
+      // survives Sentry being unreachable or out of quota; this is the half
+      // that actually tells somebody. Deliberately only 5xx — alerting on
+      // every 400 trains you to ignore the alerts.
+      captureServerError(err, {
+        requestId: req.id,
+        route: `${req.method} ${req.originalUrl}`,
+        statusCode: status,
         userId: req.user?.id,
         userRole: req.user?.role,
       });
