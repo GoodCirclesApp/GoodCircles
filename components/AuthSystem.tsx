@@ -212,7 +212,7 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, 
           {view === 'LOGIN' && (
             <form onSubmit={handleLogin} className="space-y-6">
               <LoginInput label="Email" value={email} onChange={setEmail} type="email" />
-              <LoginInput label="Secure Key" value={password} onChange={setPassword} type="password" />
+              <LoginInput label="Password" value={password} onChange={setPassword} type="password" />
 
               {needsCode && (
                 <div className="space-y-2">

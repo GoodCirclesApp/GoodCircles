@@ -17,6 +17,7 @@ import { GC_DISCOUNT_RATE } from '../lib/splitRates';
 import { CoopService } from '../services/coopService';
 import { SupplyChainService } from '../services/supplyChainService';
 import { toJson } from '../lib/decimalJson';
+import { suggestedTaxClass } from '../lib/salesTax';
 
 
 
@@ -105,6 +106,15 @@ const listingSchema = z.object({
   isClearance: z.boolean().optional().default(false),
   type: z.enum(['PRODUCT', 'SERVICE']),
   category: z.string(),
+  // Sales tax treatment. Accepted here because without it the column was
+  // unreachable: the tax engine read `taxClass` while nothing in the product
+  // form or this API could set it, so every listing stayed STANDARD and a farm
+  // stand's eggs were charged 7% where 5% is owed, with no way to correct it.
+  //
+  // Omitted means "work it out from the category" rather than "standard rate",
+  // so an existing client that does not send the field still gets a sensible
+  // class instead of silently over-charging food.
+  taxClass: z.enum(['STANDARD', 'GROCERY', 'EXEMPT']).optional(),
   isActive: z.boolean().optional().default(true),
   // A merchant's own photograph. https only, so a page shown to neighbours cannot
   // be made to load mixed content or an arbitrary scheme. Blank means "no photo",
@@ -136,7 +146,15 @@ export const createListing = async (req: AuthRequest, res: Response) => {
     if (!merchant) return res.status(404).json({ error: 'Merchant profile not found' });
 
     const listing = await prisma.productService.create({
-      data: { ...data, merchantId: merchant.id },
+      data: {
+        ...data,
+        merchantId: merchant.id,
+        // A merchant who did not choose gets the class their category suggests,
+        // which is right far more often than a blanket STANDARD and is visible
+        // in the form for them to correct. Only a suggestion -- the category is
+        // a string a merchant typed, so it is never treated as authority.
+        taxClass: data.taxClass ?? suggestedTaxClass(data.category),
+      },
     });
 
     // Non-blocking sentinel checks. Both are deliberately fire-and-forget: a

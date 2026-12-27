@@ -24,6 +24,10 @@ export const MerchantListings: React.FC = () => {
     cogs: '',
     category: PRODUCT_CATEGORIES[0],
     type: 'PRODUCT' as 'PRODUCT' | 'SERVICE',
+    // Sales tax treatment. Empty means "let the server pick from the category",
+    // which is right more often than a blanket standard rate and is what an
+    // untouched form should do.
+    taxClass: '' as '' | 'STANDARD' | 'GROCERY' | 'EXEMPT',
     imageUrl: ''
   });
 
@@ -75,8 +79,13 @@ export const MerchantListings: React.FC = () => {
       const payload = {
         ...formData,
         price: parseFloat(formData.price),
-        cogs: parseFloat(formData.cogs)
+        cogs: parseFloat(formData.cogs),
+        // Omitted entirely when the merchant left it alone, so the server picks
+        // from the category. Sending an empty string would be refused by the
+        // enum and the whole save would fail on a field they never touched.
+        ...(formData.taxClass ? { taxClass: formData.taxClass } : {}),
       };
+      if (!formData.taxClass) delete (payload as any).taxClass;
       if (editingId) {
         await merchantService.updateListing(editingId, payload);
       } else {
@@ -84,7 +93,7 @@ export const MerchantListings: React.FC = () => {
       }
       setIsAdding(false);
       setEditingId(null);
-      setFormData({ name: '', description: '', price: '', cogs: '', category: PRODUCT_CATEGORIES[0], type: 'PRODUCT', imageUrl: '' });
+      setFormData({ name: '', description: '', price: '', cogs: '', category: PRODUCT_CATEGORIES[0], type: 'PRODUCT', taxClass: '', imageUrl: '' });
       fetchListings();
     } catch (err: any) {
       // Was console.error alone: on a failed save the modal simply stayed open
@@ -191,6 +200,9 @@ export const MerchantListings: React.FC = () => {
                       cogs: l.cogs.toString(),
                       category: l.category,
                       type: l.type,
+                      // Shows what the listing is actually rated at, so editing
+                      // a product is how an existing one gets corrected.
+                      taxClass: (l as any).taxClass ?? '',
                       imageUrl: l.imageUrl
                     });
                     setIsAdding(true);
@@ -241,7 +253,7 @@ export const MerchantListings: React.FC = () => {
                     />
                  </div>
                  <div className="space-y-2">
-                    <label htmlFor="merchantli-market-taxonomy" className="text-[10px] font-black text-slate-400 uppercase ml-2">Market Taxonomy</label>
+                    <label htmlFor="merchantli-market-taxonomy" className="text-[10px] font-black text-slate-400 uppercase ml-2">Category</label>
                     <select id="merchantli-market-taxonomy" 
                       value={formData.category} 
                       onChange={e => setFormData({...formData, category: e.target.value})}
@@ -251,7 +263,7 @@ export const MerchantListings: React.FC = () => {
                     </select>
                  </div>
                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase ml-2">Asset Type</label>
+                    <label className="text-[10px] font-black text-slate-400 uppercase ml-2">Is this a product or a service?</label>
                     <div className="flex bg-slate-50 p-1 rounded-2xl border border-slate-100">
                       <button 
                         type="button" onClick={() => setFormData({...formData, type: 'PRODUCT'})}
@@ -268,7 +280,26 @@ export const MerchantListings: React.FC = () => {
                     </div>
                  </div>
                  <div className="space-y-2">
-                    <label htmlFor="merchantli-msrp" className="text-[10px] font-black text-slate-400 uppercase ml-2">MSRP ($)</label>
+                    <label htmlFor="merchantli-tax-class" className="text-[10px] font-black text-slate-400 uppercase ml-2">Sales tax</label>
+                    <select id="merchantli-tax-class"
+                      value={formData.taxClass}
+                      onChange={e => setFormData({...formData, taxClass: e.target.value as typeof formData.taxClass})}
+                      className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none"
+                    >
+                       <option value="">Work it out from the category</option>
+                       <option value="STANDARD">Standard rate — 7%</option>
+                       <option value="GROCERY">Food for human consumption — 5%</option>
+                       <option value="EXEMPT">Not taxable</option>
+                    </select>
+                    <p className="text-[10px] font-bold text-slate-400 ml-2 leading-snug">
+                      Mississippi charges 5% on food and 7% on nearly everything else.
+                      Produce, eggs, honey and preserves are food. Pick &ldquo;food&rdquo; if
+                      that is what this is — otherwise leave it as it is and we will
+                      work it out from the category you chose.
+                    </p>
+                 </div>
+                 <div className="space-y-2">
+                    <label htmlFor="merchantli-msrp" className="text-[10px] font-black text-slate-400 uppercase ml-2">Your normal price ($)</label>
                     <input id="merchantli-msrp" 
                       type="number" step="0.01" inputMode="decimal" required value={formData.price} onChange={e => setFormData({...formData, price: e.target.value})}
                       className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none"
@@ -276,7 +307,7 @@ export const MerchantListings: React.FC = () => {
                     />
                  </div>
                  <div className="space-y-2">
-                    <label htmlFor="merchantli-cost-of-goods-cogs" className="text-[10px] font-black text-slate-400 uppercase ml-2">Cost of Goods (COGS)</label>
+                    <label htmlFor="merchantli-cost-of-goods-cogs" className="text-[10px] font-black text-slate-400 uppercase ml-2">What it costs you ($)</label>
                     <input id="merchantli-cost-of-goods-cogs" 
                       type="number" step="0.01" inputMode="decimal" required value={formData.cogs} onChange={e => setFormData({...formData, cogs: e.target.value})}
                       className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none"
@@ -284,7 +315,7 @@ export const MerchantListings: React.FC = () => {
                     />
                  </div>
                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase ml-2">Image Asset</label>
+                    <label className="text-[10px] font-black text-slate-400 uppercase ml-2">Photo</label>
                     <div className="relative group">
                       {/* Real upload to our own storage. A merchant-hosted link
                           would break the day they move or delete the file, and we
@@ -341,12 +372,12 @@ export const MerchantListings: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                 <label htmlFor="merchantli-listing-narrative" className="text-[10px] font-black text-slate-400 uppercase ml-2">Listing Narrative</label>
+                 <label htmlFor="merchantli-listing-narrative" className="text-[10px] font-black text-slate-400 uppercase ml-2">Description</label>
                  <textarea id="merchantli-listing-narrative" 
                   required value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})}
                   rows={3} 
                   className="w-full p-4 sm:p-6 bg-slate-50 border border-slate-100 rounded-[2rem] font-medium outline-none text-base" 
-                  placeholder="Explain the utility of this asset..."
+                  placeholder="Tell a neighbour what this is and why they would want it..."
                  />
               </div>
 
