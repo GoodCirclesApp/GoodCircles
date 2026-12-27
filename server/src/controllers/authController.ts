@@ -12,6 +12,7 @@ import { sendMerchantWelcomeEmail, sendNonprofitWelcomeEmail } from '../services
 import { sendVerification } from '../services/emailVerificationService';
 import { sendWelcomeEmail } from '../services/waitlistEmailService';
 import { recordAuthEvent } from '../services/authEventService';
+import { encryptFieldIfNeeded } from '../utils/fieldEncryption';
 import { consumeSecondFactor } from '../services/totpService';
 
 /**
@@ -163,7 +164,11 @@ export const register = async (req: Request, res: Response) => {
             userId: user.id,
             businessName: data.businessName,
             businessType: data.businessType,
-            taxId: data.taxId,
+            // A merchant's tax identifier is an EIN for an incorporated
+            // business and, for a sole proprietor, their Social Security
+            // number. Encrypted at rest with AES-256-GCM; read back only by
+            // the tax and CDFI exports that genuinely need the cleartext.
+            taxId: encryptFieldIfNeeded(data.taxId),
             physicalAddress: data.physicalAddress,
             physicalCity: data.physicalCity,
             physicalState: data.physicalState,

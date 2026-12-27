@@ -28,6 +28,12 @@
 
 Sensitive/quasi-sensitive to note: cause/affinity preference (may include `faith-based-service` categories), EINs/Tax IDs, hashed IPs. `passwordHash` is a one-way bcrypt hash (cost 12); `ipHash` is a salted SHA-256 truncation; `verifyToken`/access tokens are credentials and are never included in exports.
 
+**`Merchant.taxId` is encrypted at rest** (AES-256-GCM, `FIELD_ENCRYPTION_KEY`, the `v1:` envelope in `server/src/utils/fieldEncryption.ts`) as of 26 December 2026. For an incorporated business this is an EIN; for a sole proprietor it is usually their Social Security number, which is why it is treated as a credential rather than as business metadata. It is decrypted in exactly two places, both of which need the real number: the tax export in `taxReportingService` and the CDFI underwriting package in `cdfiPackagingService`. It is never returned by any API response — `marketplaceController` excludes it explicitly — and never read into the admin review queue.
+
+Rows written before 26 December were stored in plaintext. `encryptionBackfillService` encrypts them at boot; it is idempotent, and reads tolerate both forms, so a row that has not yet been backfilled still exports correctly rather than emitting ciphertext into a filing.
+
+Not encrypted at rest, deliberately: `Nonprofit.ein` and `WaitlistEntry.ein`, which identify organisations rather than people and are published by the IRS in the EO-BMF file that this platform already queries.
+
 ## 2. Third parties data flows to
 
 | Processor | Data sent | Purpose |

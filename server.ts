@@ -51,6 +51,7 @@ import electionRoutes from './server/src/routes/electionRoutes';
 import { runElectionWeeklyDigest } from './server/src/controllers/electionController';
 import { ensureMeridianSeeds } from './server/src/services/seedImportService';
 import { runDataRetention } from './server/src/services/dataRetentionService';
+import { backfillTaxIdEncryption } from './server/src/services/encryptionBackfillService';
 import { fireCriticalAlert, CriticalKind } from './server/src/services/criticalAlertService';
 import inboundEmailRoutes from './server/src/routes/inboundEmailRoutes';
 
@@ -414,6 +415,14 @@ async function startServer() {
     FeatureFlagService.loadFromDb()
       .then(() => console.log('[Server] Feature flags loaded from DB.'))
       .catch(err => console.error('[Server] Feature flag load error:', err));
+
+    // One-off data migration, not a scheduled job, so it sits above the
+    // RUN_BACKGROUND_JOBS gate: a replica that serves requests only must still
+    // not be the reason a plaintext tax identifier survives. Idempotent, so
+    // every replica running it is harmless.
+    backfillTaxIdEncryption().catch(err =>
+      console.error('[Server] tax identifier backfill error:', err)
+    );
 
     // Background jobs run IN THIS PROCESS on timers. With more than one replica
     // every digest, sync, sweep and reconcile would run once per replica —

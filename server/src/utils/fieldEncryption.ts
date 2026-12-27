@@ -81,6 +81,42 @@ export function decryptField(envelope: string): string {
   return Buffer.concat([decipher.update(ct), decipher.final()]).toString('utf8');
 }
 
+/** True when a stored value is already in the v1 envelope. */
+export function isEncrypted(value: string | null | undefined): boolean {
+  return typeof value === 'string' && value.startsWith(`${VERSION}:`) && value.split(':').length === 4;
+}
+
+/**
+ * Encrypt a value that may already be encrypted. Idempotent, so a backfill can
+ * be re-run without double-wrapping anything.
+ */
+export function encryptFieldIfNeeded(plaintext: string | null | undefined): string | null {
+  if (plaintext == null || plaintext === '') return null;
+  return isEncrypted(plaintext) ? plaintext : encryptField(plaintext);
+}
+
+/**
+ * Read a field that may be encrypted or may still be legacy plaintext.
+ *
+ * Merchant tax identifiers were stored in the clear until 26 December. Rows
+ * written before the backfill are plaintext; rows written after are enveloped.
+ * Reads have to cope with both, or the first export after deploy returns
+ * ciphertext in a CSV that goes to the IRS.
+ *
+ * Returns null rather than throwing when a value cannot be decrypted: a tax
+ * export missing one identifier is a problem, but it is a smaller problem than
+ * the whole export failing.
+ */
+export function decryptFieldCompat(stored: string | null | undefined): string | null {
+  if (stored == null || stored === '') return null;
+  if (!isEncrypted(stored)) return stored; // legacy plaintext, not yet backfilled
+  try {
+    return decryptField(stored);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Non-reversible last-4 helper for display (e.g. "•••••1234") — safe to store
  * alongside the ciphertext for UI without decrypting. Strips non-digits first.

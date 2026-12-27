@@ -1,5 +1,6 @@
 import { prisma } from '../lib/prisma';
 import { FfiecGeocodingService } from './ffiecGeocodingService';
+import { decryptFieldCompat } from '../utils/fieldEncryption';
 
 // Percentage of affiliate platformShare allocated to the CDFI first-loss pool.
 // $5 per $100 of affiliate revenue = 5% of commTotal.
@@ -168,7 +169,11 @@ export class CdfiPackagingService {
       return headers.map(header => {
         const field = mapping[header];
         // Resolve dot-notation field paths
-        const val = field.split('.').reduce((obj: any, key) => obj?.[key], d);
+        let val = field.split('.').reduce((obj: any, key) => obj?.[key], d);
+        // Tax identifiers are stored encrypted; this package goes to a CDFI
+        // underwriter who needs the real number. Legacy plaintext rows pass
+        // through unchanged.
+        if (field.endsWith('taxId')) val = decryptFieldCompat(val);
         if (val === null || val === undefined) return '';
         if (val instanceof Date) return val.toISOString().split('T')[0];
         return String(val);

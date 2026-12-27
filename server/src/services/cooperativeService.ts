@@ -1,5 +1,6 @@
 import { prisma } from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
+import { encryptFieldIfNeeded } from '../utils/fieldEncryption';
 
 
 
@@ -37,7 +38,7 @@ export class CooperativeService {
           userId: coopUser.id,
           businessName: data.name,
           businessType: data.type,
-          taxId: data.ein,
+          taxId: encryptFieldIfNeeded(data.ein),
           isVerified: true,
           onboardedAt: new Date()
         }

@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma';
 import { sendEmail } from './emailService';
 import { wrap, heading, paragraph } from './emailLayoutService';
+import { decryptFieldCompat } from '../utils/fieldEncryption';
 
 const THRESHOLD_1099K = 600; // IRS current threshold (post-2023 rule)
 const INFORM_TX_THRESHOLD = 200;
@@ -141,7 +142,9 @@ export class TaxReportingService {
       return [
         m.id,
         `"${m.businessName}"`,
-        m.taxId ?? '',
+        // Decrypted here because this CSV is the filing itself. Tolerates a
+        // row written before the 26 Dec backfill, which is still plaintext.
+        decryptFieldCompat(m.taxId) ?? '',
         m.user.email,
         Number(f.grossSales).toFixed(2),
         taxYear,
@@ -161,7 +164,7 @@ export class TaxReportingService {
       },
       include: {
         nonprofit: { select: { orgName: true, ein: true } },
-        merchant: { select: { businessName: true, taxId: true } },
+        merchant: { select: { businessName: true } }, // taxId deliberately not selected: nothing here reads it
         productService: { select: { name: true } },
       },
       orderBy: { createdAt: 'asc' },
