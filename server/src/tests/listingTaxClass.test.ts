@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { suggestedTaxClass, isTaxClass, taxRateFor } from '../lib/salesTax';
+import { suggestedTaxClass, isTaxClass, taxRateFor, CATEGORY_TAX_CLASS } from '../lib/salesTax';
+import { PRODUCT_CATEGORIES } from '../../../constants';
 
 /**
  * Tax class has to be settable on a listing.
@@ -24,22 +25,44 @@ function resolveListingTaxClass(category: string, chosen?: string) {
 }
 
 describe('an omitted tax class falls back to the category', () => {
-  it('rates a farm stand\'s produce as food, not as general retail', () => {
-    // The case that prompted this. These are the categories a Meridian farmer
-    // actually types, and every one of them was being charged 7%.
-    for (const category of [
-      'Fresh Produce', 'Eggs & Dairy', 'Local Honey', 'Jams and Preserves',
-      'FOOD', 'Produce', 'Pasture-Raised Poultry', 'Raw Milk',
-    ]) {
-      expect(resolveListingTaxClass(category)).toBe('GROCERY');
-      expect(taxRateFor(resolveListingTaxClass(category), 'Meridian')).toBe(0.05);
+  it('rates the one grocery category at 5% and the other twenty-two at 7%', () => {
+    // Products split two ways. The category decides it, from an explicit map
+    // rather than a keyword guess, because the merchant picks from a fixed list.
+    const grocery = PRODUCT_CATEGORIES.filter(c => resolveListingTaxClass(c) === 'GROCERY');
+    expect(grocery).toEqual(['Groceries & Staples']);
+
+    for (const category of PRODUCT_CATEGORIES) {
+      const expected = category === 'Groceries & Staples' ? 0.05 : 0.07;
+      expect(taxRateFor(resolveListingTaxClass(category), 'Meridian')).toBe(expected);
     }
   });
 
-  it('rates a crafter\'s work at the standard rate', () => {
-    for (const category of ['Handmade Quilts', 'Pottery', 'Woodwork', 'Jewelry', 'Services']) {
-      expect(resolveListingTaxClass(category)).toBe('STANDARD');
-      expect(taxRateFor(resolveListingTaxClass(category), 'Meridian')).toBe(0.07);
+  it('does not treat Dining as grocery', () => {
+    // The entry that looks like food and is not: Mississippi's reduced rate
+    // excludes prepared and hot food. Reversing this would under-collect on
+    // every restaurant sale, and that shortfall is the platform's to pay.
+    expect(resolveListingTaxClass('Dining')).toBe('STANDARD');
+    expect(taxRateFor(resolveListingTaxClass('Dining'), 'Meridian')).toBe(0.07);
+  });
+
+  it('does not treat Pet Care as grocery', () => {
+    // Pet food is food, but the reduced rate is for food people eat.
+    expect(resolveListingTaxClass('Pet Care')).toBe('STANDARD');
+  });
+
+  it('covers every category in the list, with nothing falling through', () => {
+    // A category added to the picker without being added to the map would land
+    // on the keyword safety net instead of a decision somebody made.
+    for (const category of PRODUCT_CATEGORIES) {
+      expect(Object.keys(CATEGORY_TAX_CLASS)).toContain(category.toLowerCase());
+    }
+    expect(Object.keys(CATEGORY_TAX_CLASS)).toHaveLength(PRODUCT_CATEGORIES.length);
+  });
+
+  it('still catches a food category that is not in the list', () => {
+    // Imports and legacy rows can carry a category the picker never offered.
+    for (const category of ['Fresh Produce', 'Local Honey', 'Raw Milk', 'Pasture-Raised Poultry']) {
+      expect(resolveListingTaxClass(category)).toBe('GROCERY');
     }
   });
 

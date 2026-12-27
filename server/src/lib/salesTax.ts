@@ -62,20 +62,12 @@ export function isTaxClass(value: unknown): value is TaxClass {
   return typeof value === 'string' && (TAX_CLASSES as string[]).includes(value);
 }
 
-/**
- * A default tax class suggested from a free-text category, used only when
- * seeding or when a product predates the taxClass column. It is a HINT for a
- * human to confirm, never an authority: the categories in this system are
- * arbitrary strings a merchant typed.
- */
-export function suggestedTaxClass(category: string | null | undefined): TaxClass {
-  const c = (category ?? '').toLowerCase();
-  // Grocery-ish words that a Meridian farm stand would actually use.
-  if (/food|grocer|produce|vegetable|fruit|egg|dairy|milk|honey|jam|preserve|meat|poultry/.test(c)) {
-    return 'GROCERY';
-  }
-  return 'STANDARD';
-}
+// The category map and `suggestedTaxClass` live in the shared root constants,
+// not here: this module imports Prisma's Decimal, and the listing form needs the
+// mapping, so defining it here would pull the Prisma runtime into the browser
+// bundle. Re-exported so server code has one place to import tax logic from.
+export { CATEGORY_TAX_CLASS, suggestedTaxClass, merchantTaxClass, groceryCategories } from '../../../constants';
+
 
 /**
  * Reduce a city as typed into something matchable.

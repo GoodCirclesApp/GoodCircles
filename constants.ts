@@ -606,6 +606,96 @@ export const INITIAL_FAQ: FAQItem[] = [
   ...FAQ_IMPACT_MAP,
 ];
 
+/**
+ * Every product category, mapped to its tax treatment.
+ *
+ * Products are split two ways and only two ways: grocery at the reduced rate,
+ * everything else at the standard rate. The mapping is explicit rather than
+ * guessed from keywords, because a merchant picks a category from a fixed list
+ * -- so there is nothing to infer, and inference on a known list is a way to be
+ * wrong quietly.
+ *
+ * Every one of the listed categories appears here. A category added to the list
+ * without being added here falls to the keyword check below, which is a safety
+ * net rather than a design.
+ *
+ * DINING IS NOT GROCERY. It is the one entry that looks like food and is not:
+ * Mississippi's reduced rate covers food for human consumption, which excludes
+ * prepared and hot food. A restaurant meal is standard-rated. Getting this
+ * backwards would under-collect on every prepared-food sale, and under-collected
+ * tax is the platform's liability.
+ *
+ * PET CARE IS NOT GROCERY for the same reason in reverse: pet food is food, but
+ * not food for HUMAN consumption.
+ */
+export const CATEGORY_TAX_CLASS: Record<string, TaxClass> = {
+  'groceries & staples': 'GROCERY',
+
+  'housing & real estate': 'STANDARD',
+  'utilities & power': 'STANDARD',
+  'connectivity': 'STANDARD',
+  'health & pharmacy': 'STANDARD',
+  'wellness': 'STANDARD',
+  'transportation': 'STANDARD',
+  'home maintenance': 'STANDARD',
+  'professional services': 'STANDARD',
+  'education': 'STANDARD',
+  'insurance': 'STANDARD',
+  'dining': 'STANDARD',          // prepared food -- see above
+  'retail': 'STANDARD',
+  'electronics': 'STANDARD',
+  'entertainment': 'STANDARD',
+  'travel': 'STANDARD',
+  'pet care': 'STANDARD',        // not human consumption -- see above
+  'childcare': 'STANDARD',
+  'business': 'STANDARD',
+  'sports': 'STANDARD',
+  'art & creative': 'STANDARD',
+  'fitness': 'STANDARD',
+  'gifts': 'STANDARD',
+};
+
+/**
+ * The tax class a category implies.
+ *
+ * Deterministic for every category in the list. For anything else -- an import,
+ * a renamed category, a legacy row -- it falls back to a keyword check, and then
+ * to STANDARD, because Mississippi's default is taxable and under-collecting is
+ * the platform's liability while over-collecting is a refundable error.
+ */
+export function suggestedTaxClass(category: string | null | undefined): TaxClass {
+  const key = (category ?? '').trim().toLowerCase();
+  const mapped = CATEGORY_TAX_CLASS[key];
+  if (mapped) return mapped;
+
+  // Safety net only, for a category this map has not been taught.
+  if (/\bfood\b|grocer|produce|vegetable|fruit|egg|dairy|milk|honey|jam|preserve|meat|poultry/.test(key)) {
+    return 'GROCERY';
+  }
+  return 'STANDARD';
+}
+
+/** The categories that carry the reduced grocery rate. */
+export function groceryCategories(): string[] {
+  return Object.entries(CATEGORY_TAX_CLASS)
+    .filter(([, cls]) => cls === 'GROCERY')
+    .map(([name]) => name);
+}
+
+/**
+ * The tax class a merchant can choose. Products split two ways and only two
+ * ways: grocery at the reduced rate, everything else at the standard rate.
+ *
+ * EXEMPT exists in the underlying type for internal use -- a cancellation fee is
+ * not a sale of goods -- but it is never a choice a merchant makes, so it is
+ * kept out of this type and out of the listing form.
+ */
+export type MerchantTaxClass = 'STANDARD' | 'GROCERY';
+
+/** The category's tax class, narrowed to the two a merchant can pick. */
+export const merchantTaxClass = (category: string | null | undefined): MerchantTaxClass =>
+  suggestedTaxClass(category) === 'GROCERY' ? 'GROCERY' : 'STANDARD';
+
 export const PRODUCT_CATEGORIES = [
   "Housing & Real Estate",
   "Utilities & Power",

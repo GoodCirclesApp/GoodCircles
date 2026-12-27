@@ -4,6 +4,7 @@ import { ImagePlaceholder } from './ImagePlaceholder';
 import { showToast } from '../hooks/toast';
 import { Product, User } from '../types';
 import { PRODUCT_CATEGORIES } from '../constants';
+import { merchantTaxClass, type MerchantTaxClass } from '../constants';
 import { merchantService } from '../services/merchantService';
 import { Plus, Search, Edit2, Trash2, X, Upload, Package, Calendar } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -27,7 +28,7 @@ export const MerchantListings: React.FC = () => {
     // Sales tax treatment. Empty means "let the server pick from the category",
     // which is right more often than a blanket standard rate and is what an
     // untouched form should do.
-    taxClass: '' as '' | 'STANDARD' | 'GROCERY' | 'EXEMPT',
+    taxClass: merchantTaxClass(PRODUCT_CATEGORIES[0]),
     imageUrl: ''
   });
 
@@ -88,7 +89,7 @@ export const MerchantListings: React.FC = () => {
    */
   const resetForm = () => {
     setEditingId(null);
-    setFormData({ name: '', description: '', price: '', cogs: '', category: PRODUCT_CATEGORIES[0], type: 'PRODUCT' as const, taxClass: '' as const, imageUrl: '' });
+    setFormData({ name: '', description: '', price: '', cogs: '', category: PRODUCT_CATEGORIES[0], type: 'PRODUCT' as const, taxClass: merchantTaxClass(PRODUCT_CATEGORIES[0]), imageUrl: '' });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -98,12 +99,7 @@ export const MerchantListings: React.FC = () => {
         ...formData,
         price: parseFloat(formData.price),
         cogs: parseFloat(formData.cogs),
-        // Omitted entirely when the merchant left it alone, so the server picks
-        // from the category. Sending an empty string would be refused by the
-        // enum and the whole save would fail on a field they never touched.
-        ...(formData.taxClass ? { taxClass: formData.taxClass } : {}),
       };
-      if (!formData.taxClass) delete (payload as any).taxClass;
       if (editingId) {
         await merchantService.updateListing(editingId, payload);
       } else {
@@ -220,7 +216,7 @@ export const MerchantListings: React.FC = () => {
                       type: l.type,
                       // Shows what the listing is actually rated at, so editing
                       // a product is how an existing one gets corrected.
-                      taxClass: (l as any).taxClass ?? '',
+                      taxClass: ((l as any).taxClass === 'GROCERY' ? 'GROCERY' : 'STANDARD') as MerchantTaxClass,
                       imageUrl: l.imageUrl
                     });
                     setIsAdding(true);
@@ -275,7 +271,14 @@ export const MerchantListings: React.FC = () => {
                     <label htmlFor="merchantli-market-taxonomy" className="text-[10px] font-black text-slate-400 uppercase ml-2">Category</label>
                     <select id="merchantli-market-taxonomy" 
                       value={formData.category} 
-                      onChange={e => setFormData({...formData, category: e.target.value})}
+                      onChange={e => setFormData({
+                        ...formData,
+                        category: e.target.value,
+                        // The rate follows the category, visibly. Leaving a stale
+                        // 7% sitting under "Groceries & Staples" is how a farm
+                        // stand ends up over-charging without ever seeing why.
+                        taxClass: merchantTaxClass(e.target.value),
+                      })}
                       className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none"
                     >
                        {PRODUCT_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
@@ -302,19 +305,18 @@ export const MerchantListings: React.FC = () => {
                     <label htmlFor="merchantli-tax-class" className="text-[10px] font-black text-slate-400 uppercase ml-2">Sales tax</label>
                     <select id="merchantli-tax-class"
                       value={formData.taxClass}
-                      onChange={e => setFormData({...formData, taxClass: e.target.value as typeof formData.taxClass})}
+                      onChange={e => setFormData({...formData, taxClass: e.target.value as MerchantTaxClass})}
                       className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none"
                     >
-                       <option value="">Work it out from the category</option>
-                       <option value="STANDARD">Standard rate — 7%</option>
-                       <option value="GROCERY">Food for human consumption — 5%</option>
-                       <option value="EXEMPT">Not taxable</option>
+                       <option value="STANDARD">Non-grocery — 7%</option>
+                       <option value="GROCERY">Grocery — 5%</option>
                     </select>
                     <p className="text-[10px] font-bold text-slate-400 ml-2 leading-snug">
-                      Mississippi charges 5% on food and 7% on nearly everything else.
-                      Produce, eggs, honey and preserves are food. Pick &ldquo;food&rdquo; if
-                      that is what this is — otherwise leave it as it is and we will
-                      work it out from the category you chose.
+                      Set from the category you chose. Groceries &amp; Staples is the
+                      grocery rate; everything else is 7%. Change it here if this
+                      particular item is different — prepared and hot food is 7% even
+                      though it is food, and pet food is 7% because the reduced rate is
+                      for food people eat.
                     </p>
                  </div>
                  <div className="space-y-2">
