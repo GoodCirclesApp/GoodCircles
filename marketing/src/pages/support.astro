@@ -1,0 +1,100 @@
+---
+// Customer support landing page.
+//
+// Exists because /contact, /support and /help all 404'd and the only route to a
+// human was a mailto in the footer. Payment processors ask for a support URL
+// during review, and more to the point a marketplace handling other people's
+// money should have a page that says how to reach somebody.
+//
+// Everything here is deliberately limited to what is actually true today. No
+// invented response-time promise, no phone number we do not staff, no support
+// portal that does not exist.
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Base
+  title="Support · Good Circles"
+  description="How to get help with Good Circles — contact us about an order, a merchant or nonprofit account, a payment, or a security issue."
+  path="/support"
+>
+  <Nav solid />
+  <main id="main" class="bg-white">
+    <div class="max-w-3xl mx-auto px-6 py-16">
+      <h1 class="font-black text-slate-900 mb-4" style="font-size:clamp(2rem,5vw,2.75rem);letter-spacing:-0.02em">
+        Support
+      </h1>
+      <p class="text-lg text-slate-600 mb-10" style="font-family:'Fira Sans',sans-serif">
+        Good Circles is a small team in Mississippi. Email us and a person reads it.
+      </p>
+
+      <div class="gc-prose">
+        <h2>Get in touch</h2>
+        <p>
+          For anything at all — an order, your account, a payment, a question about how the
+          model works — email
+          <a href="mailto:hello@goodcircles.org">hello@goodcircles.org</a>.
+        </p>
+        <p>
+          It helps if you include the email address on your account and, for anything to do
+          with an order, the order or receipt number from your confirmation email. That lets
+          us find it without a round of back-and-forth.
+        </p>
+
+        <h2>Orders, payments and refunds</h2>
+        <p>
+          When you buy on Good Circles you are buying from a local merchant. Good Circles
+          processes the payment and splits it — the merchant keeps their profit, your elected
+          nonprofit receives its share, and we take a small platform fee.
+        </p>
+        <p>
+          If something is wrong with an order, email
+          <a href="mailto:hello@goodcircles.org">hello@goodcircles.org</a> and we will work
+          with the merchant to sort it out. Refunds are returned to the card you paid with.
+          If you do not recognise a charge from Good Circles, tell us before contacting your
+          bank — we can usually identify it faster than a dispute can.
+        </p>
+
+        <h2>Merchants and nonprofits</h2>
+        <p>
+          For help with signing up, verification, payouts or your listings, use the same
+          address and say which kind of account you have. Payouts are handled by Stripe, so
+          some questions about identity verification can only be answered from inside your
+          own Stripe onboarding — we will tell you plainly when that is the case rather than
+          leave you guessing.
+        </p>
+
+        <h2>Before you write</h2>
+        <p>
+          The <a href="/faq/">FAQ</a> answers the questions we are asked most, and
+          <a href="/how-it-works/">How it works</a> explains the discount, the nonprofit
+          share and where the money goes. If your answer is there you will get it faster than
+          we can reply.
+        </p>
+
+        <h2>Security</h2>
+        <p>
+          If you believe you have found a vulnerability, please email
+          <a href="mailto:security@goodcircles.org">security@goodcircles.org</a> rather than
+          posting it publicly, and give us a reasonable chance to fix it. We will not pursue
+          anyone who reports a genuine issue in good faith.
+        </p>
+
+        <h2>Press</h2>
+        <p>
+          Media enquiries: <a href="mailto:press@goodcircles.org">press@goodcircles.org</a>.
+        </p>
+
+        <h2>Your data</h2>
+        <p>
+          To request a copy of your data or ask us to delete it, email
+          <a href="mailto:hello@goodcircles.org">hello@goodcircles.org</a>. What we collect
+          and how long we keep it is set out in our
+          <a href="/privacy/">Privacy Policy</a>.
+        </p>
+      </div>
+    </div>
+  </main>
+  <Footer />
+</Base>

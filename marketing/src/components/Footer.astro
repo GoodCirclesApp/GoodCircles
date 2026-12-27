@@ -3,6 +3,9 @@
 const year = new Date().getFullYear();
 // Trailing-slash URLs match the canonical form and avoid a 301 redirect hop.
 const legal = [
+  // Support sits at the top: it is the one people look for when something has
+  // gone wrong, and a mailto in the footer was previously the only route to us.
+  { label: 'Support', href: '/support/' },
   { label: 'Privacy Policy', href: '/privacy/' },
   { label: 'Terms of Service', href: '/terms/' },
   { label: 'Cookie Policy', href: '/cookies/' },
