@@ -105,11 +105,25 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
   // sale, out of its own float. That is the intended economics of a closed-loop
   // credit, not an error -- but it is a cash-flow fact worth seeing, because at
   // volume it is the platform's working capital.
-  const collectedCents = tx.amountCharged ? toCents(tx.amountCharged) : toCents(tx.neighborPays ?? 0);
+  // Sales tax and the card uplift are both inside amountCharged and neither is
+  // available to pay anyone: the tax is owed to Mississippi and the uplift is
+  // already spent on the processor. Comparing payouts against the gross charge
+  // would quietly loosen this guard the moment tax collection switched on --
+  // a 7% cushion that looks like headroom and is actually the state's money.
+  const grossChargedCents = tx.amountCharged ? toCents(tx.amountCharged) : toCents(tx.neighborPays ?? 0);
+  const taxCents = toCents(tx.taxCollected ?? 0);
+  const upliftCents = tx.amountCharged
+    ? Math.max(0, grossChargedCents - toCents(tx.neighborPays ?? 0) - taxCents)
+    : 0;
+  const collectedCents = grossChargedCents - taxCents - upliftCents;
+
   if (merchantCents + nonprofitCents > collectedCents) {
     logger.info('[Transfer] payout exceeds amount collected (platform-funded credits)', {
       transactionId,
       collectedCents,
+      grossChargedCents,
+      taxCents,
+      upliftCents,
       payoutCents: merchantCents + nonprofitCents,
       appliedCredits: String(tx.appliedCredits ?? 0),
     });
@@ -124,15 +138,83 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
   });
 
   // ── Leg 1: merchant ──────────────────────────────────────────────────────
-  if (!tx.merchantTransferId && merchantCents > 0) {
+  //
+  // Net off anything this merchant owes the platform from a refund that could
+  // not be clawed back from their Stripe balance. This is Stripe's own
+  // prescribed remedy -- reconcile "by reducing subsequent transfer amounts or
+  // by reversing transfers" -- and without it a failed reversal was a permanent
+  // loss recorded in a log.
+  //
+  // Recovery is capped at this transfer, never more: a merchant's payout can be
+  // reduced to zero but is never negative, and whatever is left stays owed
+  // against the transfer after it. A single bad return does not take a
+  // merchant's whole next month.
+  let merchantPayoutCents = merchantCents;
+  let recoveredCents = 0;
+  if (tx.merchantId && merchantCents > 0) {
+    try {
+      const m = await prisma.merchant.findUnique({
+        where: { id: tx.merchantId },
+        select: { owedToPlatform: true },
+      });
+      const owedCents = toCents(m?.owedToPlatform ?? 0);
+      if (owedCents > 0) {
+        recoveredCents = Math.min(owedCents, merchantCents);
+        merchantPayoutCents = merchantCents - recoveredCents;
+        logger.warn('[Transfer] reducing a merchant payout to recover a refund shortfall', {
+          transactionId: tx.id,
+          merchantId: tx.merchantId,
+          owed: (owedCents / 100).toFixed(2),
+          recovering: (recoveredCents / 100).toFixed(2),
+          payingOut: (merchantPayoutCents / 100).toFixed(2),
+        });
+      }
+    } catch (err: any) {
+      // Reading the debt failed. Pay the merchant in full rather than hold their
+      // money on a number we could not read; the debt stays recorded.
+      logger.error('[Transfer] could not read merchant debt; paying in full', {
+        transactionId: tx.id, merchantId: tx.merchantId, message: err?.message,
+      });
+    }
+  }
+
+  // A transfer of zero is not a transfer. When the whole payout went to the
+  // debt, record the recovery and skip the Stripe call rather than sending it an
+  // amount of 0, which it rejects.
+  if (recoveredCents > 0 && merchantPayoutCents === 0 && !tx.merchantTransferId) {
+    try {
+      await prisma.merchant.update({
+        where: { id: tx.merchantId as string },
+        data: { owedToPlatform: { decrement: recoveredCents / 100 } },
+      });
+      out.errors.push({
+        leg: 'merchant',
+        message:
+          `Payout of $${(merchantCents / 100).toFixed(2)} withheld in full against ` +
+          `$${(recoveredCents / 100).toFixed(2)} owed from an earlier refund.`,
+      });
+    } catch (err: any) {
+      logger.error('[Transfer] debt decrement failed after withholding a payout', {
+        transactionId: tx.id, message: err?.message,
+      });
+    }
+  } else if (!tx.merchantTransferId && merchantPayoutCents > 0) {
     try {
       const transfer = await stripe.transfers.create(
         {
-          amount: merchantCents,
+          amount: merchantPayoutCents,
           currency: 'usd',
           destination: merchantAccount,
           transfer_group: transferGroup,
-          metadata: { transactionId: tx.id, leg: 'merchant' },
+          metadata: {
+            transactionId: tx.id,
+            leg: 'merchant',
+            // So the reduction is explicable from the Stripe side alone, without
+            // reading this database.
+            ...(recoveredCents > 0
+              ? { shortfallRecovered: (recoveredCents / 100).toFixed(2) }
+              : {}),
+          },
         },
         // Derived from the transaction id and the leg, so it is stable across
         // retries and process restarts. Stripe returns the ORIGINAL transfer
@@ -146,6 +228,15 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
         where: { id: tx.id },
         data: { merchantTransferId: transfer.id },
       });
+
+      // Only clear the debt once the reduced transfer has actually gone through.
+      // Clearing it before would forgive a debt on a transfer that then failed.
+      if (recoveredCents > 0) {
+        await prisma.merchant.update({
+          where: { id: tx.merchantId as string },
+          data: { owedToPlatform: { decrement: recoveredCents / 100 } },
+        });
+      }
     } catch (err: any) {
       out.errors.push({ leg: 'merchant', message: err?.message ?? String(err) });
     }

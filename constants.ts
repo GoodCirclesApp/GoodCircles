@@ -5,14 +5,116 @@ export const GC_DISCOUNT_RATE = 0.10;
 export const DONATION_RATE = 0.10;
 export const PLATFORM_FEE_RATE = 0.01;
 export const MERCHANT_PROFIT_RATE = 0.89;
+/**
+ * Card cost, mirrored from the server's `cardPricing` module.
+ *
+ * The flat 0.03 that used to live here was never what the buyer is charged. The
+ * server grosses up -- (cash + fixed) / (1 - pct) -- because recovering a
+ * percentage fee by *adding* that percentage always falls short. The cart was
+ * quoting a number nobody pays.
+ *
+ * These must stay in step with CARD_RATE_PCT / CARD_RATE_FIXED on the server.
+ * The server remains the authority: it recomputes the charge at checkout and
+ * never trusts a figure from this client.
+ */
+export const CARD_RATE_PCT = 0.029;
+export const CARD_RATE_FIXED = 0.30;
+
+/** @deprecated The additive rate. Kept only so older call sites still compile. */
 export const CARD_PROCESSING_FEE = 0.03;
-export const TAX_RATE = 0.0825;
+
+/** What a card payment actually costs, grossed up the way the server charges it. */
+export const cardPriceFromCashPrice = (cashPrice: number): number => {
+  if (cashPrice <= 0) return 0;
+  return Math.ceil(((cashPrice + CARD_RATE_FIXED) / (1 - CARD_RATE_PCT)) * 100) / 100;
+};
+
+/** The difference between the card price and the cash price. Always >= 0. */
+export const cardCostUplift = (cashPrice: number): number => {
+  if (cashPrice <= 0) return 0;
+  return Number((cardPriceFromCashPrice(cashPrice) - cashPrice).toFixed(2));
+};
+
+/**
+ * Card price when the uplift is itself part of taxable gross proceeds.
+ * Mirrors cardPriceWithTax on the server, including the one-cent correction
+ * that keeps the platform from being short after rounding.
+ */
+export const cardPriceWithTax = (
+  cashPrice: number,
+  taxRate: number,
+): { amountCharged: number; uplift: number; tax: number; taxableGrossProceeds: number } => {
+  if (cashPrice <= 0) return { amountCharged: 0, uplift: 0, tax: 0, taxableGrossProceeds: 0 };
+  const r = taxRate > 0 ? taxRate : 0;
+  const denominator = (1 - CARD_RATE_PCT) - r / (1 + r);
+  if (denominator <= 0) return { amountCharged: 0, uplift: 0, tax: 0, taxableGrossProceeds: 0 };
+
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  let amountCharged = Math.ceil(((cashPrice + CARD_RATE_FIXED) / denominator) * 100) / 100;
+  const split = (total: number) => {
+    const taxable = round2(total / (1 + r));
+    return { taxable, tax: round2(total - taxable) };
+  };
+  let { taxable, tax } = split(amountCharged);
+  if (amountCharged - (amountCharged * CARD_RATE_PCT + CARD_RATE_FIXED) < cashPrice + tax) {
+    amountCharged = round2(amountCharged + 0.01);
+    ({ taxable, tax } = split(amountCharged));
+  }
+  return { amountCharged, uplift: round2(taxable - cashPrice), tax, taxableGrossProceeds: taxable };
+};
+/**
+ * Mississippi sales tax, mirrored from the server's `salesTax` module.
+ *
+ * 0.0825 was here before and is not a Mississippi rate -- it looks like a
+ * generic US placeholder. The state rate is 7%; only Jackson (8%) and Tupelo
+ * (7.25%) add anything, and food for human consumption is 5%. The Meridian
+ * corridor this launches into is 7% throughout.
+ *
+ * The server is the authority and recomputes tax at checkout; these exist so
+ * the cart can show a total that matches what will be charged.
+ */
+export const MS_STATE_RATE = 0.07;
+export const MS_GROCERY_RATE = 0.05;
+
+/** The only two Mississippi cities with a local rate. Counties levy none. */
+export const MS_CITY_RATES: Record<string, number> = {
+  jackson: 0.08,
+  tupelo: 0.0725,
+};
+
+export type TaxClass = 'STANDARD' | 'GROCERY' | 'EXEMPT';
+
+/**
+ * Reduce a city as typed into something matchable. Mirrors normalizeCity on the
+ * server: "Jackson, MS" and "JACKSON " must both reach the Jackson rate, since
+ * both Jackson and Tupelo sit inside the Meridian corridor and charge above the
+ * state rate.
+ */
+export const normalizeCity = (city?: string | null): string =>
+  (city ?? '')
+    .toLowerCase()
+    .replace(/[.,]/g, ' ')
+    .replace(/\s+(ms|mississippi)\s*$/, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** Combined rate for a tax class in a given city. Mirrors taxRateFor on the server. */
+export const taxRateFor = (taxClass: TaxClass, city?: string | null): number => {
+  if (taxClass === 'EXEMPT') return 0;
+  const base = taxClass === 'GROCERY' ? MS_GROCERY_RATE : MS_STATE_RATE;
+  const local = MS_CITY_RATES[normalizeCity(city)];
+  if (local === undefined) return base;
+  return Number((base + (local - MS_STATE_RATE)).toFixed(6));
+};
+
+/** @deprecated Not a Mississippi rate. Use taxRateFor. */
+export const TAX_RATE = MS_STATE_RATE;
 
 const DEFAULT_POLICY: FiscalPolicy = {
   discountRate: 0.10,
   donationRate: 0.10,
   platformFeeRate: 0.01,
-  taxRate: 0.0825,
+  taxRate: MS_STATE_RATE,
   currencyCode: 'USD',
   symbol: '$',
   categoryOverrides: {
@@ -531,7 +633,7 @@ export const PRODUCT_CATEGORIES = [
 ];
 
 export const COMMUNITIES: Community[] = [
-  { id: 'msa-cjx', name: 'Central Mississippi — Jackson Metro',        memberCount: 0, fiscalPolicy: { ...DEFAULT_POLICY, taxRate: 0.07 } },
-  { id: 'msa-njx', name: 'North Mississippi — Oxford/Tupelo',          memberCount: 0, fiscalPolicy: { ...DEFAULT_POLICY, taxRate: 0.07 } },
+  { id: 'msa-cjx', name: 'Central Mississippi — Jackson Metro',        memberCount: 0, fiscalPolicy: { ...DEFAULT_POLICY, taxRate: 0.08 } }, // Jackson adds 1% local
+  { id: 'msa-njx', name: 'North Mississippi — Oxford/Tupelo',          memberCount: 0, fiscalPolicy: { ...DEFAULT_POLICY, taxRate: 0.0725 } }, // Tupelo adds 0.25% local
   { id: 'msa-sjx', name: 'South Mississippi — Hattiesburg/Biloxi',     memberCount: 0, fiscalPolicy: { ...DEFAULT_POLICY, taxRate: 0.07 } },
 ];

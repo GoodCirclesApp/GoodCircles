@@ -226,6 +226,12 @@ model Merchant {
   businessName              String
   businessType              String
   taxId                     String?
+  /// Money this merchant owes the platform because a refund could not be
+  /// clawed back from their Stripe balance. Netted off their next transfer,
+  /// which is the mechanism Stripe documents for exactly this: reconcile "by
+  /// reducing subsequent transfer amounts or by reversing transfers".
+  /// Never negative; zero for a merchant in good standing.
+  owedToPlatform            Decimal                @default(0) @db.Decimal(10, 2)
   physicalAddress           String?
   physicalCity              String?
   physicalState             String?
@@ -479,6 +485,10 @@ model ProductService {
   isClearance        Boolean             @default(false)
   type               String
   category           String
+  /// Sales tax treatment: "STANDARD" (7% in MS), "GROCERY" (5%, SNAP-eligible
+  /// food) or "EXEMPT". Defaults to STANDARD because Mississippi's default is
+  /// taxable and under-collecting is the platform's liability, not the buyer's.
+  taxClass           String              @default("STANDARD")
   upc                String? // Universal Product Code — used for affiliate deduplication
   imageUrl           String? // merchant-supplied product photograph; null renders a placeholder
   isActive           Boolean             @default(true)
@@ -506,6 +516,17 @@ model Transaction {
   nonprofitShare       Decimal              @default(0)
   platformFee          Decimal              @default(0)
   merchantNet          Decimal              @default(0)
+  /// Sales tax collected from the buyer. The state's money, held briefly: it is
+  /// NOT revenue, is excluded from net profit, and never enters the
+  /// merchant/nonprofit/platform split. Kept on the row so a return can give it
+  /// back and a filing can be reconstructed from the ledger alone.
+  taxCollected         Decimal              @default(0)
+  /// The combined rate applied, recorded as charged rather than recomputed
+  /// later: rates change, and a filing must reflect the rate in force on the
+  /// day of the sale.
+  taxRate              Decimal              @default(0)
+  /// The tax class the product carried at the time of sale.
+  taxClass             String               @default("STANDARD")
   paymentMethod        String
   discountWaived       Boolean              @default(false)
   waivedToInitiativeId String?

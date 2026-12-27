@@ -15,8 +15,27 @@ export const getStripe = (): Stripe => {
   return stripeClient;
 };
 
+/**
+ * How long a merchant's funds sit in their Stripe balance before being paid out.
+ *
+ * This is the single control that decides whether a refund can actually recover
+ * the merchant's share. A transfer reversal is only possible while the
+ * destination account still holds the money; Stripe's default is a daily
+ * rolling payout, so by the time a return arrives the balance is typically
+ * empty, the reversal fails, and the platform is out the merchant's entire net
+ * -- $86.70 on a $93.00 order, against a $0.30 platform fee.
+ *
+ * Seven days is the deliberate middle. It covers the bulk of early returns and
+ * fraud, while a crafter waiting two weeks for their first payment from a
+ * platform that did not exist last month is a real cost to the trust this is
+ * being built on. Raise it for a merchant who gives cause; do not raise it for
+ * everyone by default.
+ */
+export const MERCHANT_PAYOUT_DELAY_DAYS = Number(process.env.MERCHANT_PAYOUT_DELAY_DAYS ?? 7);
+
 export const createConnectAccount = async (email: string, type: 'merchant' | 'nonprofit') => {
   const stripe = getStripe();
+  const isMerchant = type === 'merchant';
   const account = await stripe.accounts.create({
     type: 'express',
     email,
@@ -24,9 +43,70 @@ export const createConnectAccount = async (email: string, type: 'merchant' | 'no
       card_payments: { requested: true },
       transfers: { requested: true },
     },
+    settings: {
+      payouts: {
+        schedule: isMerchant
+          // Hold merchant funds long enough that a return can still be clawed back.
+          ? { interval: 'daily', delay_days: MERCHANT_PAYOUT_DELAY_DAYS }
+          // A nonprofit's share is non-refundable by policy, so their transfers
+          // are never reversed and there is nothing a delay would protect. Local
+          // nonprofits get their money as fast as Stripe allows.
+          : { interval: 'daily', delay_days: 'minimum' },
+        // Lets Stripe recover from the merchant's bank when a reversal takes the
+        // account negative -- the backstop for a return that arrives after payout.
+        // Deliberately NOT set for nonprofits: debiting a small charity's bank
+        // account is a decision a person should make, not an automatic setting.
+        debit_negative_balances: isMerchant,
+      },
+    },
     metadata: { type },
   });
   return account;
+};
+
+/**
+ * Apply the payout delay and negative-balance settings to an account that
+ * already exists. Accounts created before 26 December got Stripe's defaults
+ * (daily rolling payout, no bank recovery), which is exactly the configuration
+ * that makes a refund unrecoverable.
+ *
+ * Safe to call repeatedly; Stripe treats it as a no-op when the values match.
+ */
+export const applyPayoutProtections = async (
+  accountId: string,
+  type: 'merchant' | 'nonprofit',
+) => {
+  const stripe = getStripe();
+  const isMerchant = type === 'merchant';
+  return stripe.accounts.update(accountId, {
+    settings: {
+      payouts: {
+        schedule: isMerchant
+          ? { interval: 'daily', delay_days: MERCHANT_PAYOUT_DELAY_DAYS }
+          : { interval: 'daily', delay_days: 'minimum' },
+        debit_negative_balances: isMerchant,
+      },
+    },
+  });
+};
+
+/**
+ * What a connected account currently holds, in dollars, for the given currency.
+ *
+ * Stripe lists checking the balance before refunding among its own marketplace
+ * best practices, and the reason is specific: the reversal that recovers the
+ * merchant's share fails outright if the balance will not cover it. Knowing
+ * that BEFORE the buyer's card is refunded is the difference between declining
+ * to proceed and discovering the shortfall afterwards.
+ */
+export const connectedAccountAvailable = async (
+  accountId: string,
+  currency = 'usd',
+): Promise<number> => {
+  const stripe = getStripe();
+  const balance = await stripe.balance.retrieve({ stripeAccount: accountId });
+  const entry = balance.available.find(b => b.currency === currency.toLowerCase());
+  return (entry?.amount ?? 0) / 100;
 };
 
 export const createAccountLink = async (accountId: string, returnUrl: string, refreshUrl: string) => {

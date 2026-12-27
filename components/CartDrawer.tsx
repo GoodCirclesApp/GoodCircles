@@ -348,10 +348,26 @@ export const CartDrawer: React.FC<Props> = ({
                     <span>Community Impact</span>
                     <span className="text-[#7851A9]">+${totals.accounting.donationAmount.toFixed(2)}</span>
                  </div>
-                 {paymentMethod === 'CARD' && (
+                 {/*
+                   * Dual pricing, not a surcharge. Card network rules tell the two
+                   * apart by which price is posted: posting the cash price and
+                   * adding a fee for card is a surcharge -- capped at 3% in the US,
+                   * never allowed on debit cards, and refundable in full. Posting
+                   * the card price and showing cash as a saving is neither.
+                   *
+                   * So the card figure is never rendered as "+$x". Paying cash is
+                   * shown as money off, which is also what it is.
+                   */}
+                 {paymentMethod === 'CARD' && totals.cardFee > 0 && (
                    <div className="flex justify-between text-xs font-bold text-slate-400 uppercase">
-                      <span>Merchant Service Fee</span>
-                      <span className="text-[#A20021]">+${totals.cardFee.toFixed(2)}</span>
+                      <span>Pay cash in person and save</span>
+                      <span className="text-[#047857]">−${totals.cardFee.toFixed(2)}</span>
+                   </div>
+                 )}
+                 {paymentMethod === 'CASH' && totals.accounting.feesSaved > 0 && (
+                   <div className="flex justify-between text-xs font-bold text-slate-400 uppercase">
+                      <span>Cash saving applied</span>
+                      <span className="text-[#047857]">−${totals.accounting.feesSaved.toFixed(2)}</span>
                    </div>
                  )}
                  {appliedCredits > 0 && (
@@ -360,7 +376,41 @@ export const CartDrawer: React.FC<Props> = ({
                       <span>-${appliedCredits.toFixed(2)}</span>
                    </div>
                  )}
+                 {/*
+                   * Sales tax, shown as its own line because it is the state's
+                   * money and not Good Circles'. The cart used to compute this
+                   * at 8.25% — not a Mississippi rate — against a total the
+                   * server never charged. It is now the real figure: 7% in the
+                   * Meridian corridor, 5% on food for human consumption.
+                   */}
+                 {totals.tax > 0 && (
+                   <div className="flex justify-between text-xs font-bold text-slate-400 uppercase">
+                      <span>Mississippi Sales Tax</span>
+                      <span>+${totals.tax.toFixed(2)}</span>
+                   </div>
+                 )}
               </div>
+              {/*
+                * The refund basis, before payment rather than after.
+                *
+                * Stripe's dispute guidance asks for the refund policy AS IT
+                * APPEARED AT CHECKOUT as evidence. A refund that returns less
+                * than was paid is only defensible if the buyer was told here;
+                * the same shortfall discovered later is what a cardholder
+                * disputes, and a dispute costs the full order plus a $15 fee
+                * whichever way it goes.
+                */}
+              {totals.accounting.donationAmount > 0 && (
+                <p className="text-[11px] font-bold text-slate-500 leading-snug border-t border-slate-200 pt-4">
+                  <span className="uppercase tracking-widest text-slate-400">If you return this</span><br />
+                  We refund the cash price less your community contribution of{' '}
+                  ${totals.accounting.donationAmount.toFixed(2)}, which has already gone to{' '}
+                  {selectedNonprofit?.name ?? 'your elected nonprofit'} and is not returned.
+                  {paymentMethod === 'CARD' && totals.cardFee > 0 && (
+                    <> The ${totals.cardFee.toFixed(2)} card cost is not returned either — paying cash in person avoids it.</>
+                  )}
+                </p>
+              )}
               <div className="flex justify-between items-end">
                  <div>
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total to Pay</p>

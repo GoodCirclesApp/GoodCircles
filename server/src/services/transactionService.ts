@@ -5,7 +5,7 @@ import { CreditService } from './creditService';
 import { ReferralService } from './referralService';
 import { createCheckoutSession, assertAccountReady } from './stripeService';
 import { normalizePaymentMethod, settlesImmediately } from '../lib/paymentMethod';
-import { cardPriceFromCashPrice, cardCostUplift as computeCardUplift } from '../lib/cardPricing';
+import { cardPriceFromCashPrice, cardCostUplift as computeCardUplift, cardPriceWithTax } from '../lib/cardPricing';
 import { DonationReceiptService } from './donationReceiptService';
 import { DonorMilestoneService } from './donorMilestoneService';
 import { CrmWebhookService } from './crmWebhookService';
@@ -13,6 +13,7 @@ import { TaxReportingService } from './taxReportingService';
 import { logger } from '../utils/logger';
 import { CdfiPackagingService } from './cdfiPackagingService';
 import { LocalDollarGraphService, EdgeInput } from './localDollarGraphService';
+import { computeTax, taxRateFor, isTaxClass, resolveTaxCity, type TaxClass } from '../lib/salesTax';
 
 
 
@@ -28,7 +29,12 @@ export const calculateDistribution = (
   discountWaived: boolean,
   _isInternal: boolean, // internal/balance payment flag — retained for signature; no longer carries a fee
   discountMode: 'PRICE_REDUCTION' | 'PLATFORM_CREDITS' = 'PRICE_REDUCTION',
-  creditsToApply: number = 0
+  creditsToApply: number = 0,
+  // Sales tax inputs. Defaulted so every existing caller and test keeps its
+  // current behaviour -- EXEMPT collects nothing -- and only callers that know
+  // the product's class and the buyer's city start charging it.
+  taxClass: TaxClass = 'EXEMPT',
+  taxCity: string | null = null,
 ) => {
   // Quantize the inputs to whole cents up front so every derived amount is an exact
   // cent value and the parts sum without penny leakage.
@@ -136,6 +142,25 @@ export const calculateDistribution = (
     throw violation;
   }
 
+  // ── Sales tax ──────────────────────────────────────────────────────────────
+  // Computed AFTER the conservation tripwire above, and deliberately so: tax is
+  // the state's money, not a share of the sale, and it must never appear in the
+  // sum that the tripwire checks. If tax entered that sum, every taxed sale
+  // would look like a conservation violation.
+  //
+  // The base is the pre-credit obligation -- the actual price of the goods. The
+  // consumer discount reduces it, because that is a genuine price reduction by
+  // the seller. Platform credits do not, because they are a way of paying
+  // rather than a lower price, which is how store credit is normally treated.
+  const taxableBase = preCreditObligation;
+  const taxCollected = computeTax(taxableBase, taxClass, taxCity);
+  const taxRate = taxRateFor(taxClass, taxCity);
+
+  // What the buyer is actually billed for this sale: the goods, less credits,
+  // plus the state's tax. The card price is grossed up over THIS figure, so the
+  // card uplift also covers the processor's fee on the tax.
+  const neighborTotalDue = neighborPays.add(taxCollected);
+
   return {
     msrp,
     cogs,
@@ -147,7 +172,13 @@ export const calculateDistribution = (
     merchantNet,
     waivedContribution,
     creditIssued,
-    appliedCredits
+    appliedCredits,
+    // Tax, kept separate from every distributed share.
+    taxableBase,
+    taxCollected,
+    taxRate,
+    taxClass,
+    neighborTotalDue,
   };
 };
 
@@ -233,13 +264,44 @@ export class TransactionService {
       }
 
       // 2. Financial Breakdown (COGS + 89% Profit Model)
+      // Normalize once, BEFORE any money is computed, so an unrecognised method
+      // cannot reach the payment branches below and fall through as though
+      // nothing was owed.
+      //
+      // Order matters: this used to sit after the split, which meant a bad
+      // payment method surfaced as whatever the split complained about first --
+      // once sales tax arrived, an invalid method started reporting a missing
+      // business city. Validate the request, then compute the money.
+      const settlementMethod = normalizePaymentMethod(paymentMethod);
+
       const distribution = calculateDistribution(
         amountOverride !== undefined ? amountOverride : Number(product.price),
         amountOverride !== undefined ? 0 : Number(product.cogs), // Assume 0 COGS for fees
         discountWaived,
         paymentMethod === 'INTERNAL',
         discountMode,
-        creditsToApply
+        creditsToApply,
+        // Sales tax. The class travels on the product; a value the database does
+        // not recognise falls back to STANDARD rather than to no tax, because
+        // Mississippi's default is taxable and under-collecting is the
+        // platform's liability.
+        //
+        // A cancellation fee (amountOverride) is not a sale of goods, so it is
+        // not taxed here. Whether a cancellation fee is taxable in Mississippi
+        // is a question for an accountant; charging nothing is the reading that
+        // does not over-collect from a buyer.
+        amountOverride !== undefined
+          ? 'EXEMPT'
+          : (isTaxClass(product.taxClass) ? product.taxClass : 'STANDARD'),
+        // Origin sourcing: the seller's location. Jackson and Tupelo are both
+        // inside this corridor and both charge above the state rate, so the city
+        // is refused rather than assumed when it is missing -- under-collecting
+        // is the platform's liability and is found by an auditor, not by a test.
+        // An EXEMPT sale needs no jurisdiction, so it is not blocked by a
+        // missing address.
+        amountOverride !== undefined
+          ? null
+          : resolveTaxCity(product.merchant?.physicalCity, product.merchant?.businessName),
       );
 
       const {
@@ -260,9 +322,7 @@ export class TransactionService {
         appliedCredits: distribution.appliedCredits
       };
 
-      // Normalize once, here, so an unrecognised method cannot reach the
-      // payment branches below and fall through as though nothing was owed.
-      const settlementMethod = normalizePaymentMethod(paymentMethod);
+
       const settledNow = settlesImmediately(settlementMethod, neighborPays);
 
       // Dual pricing. neighborPays is the CASH price and the whole split is
@@ -272,8 +332,32 @@ export class TransactionService {
       // never revenue, never split, and deliberately NOT added to
       // neighborPays, which the conservation tripwire checks against the split.
       const isDeferredCard = settlementMethod === 'STRIPE' && !settledNow;
-      const uplift = isDeferredCard ? computeCardUplift(neighborPays) : new Decimal(0);
-      const amountCharged = isDeferredCard ? cardPriceFromCashPrice(neighborPays) : neighborPays;
+
+      // Sales tax is charged to the buyer whatever they pay with. It is the
+      // state's money: never in the split, never in neighborPays, never in the
+      // conservation sum.
+      //
+      // The card uplift is part of taxable gross proceeds, so a card sale and a
+      // cash sale do not owe the same tax — the card buyer is buying at a higher
+      // price. That makes the card case circular (the uplift is grossed up over
+      // a total that includes tax on the uplift), so it is solved rather than
+      // sequenced. See cardPriceWithTax.
+      let taxCollected: Decimal;
+      let uplift: Decimal;
+      let amountCharged: Decimal;
+
+      if (isDeferredCard) {
+        const solved = cardPriceWithTax(neighborPays, distribution.taxRate);
+        taxCollected = solved.tax;
+        uplift = solved.uplift;
+        amountCharged = solved.amountCharged;
+      } else {
+        // Cash in person: no uplift exists, so gross proceeds are the cash price
+        // and the tax is the plain cash-basis figure from the split.
+        taxCollected = distribution.taxCollected;
+        uplift = new Decimal(0);
+        amountCharged = neighborPays.add(taxCollected);
+      }
 
       // 3. Create Transaction Record (with consumer state for CCV audit log)
       const neighborUser = await tx.user.findUnique({
@@ -295,6 +379,12 @@ export class TransactionService {
           nonprofitShare,
           platformFee,
           merchantNet,
+          // Sales tax, recorded as charged. The rate and class are stored
+          // alongside the amount because a filing has to reflect the rate in
+          // force on the day of the sale, and rates change.
+          taxCollected,
+          taxRate: distribution.taxRate,
+          taxClass: distribution.taxClass,
           paymentMethod,
           discountWaived,
           waivedToInitiativeId: discountWaived ? waivedToInitiativeId : null,

@@ -1,7 +1,9 @@
 
 import { CartItem, OrderAccounting, FiscalPolicy, User } from '../types';
 import {
-  CARD_PROCESSING_FEE,
+  cardCostUplift,
+  taxRateFor,
+  cardPriceWithTax,
   MERCHANT_PROFIT_RATE
 } from '../constants';
 
@@ -64,7 +66,10 @@ export const calculateOrderTotals = (
   policy: FiscalPolicy,
   isDiscountWaived: boolean = false,
   discountMode: 'PRICE_REDUCTION' | 'PLATFORM_CREDITS' = 'PRICE_REDUCTION',
-  appliedCredits: number = 0
+  appliedCredits: number = 0,
+  // Origin sourcing: the seller's city. Only Jackson and Tupelo add a local
+  // rate, so this changes the answer for two cities and nowhere else.
+  taxCity: string | null = null
 ) => {
   let totalMsrp = 0;
   let totalDiscount = 0;
@@ -72,6 +77,8 @@ export const calculateOrderTotals = (
   let totalDonation = 0;
   let totalPlatformFee = 0;
   let totalCogs = 0;
+  let totalTax = 0;
+  let singleRate: number | null = null;
 
   // The merchant/nonprofit/platform split is ALWAYS computed on the discounted (effective)
   // revenue, mirroring the canonical calculateDistribution: the three shares are identical
@@ -110,21 +117,58 @@ export const calculateOrderTotals = (
     totalDonation += acc.donation;
     totalPlatformFee += acc.platformFee;
     totalCogs += acc.totalCogs;
+
+    // Sales tax, per item, on the price the buyer actually pays for THIS item.
+    // Per item rather than on the cart total because a cart can mix a 5%
+    // grocery with a 7% craft -- a single cart-wide rate would be wrong for
+    // one of them, and in Meridian that mix is the normal case.
+    const itemTaxClass = item.product.taxClass ?? 'STANDARD';
+    const itemRate = taxRateFor(itemTaxClass, taxCity);
+    const itemTaxableBase = (isDiscountWaived || discountMode === 'PLATFORM_CREDITS')
+      ? item.product.price * item.quantity
+      : (item.product.price * (1 - rates.discountRate)) * item.quantity;
+    totalTax += itemTaxableBase * itemRate;
+    // Track whether the whole cart shares one rate. It matters only for card
+    // sales, where the uplift is itself taxable and the charged total has to be
+    // solved at a single rate. A mixed-rate card cart cannot reach a charge
+    // anyway -- marketplaceController refuses multi-item card checkout, because
+    // one session per item would mean several payment pages and several 30c
+    // fixed fees for one cart.
+    if (singleRate === null) singleRate = itemRate;
+    else if (singleRate !== itemRate) singleRate = NaN;
   });
 
   // If discount mode is PLATFORM_CREDITS, user pays full price (no immediate discount)
   const effectiveDiscount = (isDiscountWaived || discountMode === 'PLATFORM_CREDITS') ? 0 : totalDiscount;
   const subtotal = totalMsrp - effectiveDiscount;
-  const tax = subtotal * policy.taxRate;
+  // Rounded to whole cents, matching the server's HALF_UP cent quantization.
+  // This is the CASH-basis tax; a card sale replaces it with the solved figure
+  // below, which also taxes the uplift.
+  const cashBasisTax = Math.round(totalTax * 100) / 100;
   
-  const cardFee = paymentMethod === 'CARD' ? subtotal * CARD_PROCESSING_FEE : 0;
+  // Grossed up, matching the server. `subtotal * rate` under-quoted every card
+  // order -- the cart said $92.91 where Stripe charged $93.00 -- and the gap
+  // matters more now that the card price is the POSTED price rather than an
+  // add-on: a posted price has to equal what is charged.
+  // Card sales: the uplift is part of taxable gross proceeds, so the charged
+  // total is SOLVED at the cart's rate rather than grossed up over a pre-computed
+  // tax. This is what the server charges, so it is what the cart must display.
+  const solvedCard = (paymentMethod === 'CARD' && singleRate !== null && !Number.isNaN(singleRate))
+    ? cardPriceWithTax(subtotal, singleRate)
+    : null;
+  const cardFee = solvedCard
+    ? solvedCard.uplift
+    : (paymentMethod === 'CARD' ? cardCostUplift(subtotal + cashBasisTax) : 0);
 
   // Paying by cash or balance avoids the card processing fee entirely (balance payments are free).
   const feesSaved = (paymentMethod === 'CASH' || paymentMethod === 'BALANCE')
-    ? subtotal * CARD_PROCESSING_FEE
+    ? cardCostUplift(subtotal + cashBasisTax)
     : 0;
 
   // Total paid is subtotal + tax + card fee - applied credits
+  // A card sale's tax covers the uplift too, so it is larger than the cash-basis
+  // figure: the card buyer is buying at a higher price.
+  const tax = solvedCard ? solvedCard.tax : cashBasisTax;
   const totalPaid = Math.max(0, subtotal + tax + cardFee - appliedCredits);
 
   const accounting: OrderAccounting = {

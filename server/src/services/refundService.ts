@@ -1,6 +1,6 @@
 import { prisma } from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
-import { getStripe } from './stripeService';
+import { getStripe, connectedAccountAvailable } from './stripeService';
 import { logger } from '../utils/logger';
 
 const toCents = (d: Decimal | number | string): number =>
@@ -13,7 +13,21 @@ export class RefundService {
   // The platform treasury is debited the platform fee.
   // The nonprofit wallet is never touched on refund — they retain the donation and the
   // merchant retains the associated tax deduction incentive.
-  static async refundTransaction(transactionId: string, initiatedBy: string, requesterRole: string, reason?: string) {
+  static async refundTransaction(
+    transactionId: string,
+    initiatedBy: string,
+    requesterRole: string,
+    reason?: string,
+    /**
+     * Proceed even though the merchant's Stripe balance will not cover the
+     * reversal, accepting that the platform absorbs the shortfall.
+     *
+     * Only a platform admin can set this, and only deliberately. Without it a
+     * refund that cannot be recovered is refused rather than quietly costing
+     * the platform the merchant's entire net.
+     */
+    acknowledgeShortfall = false,
+  ) {
     const tx = await prisma.transaction.findUnique({
       where: { id: transactionId },
       include: {
@@ -62,7 +76,7 @@ export class RefundService {
       throw err;
     }
 
-    return await RefundService.refundCardTransaction(tx, initiatedBy, reason);
+    return await RefundService.refundCardTransaction(tx, initiatedBy, reason, requesterRole, acknowledgeShortfall);
   }
 
   static async getRefund(transactionId: string) {
@@ -90,7 +104,13 @@ export class RefundService {
    * The nonprofit's share is never reversed: the donation is final by policy, and
    * the buyer's refund is reduced by exactly that amount.
    */
-  static async refundCardTransaction(tx: any, initiatedBy: string, reason?: string) {
+  static async refundCardTransaction(
+    tx: any,
+    initiatedBy: string,
+    reason?: string,
+    requesterRole?: string,
+    acknowledgeShortfall = false,
+  ) {
     // Only a settled sale can be refunded. A PENDING card row means the customer
     // was redirected to Stripe and never completed, so there is nothing to return;
     // refunding it would pay out money that was never collected.
@@ -118,7 +138,25 @@ export class RefundService {
     }
 
     const stripe = getStripe();
-    const neighborRefundAmount: Decimal = tx.merchantNet.add(tx.platformFee);
+
+    // Sales tax is returned in full with the sale.
+    //
+    // It is the state's money, not Good Circles'. The goods came back, so the
+    // sale of goods is undone and Mississippi credits the tax on returned
+    // merchandise against the next return -- which makes refunding it
+    // cash-neutral to the platform. Retaining any part of it would mean either
+    // keeping tax already reclaimed from the state, or having overpaid the
+    // state on a sale that did not stand.
+    //
+    // The retained nonprofit contribution is therefore treated as a
+    // non-taxable retained amount. Whether that retention is itself taxable in
+    // Mississippi is a question for an accountant; returning all the tax is the
+    // reading that neither short-changes the buyer nor the state.
+    //
+    // Rows written before tax collection began carry 0 here, so their refunds
+    // are unchanged.
+    const taxRefund: Decimal = new Decimal(tx.taxCollected ?? 0);
+    const neighborRefundAmount: Decimal = tx.merchantNet.add(tx.platformFee).add(taxRefund);
 
     if (neighborRefundAmount.lte(0)) {
       const err: any = new Error(
@@ -127,6 +165,56 @@ export class RefundService {
       );
       err.status = 409;
       throw err;
+    }
+
+    // ── 0. Can the merchant's share actually be recovered? ───────────────
+    //
+    // Stripe lists this among its own marketplace best practices, and the
+    // reason is mechanical: a transfer reversal is only possible while the
+    // destination account still holds the funds. Checking AFTER refunding the
+    // card means discovering a shortfall that is already unrecoverable.
+    //
+    // The sums are lopsided. The platform earns $0.30 on a $93.00 order; a
+    // failed reversal costs it $86.70. That is the largest single exposure in
+    // this whole path -- far larger than the non-refundable donation it is
+    // usually discussed alongside.
+    let shortfallWarning: string | null = null;
+    if (tx.merchantTransferId && tx.merchantNet.gt(0) && tx.merchant?.stripeAccountId) {
+      try {
+        const available = await connectedAccountAvailable(tx.merchant.stripeAccountId);
+        if (new Decimal(available).lessThan(tx.merchantNet)) {
+          const short = tx.merchantNet.sub(new Decimal(available));
+          const detail =
+            `the merchant's Stripe balance holds $${available.toFixed(2)} but recovering this ` +
+            `refund needs $${tx.merchantNet.toFixed(2)}, leaving $${short.toFixed(2)} that ` +
+            'Good Circles would absorb';
+
+          if (!(acknowledgeShortfall && requesterRole === 'PLATFORM')) {
+            const err: any = new Error(
+              `This refund cannot be fully recovered: ${detail}. Nothing has been refunded. ` +
+              'A platform administrator can proceed anyway, which accepts the shortfall, or ' +
+              'wait until the merchant has the balance to cover it.'
+            );
+            err.status = 409;
+            err.shortfall = short.toString();
+            err.merchantAvailable = available;
+            throw err;
+          }
+          // Proceeding knowingly. Record why, so the loss is explicable later.
+          shortfallWarning = detail;
+          logger.warn('[Refund] proceeding with an unrecoverable refund by admin decision', {
+            transactionId: tx.id, initiatedBy, shortfall: short.toString(),
+          });
+        }
+      } catch (err: any) {
+        if (err?.status === 409) throw err;
+        // A balance we cannot read is not a reason to strand the buyer. Note it
+        // and continue -- the reversal below still reports its own failure.
+        shortfallWarning = `merchant balance could not be checked: ${err?.message ?? 'unknown error'}`;
+        logger.error('[Refund] balance pre-check failed; continuing', {
+          transactionId: tx.id, message: err?.message,
+        });
+      }
     }
 
     // ── 1. Make the buyer whole ──────────────────────────────────────────
@@ -143,6 +231,8 @@ export class RefundService {
             goodCirclesTransactionId: tx.id,
             initiatedBy,
             nonRefundableDonation: tx.nonprofitShare.toString(),
+            // Carried so a sales-tax filing can be reconciled from Stripe alone.
+            salesTaxReturned: taxRefund.toString(),
           },
         },
         { idempotencyKey: `gc-refund-buyer-${tx.id}` },
@@ -189,6 +279,37 @@ export class RefundService {
           stripeRefundId,
           message: reversalError,
         });
+
+        // Record the debt so it can be recovered from the merchant's next
+        // transfer. Stripe names this mechanism itself: reconcile what is owed
+        // back "by reducing subsequent transfer amounts or by reversing
+        // transfers". Without this the shortfall was only ever a log line, and
+        // a log line does not get the money back.
+        //
+        // Deliberately outside the transaction below: a failure to record the
+        // debt must not roll back the refund record, which is what stops the
+        // whole refund running twice.
+        if (tx.merchantId) {
+          try {
+            await prisma.merchant.update({
+              where: { id: tx.merchantId },
+              data: { owedToPlatform: { increment: tx.merchantNet } },
+            });
+            logger.warn('[Refund] shortfall recorded against the merchant', {
+              transactionId: tx.id,
+              merchantId: tx.merchantId,
+              amount: tx.merchantNet.toString(),
+            });
+          } catch (debtErr: any) {
+            // Now genuinely unrecoverable without a person. Say so loudly.
+            logger.error('[Refund] could not record the shortfall — manual recovery needed', {
+              transactionId: tx.id,
+              merchantId: tx.merchantId,
+              amount: tx.merchantNet.toString(),
+              message: debtErr?.message,
+            });
+          }
+        }
       }
     }
 
@@ -228,6 +349,7 @@ export class RefundService {
       merchantReversalId,
       buyerRefunded: neighborRefundAmount.toString(),
       donationRetained: tx.nonprofitShare.toString(),
+      salesTaxReturned: taxRefund.toString(),
       reversalFailed: !!reversalError,
     });
 
@@ -239,6 +361,9 @@ export class RefundService {
       // the merchant still owes the platform.
       merchantReversalFailed: !!reversalError,
       merchantReversalError: reversalError,
+      // Set when the refund was known in advance to be unrecoverable, or when
+      // the merchant's balance could not be read. Null on a clean refund.
+      shortfallWarning,
     };
   }
 }

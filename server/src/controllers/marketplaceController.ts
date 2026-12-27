@@ -6,7 +6,7 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import { sendCustomerReceiptEmail, sendMerchantOrderEmail } from '../services/emailService';
 import { normalizePaymentMethod } from '../lib/paymentMethod';
 import { GC_DISCOUNT_RATE, NONPROFIT_RATE, PLATFORM_RATE, neighborPaysFromTransaction } from '../lib/splitRates';
-import { CARD_RATE_PCT, CARD_RATE_FIXED } from '../lib/cardPricing';
+import { cardPriceFromCashPrice } from '../lib/cardPricing';
 
 /**
  * Product imagery comes from the merchant, or it is absent.
@@ -273,7 +273,23 @@ export const getListingDetail = async (req: Request, res: Response) => {
     const nonprofitShare = netProfit * NONPROFIT_RATE;
     const platformFee = netProfit * PLATFORM_RATE;
     const merchantNet = price - discountAmount - nonprofitShare - platformFee;
-    const cardProcessingFee = memberPrice * CARD_RATE_PCT + CARD_RATE_FIXED;
+    // The card price is the POSTED price, and the cash price is a discount from it.
+    //
+    // This ordering is not cosmetic. Card network rules distinguish a surcharge
+    // from a cash discount by which price is posted: posting the cash price and
+    // adding a fee for card is a surcharge, and surcharges are capped at 3% in
+    // the US, may never be applied to debit cards, and MUST be returned in full
+    // on a refund. Posting the card price and discounting for cash is neither,
+    // so none of those apply -- and the non-refundable card cost the refund
+    // policy relies on is only defensible in this shape.
+    //
+    // The fee is derived with cardPriceFromCashPrice, the same function checkout
+    // charges from. The old `memberPrice * PCT + FIXED` under-quoted by about
+    // nine cents, because recovering a percentage fee requires grossing up, not
+    // adding. A posted price that differs from the charged price is its own
+    // problem once the posted price is the card one.
+    const cardTotal = cardPriceFromCashPrice(memberPrice).toNumber();
+    const cardProcessingFee = Number((cardTotal - memberPrice).toFixed(2));
 
     // `...listing` spread the whole database row, cogs included, to anyone who
     // opened a product page. The fields a product page needs are named instead.
@@ -287,19 +303,41 @@ export const getListingDetail = async (req: Request, res: Response) => {
         yourDiscount: Math.round(discountAmount * 100) / 100,
         toYourNonprofit: Math.round(nonprofitShare * 100) / 100,
         platformFee: Math.round(platformFee * 100) / 100,
-        youPay: Math.round(memberPrice * 100) / 100,
+
+        // THE POSTED PRICE. This is the figure a product page shows as the
+        // price. Everything else on this object describes a discount from it.
+        youPay: cardTotal,
+
         payWithCard: {
-          processingFee: Math.round(cardProcessingFee * 100) / 100,
-          total: Math.round((memberPrice + cardProcessingFee) * 100) / 100,
+          processingFee: cardProcessingFee,
+          total: cardTotal,
         },
         // payWithBalance / savingsWithBalance described paying from a custodial
         // balance, removed on 22 December 2026. Cash is the remaining way to
-        // avoid a card fee, and it is settled in person.
+        // pay the lower price, and it is settled in person.
         payWithCash: {
           processingFee: 0,
           total: Math.round(memberPrice * 100) / 100,
         },
-        savingsWithCash: Math.round(cardProcessingFee * 100) / 100,
+        savingsWithCash: cardProcessingFee,
+
+        // What a refund returns, stated before the buyer pays rather than
+        // discovered afterwards. Stripe's dispute guidance asks for the refund
+        // policy as it appeared AT CHECKOUT, so these figures have to be on the
+        // page the buyer sees, not only in the terms.
+        refundTerms: {
+          basis: 'cash price',
+          refundIfReturned: Math.round((memberPrice - nonprofitShare) * 100) / 100,
+          nonRefundable: {
+            nonprofitContribution: Math.round(nonprofitShare * 100) / 100,
+            cardCost: cardProcessingFee,
+          },
+          summary:
+            `If you return this, we refund the cash price less your nonprofit contribution: ` +
+            `$${(memberPrice - nonprofitShare).toFixed(2)}. Your $${nonprofitShare.toFixed(2)} ` +
+            `contribution has already gone to the nonprofit you elected and is not returned, ` +
+            `and the $${cardProcessingFee.toFixed(2)} card cost is not returned.`,
+        },
       }
     });
   } catch (err: any) {

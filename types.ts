@@ -53,6 +53,8 @@ export interface Product {
    */
   cogs?: number;
   category: string;
+  /** Sales tax treatment, set per product: "STANDARD" | "GROCERY" | "EXEMPT". */
+  taxClass?: 'STANDARD' | 'GROCERY' | 'EXEMPT';
   merchantId: string;
   merchantName: string;
   /** Optional: ProductService has no image column yet (HELD-MIGRATION-product-image.md). */

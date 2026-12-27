@@ -192,6 +192,9 @@ export const refundTransaction = async (req: AuthRequest, res: Response) => {
       req.user.id,
       'PLATFORM',
       typeof req.body?.reason === 'string' ? req.body.reason : undefined,
+      // An unrecoverable refund is refused unless an admin says to proceed.
+      // Explicit, per-refund, and never defaulted on.
+      req.body?.acknowledgeShortfall === true,
     );
 
     logger.warn('[Admin] refund issued', {

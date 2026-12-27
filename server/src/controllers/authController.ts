@@ -53,7 +53,11 @@ const registerSchema = z.object({
   // stayed permanently empty, and the agreement the merchant is told is
   // "legally binding and timestamped" was recorded nowhere at all.
   physicalAddress: z.string().trim().max(200).optional(),
-  physicalCity: z.string().trim().max(100).optional(),
+  // Required for merchants: Mississippi sources sales tax to the seller's
+  // location, and Jackson and Tupelo charge above the state rate. A merchant
+  // without a city cannot be taxed correctly, and the shortfall is the
+  // platform's to pay. Optional for every other role.
+  physicalCity: z.string().trim().min(1).max(100).optional(),
   physicalState: z.string().trim().max(50).optional(),
   physicalZip: z.string().trim().max(20).optional(),
   agreementVersion: z.string().trim().max(32).optional(),

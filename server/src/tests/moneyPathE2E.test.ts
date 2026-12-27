@@ -52,6 +52,7 @@ let TransactionService: any;
 let handleWebhook: any;
 let payoutTransaction: any;
 let cardPriceFromCashPrice: any;
+let cardPriceWithTax: any;
 let cardCostUplift: any;
 
 const uniq = `e2e-${Date.now()}`;
@@ -66,7 +67,7 @@ beforeAll(async () => {
   ({ TransactionService } = await import('../services/transactionService'));
   ({ handleWebhook } = await import('../controllers/paymentController'));
   ({ payoutTransaction } = await import('../services/transferService'));
-  ({ cardPriceFromCashPrice, cardCostUplift } = await import('../lib/cardPricing'));
+  ({ cardPriceFromCashPrice, cardCostUplift, cardPriceWithTax } = await import('../lib/cardPricing'));
 
   // ── Seed the smallest world in which a sale is possible ──────────────────
   const npUser = await prisma.user.create({
@@ -84,7 +85,7 @@ beforeAll(async () => {
   });
   const merchant = await prisma.merchant.create({
     data: {
-      userId: mUser.id, businessName: 'E2E Test Farm', businessType: 'FARM',
+      userId: mUser.id, businessName: 'E2E Test Farm', businessType: 'FARM', physicalCity: 'Meridian',
       isVerified: true, stripeAccountId: 'acct_m_e2e',
     },
   });
@@ -136,12 +137,29 @@ describe('a card sale, end to end', () => {
     expect(row.status).toBe('PENDING');
     expect(row.completedAt).toBeNull();
 
-    // Dual pricing: charged the grossed-up card price, uplift recorded.
-    const expectedCard = Number(cardPriceFromCashPrice(45));
-    expect(Number(row.amountCharged)).toBeCloseTo(expectedCard, 2);
-    expect(Number(row.cardCostUplift)).toBeCloseTo(Number(cardCostUplift(45)), 2);
+    // Mississippi sales tax at the state rate. Meridian carries no local rate.
+    //
+    // The card uplift is part of taxable gross proceeds, so the charged total,
+    // the uplift and the tax are solved together rather than computed in
+    // sequence -- the uplift is grossed up over a total that includes the tax
+    // ON the uplift. Derived from the solver here so this assertion cannot go
+    // stale if a rate changes.
+    const solved = cardPriceWithTax(45, 0.07);
+    expect(Number(row.taxRate)).toBeCloseTo(0.07, 4);
+    expect(row.taxClass).toBe('STANDARD');
+    expect(Number(row.taxCollected)).toBeCloseTo(Number(solved.tax), 2);
+    expect(Number(row.amountCharged)).toBeCloseTo(Number(solved.amountCharged), 2);
+    expect(Number(row.cardCostUplift)).toBeCloseTo(Number(solved.uplift), 2);
 
-    // The uplift is pass-through and must NOT be in the split.
+    // Tax is charged on the cash price PLUS the uplift, so it exceeds the
+    // cash-basis figure of $3.15 that a cash buyer would owe.
+    expect(Number(row.taxCollected)).toBeGreaterThan(3.15);
+
+    // The three parts sum to exactly what is charged, with no stray cent.
+    expect(45 + Number(solved.uplift) + Number(solved.tax)).toBeCloseTo(Number(solved.amountCharged), 2);
+
+    // The uplift and the tax are both pass-through and must NOT be in the
+    // split. The split still sums to the cash price of the goods, exactly.
     const split = Number(row.merchantNet) + Number(row.nonprofitShare) + Number(row.platformFee);
     expect(split).toBeCloseTo(45, 2);
 
@@ -150,7 +168,9 @@ describe('a card sale, end to end', () => {
     // what actually goes to Stripe and what must be asserted.
     expect(sessionsCreate).toHaveBeenCalledTimes(1);
     const sessionArg = sessionsCreate.mock.calls[0][0];
-    expect(sessionArg.line_items[0].price_data.unit_amount).toBe(Math.round(expectedCard * 100));
+    expect(sessionArg.line_items[0].price_data.unit_amount).toBe(
+      Math.round(Number(solved.amountCharged) * 100)
+    );
     // The charge is grouped so both payout legs reconcile back to this sale.
     expect(sessionArg.payment_intent_data.transfer_group).toBe(ids.tx);
 
