@@ -547,7 +547,17 @@ export const setupStripe = async (req: AuthRequest, res: Response) => {
     if (!nonprofit.stripeAccountId) {
       // Created with type 'nonprofit' so the account's metadata distinguishes
       // it from a merchant in the Stripe dashboard and in reconciliation.
-      const account = await createConnectAccount(req.user.email, 'nonprofit');
+      // From the database, not the token: the access token carries no email.
+      const owner = await prisma.user.findUnique({
+        where: { id: req.user.id },
+        select: { email: true },
+      });
+      if (!owner?.email) {
+        return res.status(409).json({
+          error: 'We could not find an email address on your account, and Stripe requires one. Please contact support@goodcircles.org.',
+        });
+      }
+      const account = await createConnectAccount(owner.email, 'nonprofit');
       // Persisted before the link is generated: if link creation fails we must
       // not orphan a Stripe account and create a second one on the next call.
       nonprofit = await prisma.nonprofit.update({

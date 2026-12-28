@@ -107,3 +107,32 @@ describe('payout protections', () => {
     expect(v1AccountsUpdate).not.toHaveBeenCalled();
   });
 });
+
+describe('the contact email', () => {
+  /**
+   * Found in production, not in a test. The access token is signed with
+   * { sub, role } only, so req.user.email was undefined, and that undefined
+   * travelled all the way to Stripe, which answered:
+   *
+   *   "configuration.recipient: If configuration.recipient is supplied, the
+   *    Account must have a contact email."
+   *
+   * Every earlier test called createConnectAccount with a literal address, so
+   * none of them could have caught it. These assert the guard itself.
+   */
+  it.each([undefined, null, '', '   ', 'not-an-address'])(
+    'refuses to create an account with %p as the contact email',
+    async (bad) => {
+      await expect(createConnectAccount(bad as any, 'merchant')).rejects.toThrow(
+        /requires a contact email/i,
+      );
+      expect(accountsV2Create).not.toHaveBeenCalled();
+    },
+  );
+
+  it('passes a real address through as contact_email', async () => {
+    await createConnectAccount('shop@goodcircles.org', 'merchant');
+    const [params] = accountsV2Create.mock.calls[0] as any[];
+    expect(params.contact_email).toBe('shop@goodcircles.org');
+  });
+});

@@ -363,7 +363,17 @@ export const setupStripe = async (req: AuthRequest, res: Response) => {
     if (!merchant) return res.status(404).json({ error: 'Merchant profile not found' });
 
     if (!merchant.stripeAccountId) {
-      const account = await createConnectAccount(req.user.email, 'merchant');
+      // From the database, not the token: the access token carries no email.
+      const owner = await prisma.user.findUnique({
+        where: { id: req.user.id },
+        select: { email: true },
+      });
+      if (!owner?.email) {
+        return res.status(409).json({
+          error: 'We could not find an email address on your account, and Stripe requires one. Please contact support@goodcircles.org.',
+        });
+      }
+      const account = await createConnectAccount(owner.email, 'merchant');
       merchant = await prisma.merchant.update({
         where: { id: merchant.id },
         data: { stripeAccountId: account.id }

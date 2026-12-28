@@ -69,6 +69,16 @@ const ACCOUNTS_V2_API_VERSION = '2026-12-16.endive';
  * part of unbreaking this, so it is left alone and flagged.
  */
 export const createConnectAccount = async (email: string, type: 'merchant' | 'nonprofit') => {
+  // Stripe refuses the account outright when configuration.recipient is
+  // supplied without a contact email, and the error it returns names the
+  // request field rather than the cause. This was reached in production with
+  // `undefined`, read from a JWT that never carried an email. Fail here, where
+  // the message can say what is actually wrong.
+  if (!email || !email.includes('@')) {
+    throw new Error(
+      `createConnectAccount requires a contact email for the ${type}; received ${JSON.stringify(email)}`,
+    );
+  }
   const stripe = getStripe();
   const account = await stripe.v2.core.accounts.create({
     contact_email: email,

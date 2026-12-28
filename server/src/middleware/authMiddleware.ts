@@ -5,7 +5,19 @@ export interface AuthRequest extends Request {
   user?: {
     id: string;
     role: string;
-    email: string;
+    /**
+     * OPTIONAL, AND IN PRACTICE ALWAYS UNDEFINED.
+     *
+     * The access token is signed with { sub, role } only -- see tokenUtils --
+     * so nothing ever populates this. It was typed `string` until a live
+     * Stripe call failed with "the Account must have a contact email", having
+     * been handed `undefined` all the way from here. The decoded token is cast
+     * to `any`, so the compiler could not catch it.
+     *
+     * Read the address from the database instead. Leaving this optional makes
+     * the compiler force that choice rather than letting it slip through.
+     */
+    email?: string;
   };
 }
 
