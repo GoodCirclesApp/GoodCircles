@@ -6,6 +6,14 @@ import { logger } from '../utils/logger';
 const toCents = (d: Decimal | number | string): number =>
   Math.round(new Decimal(d as any).toNumber() * 100);
 
+/**
+ * How long after a sale settles a refund may still be requested, in days.
+ *
+ * Matches what the merchant and neighbour guides promise. A platform admin is
+ * not bound by it -- see the check itself for why.
+ */
+export const REFUND_WINDOW_DAYS = Number(process.env.REFUND_WINDOW_DAYS ?? 14);
+
 export class RefundService {
   // Partial refund policy: the nonprofit donation is non-refundable once disbursed.
   // The neighbor receives back: merchantNet + platformFee (= neighborPays - nonprofitShare).
@@ -51,6 +59,38 @@ export class RefundService {
     }
 
     if (tx.refund) throw new Error('Transaction has already been refunded');
+
+    // ── The refund window ────────────────────────────────────────────────
+    //
+    // Until now there was none: a refund could be demanded any time, forever,
+    // while both guides told buyers and merchants a sale was settled after 14
+    // days. The guides promised a limit the system did not have.
+    //
+    // The clock runs from when the sale SETTLED, not from delivery, because no
+    // delivery date is recorded anywhere. For a local marketplace where most
+    // goods change hands in person those are usually the same day, but for
+    // anything posted they are not, and the guides say "of purchase" to match
+    // what is actually enforced rather than describing a date we cannot see.
+    //
+    // A platform admin is deliberately exempt. Chargebacks arrive for up to 120
+    // days whatever this says, courts and card networks do not care about a
+    // marketplace's window, and refusing a refund the platform has already been
+    // ordered to make would be worse than useless. The window governs what a
+    // buyer or a merchant can do unilaterally; it is not a cap on the business.
+    const settledAt = tx.completedAt ?? tx.createdAt;
+    if (!isAdmin && settledAt) {
+      const ageDays = (Date.now() - settledAt.getTime()) / 86400_000;
+      if (ageDays > REFUND_WINDOW_DAYS) {
+        const err: any = new Error(
+          `This sale is outside the ${REFUND_WINDOW_DAYS}-day refund window ` +
+          `(settled ${Math.floor(ageDays)} days ago). Contact support if you ` +
+          `believe it should still be refunded.`,
+        );
+        err.status = 409;
+        err.code = 'REFUND_WINDOW_CLOSED';
+        throw err;
+      }
+    }
 
     // EVERY refund goes through Stripe. The custodial-wallet refund path that
     // used to live here is gone.
