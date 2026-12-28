@@ -33,44 +33,88 @@ export const getStripe = (): Stripe => {
  */
 export const MERCHANT_PAYOUT_DELAY_DAYS = Number(process.env.MERCHANT_PAYOUT_DELAY_DAYS ?? 7);
 
+/**
+ * The API version used ONLY for Accounts v2 and Balance Settings.
+ *
+ * The client above pins 2025-01-27.acacia, and both of those calls are refused
+ * on it: account creation rejects the v2 `configuration` shape, and Balance
+ * Settings answers "To use `payments`, your API version must be on
+ * 2025-08-27.preview or newer". Rather than move the global pin -- which would
+ * silently change behaviour of every other v1 call in this service -- the two
+ * calls that need a newer version ask for it per request. Everything else stays
+ * exactly where it was.
+ */
+const ACCOUNTS_V2_API_VERSION = '2026-12-16.endive';
+
+/**
+ * Create the Stripe account a merchant or nonprofit is paid through.
+ *
+ * This uses Accounts v2. It is not a modernisation: Stripe REFUSES v1
+ * `accounts.create` for this platform outright --
+ *
+ *   "Stripe no longer recommends Accounts v1 for new Connect integrations.
+ *    Create connected accounts with POST /v2/core/accounts instead."
+ *
+ * -- and returns it as an error, not a warning. Pinning the API version does
+ * not help; it was verified against 2025-01-27.acacia, the version this client
+ * pins, and refused there too. The v1 call could therefore never have
+ * succeeded, which is why both live and test mode held zero connected accounts:
+ * not "nobody has onboarded yet" but "onboarding has never once worked".
+ *
+ * Capability requests are kept exactly as v1 asked for them. Strictly, a
+ * connected account here only RECEIVES transfers -- charges are made on the
+ * platform under separate charges and transfers -- so `card_payments` is not
+ * needed and asking for it adds identity requirements a merchant must clear for
+ * no functional gain. That is a product decision about onboarding burden, not
+ * part of unbreaking this, so it is left alone and flagged.
+ */
 export const createConnectAccount = async (email: string, type: 'merchant' | 'nonprofit') => {
   const stripe = getStripe();
-  const isMerchant = type === 'merchant';
-  const account = await stripe.accounts.create({
-    type: 'express',
-    email,
-    capabilities: {
-      card_payments: { requested: true },
-      transfers: { requested: true },
+  const account = await stripe.v2.core.accounts.create({
+    contact_email: email,
+    identity: { country: 'US' },
+    dashboard: 'express',
+    // The platform collects the fees and carries the losses. This is what makes
+    // the platform, not the merchant, liable for a refund or chargeback -- and
+    // is why the payout hold below has to exist at all.
+    defaults: {
+      responsibilities: { fees_collector: 'application', losses_collector: 'application' },
     },
-    settings: {
-      payouts: {
-        schedule: isMerchant
-          // Hold merchant funds long enough that a return can still be clawed back.
-          ? { interval: 'daily', delay_days: MERCHANT_PAYOUT_DELAY_DAYS }
-          // A nonprofit's share is non-refundable by policy, so their transfers
-          // are never reversed and there is nothing a delay would protect. Local
-          // nonprofits get their money as fast as Stripe allows.
-          : { interval: 'daily', delay_days: 'minimum' },
-        // Lets Stripe recover from the merchant's bank when a reversal takes the
-        // account negative -- the backstop for a return that arrives after payout.
-        // Deliberately NOT set for nonprofits: debiting a small charity's bank
-        // account is a decision a person should make, not an automatic setting.
-        debit_negative_balances: isMerchant,
-      },
+    configuration: {
+      merchant: { capabilities: { card_payments: { requested: true } } },
+      recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
     },
     metadata: { type },
-  });
+  } as any, { apiVersion: ACCOUNTS_V2_API_VERSION } as any);
+
+  // v2 does not carry payout settings on the account, so they cannot be set in
+  // the call above the way v1 did. They have to be applied separately, and
+  // until they are the account sits on Stripe's defaults -- which for a
+  // nonprofit means Stripe may debit their bank account. Do not skip this.
+  await applyPayoutProtections(account.id, type);
   return account;
 };
 
 /**
- * Apply the payout delay and negative-balance settings to an account that
- * already exists. Accounts created before 26 December got Stripe's defaults
- * (daily rolling payout, no bank recovery), which is exactly the configuration
- * that makes a refund unrecoverable.
+ * Apply the payout hold and negative-balance settings to an account.
  *
- * Safe to call repeatedly; Stripe treats it as a no-op when the values match.
+ * Under Accounts v2 these live in Balance Settings, per connected account, not
+ * in `settings.payouts` on the account object. Verified against Stripe: setting
+ * `delay_days_override` on one account moved it to 7 while the platform's own
+ * default stayed at 2, so holds really are per-merchant and the reservation of
+ * rights in the terms describes something the system can actually do.
+ *
+ * Two defaults here are traps, both confirmed against a freshly created v2
+ * account:
+ *
+ *   - `delay_days` defaults to 2, not to anything resembling a hold.
+ *   - `debit_negative_balances` defaults to TRUE. Left alone, Stripe would be
+ *     authorised to pull from a small charity's bank account to cover a
+ *     negative balance. It is set to false for nonprofits deliberately and
+ *     explicitly; that is a decision a person should make, not a default.
+ *
+ * Safe to call repeatedly. Note that delay_days counts BUSINESS days for US
+ * accounts, so 7 here is nine to eleven calendar days.
  */
 export const applyPayoutProtections = async (
   accountId: string,
@@ -78,16 +122,23 @@ export const applyPayoutProtections = async (
 ) => {
   const stripe = getStripe();
   const isMerchant = type === 'merchant';
-  return stripe.accounts.update(accountId, {
-    settings: {
-      payouts: {
-        schedule: isMerchant
-          ? { interval: 'daily', delay_days: MERCHANT_PAYOUT_DELAY_DAYS }
-          : { interval: 'daily', delay_days: 'minimum' },
+  return (stripe as any).balanceSettings.update(
+    {
+      payments: {
+        settlement_timing: isMerchant
+          // Hold merchant funds long enough that a return can still be recovered.
+          ? { delay_days_override: MERCHANT_PAYOUT_DELAY_DAYS }
+          // A nonprofit's share is non-refundable by policy, so their transfers
+          // are never reversed and there is nothing a delay would protect. An
+          // empty override returns the account to Stripe's lowest permitted
+          // value -- local nonprofits get their money as fast as Stripe allows.
+          : { delay_days_override: '' },
         debit_negative_balances: isMerchant,
+        payouts: { schedule: { interval: 'daily' } },
       },
     },
-  });
+    { stripeAccount: accountId, apiVersion: ACCOUNTS_V2_API_VERSION },
+  );
 };
 
 /**
