@@ -254,8 +254,27 @@ export class RefundService {
     }
 
     // ── 2. Recover the merchant's share ──────────────────────────────────
+    //
+    // If the share was never transferred -- the ordinary case now, since it is
+    // held in the platform balance until the return window closes -- there is
+    // nothing to recover. Cancel the pending transfer so it never fires. This
+    // is the whole point of deferring: no reversal, no failed reversal, no debt
+    // to chase, and no dependence on the merchant's balance still holding the
+    // money. The reversal path below only runs for a sale already paid out.
     let merchantReversalId: string | null = null;
     let reversalError: string | null = null;
+
+    if (!tx.merchantTransferId && tx.merchantTransferDueAt) {
+      await prisma.transaction.update({
+        where: { id: tx.id },
+        data: { merchantTransferDueAt: null },
+      });
+      logger.info('[Refund] cancelled a scheduled merchant transfer; nothing to reverse', {
+        transactionId: tx.id,
+        amount: tx.merchantNet.toString(),
+      });
+    }
+
     if (tx.merchantTransferId && tx.merchantNet.gt(0)) {
       try {
         const reversal = await stripe.transfers.createReversal(

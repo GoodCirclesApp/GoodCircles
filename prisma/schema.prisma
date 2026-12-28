@@ -570,6 +570,11 @@ model Transaction {
   /// Separate columns, not one status, because the legs fail independently: a
   /// retry must never re-send a leg that already went out.
   merchantTransferId   String?
+  /// When the merchant's share becomes due to transfer. Set at sale time to the
+  /// end of the return window; the money sits in the platform balance until
+  /// then, so a refund inside the window needs no reversal at all. Cleared on
+  /// refund so a cancelled sale never pays out.
+  merchantTransferDueAt DateTime?
   nonprofitTransferId  String?
   /// PENDING | PARTIAL | COMPLETE | FAILED. PARTIAL means one leg is out and
   /// the other is not, which is the state that needs a human.

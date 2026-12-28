@@ -210,30 +210,56 @@ describe('a card sale, end to end', () => {
     expect(Number(row.cardCostUplift)).toBeGreaterThanOrEqual(Number(row.processorFeeActual) - 0.01);
   });
 
-  it('pays the merchant and the nonprofit once settled', async () => {
-    transfersCreate
-      .mockResolvedValueOnce({ id: 'tr_m_e2e' })
-      .mockResolvedValueOnce({ id: 'tr_np_e2e' });
+  it('pays the nonprofit at once and holds the merchant share', async () => {
+    transfersCreate.mockResolvedValueOnce({ id: 'tr_np_e2e' });
+
+    const out = await payoutTransaction(ids.tx);
+    // Not PARTIAL: the merchant share is waiting by design, not missing.
+    expect(out.status).toBe('SCHEDULED');
+
+    const row = await prisma.transaction.findUnique({ where: { id: ids.tx } });
+    expect(row.nonprofitTransferId).toBe('tr_np_e2e');
+    expect(row.merchantTransferId).toBeNull();
+    expect(row.merchantTransferDueAt).not.toBeNull();
+
+    // Exactly one transfer went out, and it was the nonprofit's.
+    const calls = transfersCreate.mock.calls;
+    expect(calls).toHaveLength(1);
+    expect(calls[0][0].amount).toBe(Math.round(Number(row.nonprofitShare) * 100));
+    expect(calls[0][0].destination).toBe('acct_np_e2e');
+    expect(calls[0][0].transfer_group).toBe(ids.tx);
+  });
+
+  it('is idempotent while held: a replayed payout sends nothing further', async () => {
+    const before = transfersCreate.mock.calls.length;
+    const out = await payoutTransaction(ids.tx);
+    expect(out.status).toBe('SCHEDULED');
+    expect(transfersCreate.mock.calls.length).toBe(before);
+  });
+
+  it('pays the merchant once the return window has closed', async () => {
+    // Move the due date into the past, as the passage of time would.
+    await prisma.transaction.update({
+      where: { id: ids.tx },
+      data: { merchantTransferDueAt: new Date(Date.now() - 86400_000) },
+    });
+    transfersCreate.mockResolvedValueOnce({ id: 'tr_m_e2e' });
 
     const out = await payoutTransaction(ids.tx);
     expect(out.status).toBe('COMPLETE');
 
     const row = await prisma.transaction.findUnique({ where: { id: ids.tx } });
     expect(row.merchantTransferId).toBe('tr_m_e2e');
-    expect(row.nonprofitTransferId).toBe('tr_np_e2e');
     expect(row.transferStatus).toBe('COMPLETE');
 
-    const calls = transfersCreate.mock.calls;
-    expect(calls[0][0].amount).toBe(Math.round(Number(row.merchantNet) * 100));
-    expect(calls[0][0].destination).toBe('acct_m_e2e');
-    expect(calls[1][0].amount).toBe(Math.round(Number(row.nonprofitShare) * 100));
-    expect(calls[1][0].destination).toBe('acct_np_e2e');
+    const last = transfersCreate.mock.calls.at(-1)![0];
+    expect(last.amount).toBe(Math.round(Number(row.merchantNet) * 100));
+    expect(last.destination).toBe('acct_m_e2e');
     // Both legs share the transfer_group so they reconcile to one sale.
-    expect(calls[0][0].transfer_group).toBe(ids.tx);
-    expect(calls[1][0].transfer_group).toBe(ids.tx);
+    expect(last.transfer_group).toBe(ids.tx);
   });
 
-  it('is idempotent: a replayed payout sends nothing further', async () => {
+  it('is idempotent once paid: a replayed payout sends nothing further', async () => {
     const before = transfersCreate.mock.calls.length;
     const out = await payoutTransaction(ids.tx);
     expect(out.status).toBe('COMPLETE');

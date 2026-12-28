@@ -24,13 +24,42 @@ import { logger } from '../utils/logger';
 
 export type TransferOutcome = {
   transactionId: string;
-  status: 'COMPLETE' | 'PARTIAL' | 'FAILED' | 'SKIPPED';
+  /**
+   * SCHEDULED means the nonprofit has been paid and the merchant's share is
+   * deliberately waiting out the return window. It is a healthy state, NOT a
+   * half-finished one -- which is exactly why it is not PARTIAL. PARTIAL raises
+   * a critical alert for a real outstanding obligation, and routing every
+   * ordinary sale through that would bury the genuine ones.
+   */
+  status: 'COMPLETE' | 'SCHEDULED' | 'PARTIAL' | 'FAILED' | 'SKIPPED';
   merchantTransferId: string | null;
   nonprofitTransferId: string | null;
+  /** When the merchant leg is held, the moment it becomes due. */
+  merchantTransferDueAt?: Date | null;
   /** Why nothing was sent, when status is SKIPPED. */
   skippedReason?: string;
   errors: Array<{ leg: 'merchant' | 'nonprofit'; message: string }>;
 };
+
+/**
+ * How long the merchant's share stays in the PLATFORM balance before being
+ * transferred -- the return window, in calendar days.
+ *
+ * This replaces the Stripe payout hold, which is proven not to work for this
+ * flow. A fully onboarded test merchant configured with delay_days = 7 received
+ * a transfer whose balance transaction came back available_on the SAME DAY it
+ * was created. Stripe's delay_days governs direct and on_behalf_of charges;
+ * separate charges and transfers, which is what Good Circles uses, are outside
+ * it. The money was spendable immediately and the clawback risk was never
+ * actually reduced.
+ *
+ * Holding the TRANSFER rather than the payout removes the failure mode instead
+ * of mitigating it: a refund inside the window has nothing to reverse, because
+ * nothing has left the platform.
+ */
+export const MERCHANT_TRANSFER_HOLD_DAYS = Number(
+  process.env.MERCHANT_TRANSFER_HOLD_DAYS ?? process.env.MERCHANT_PAYOUT_DELAY_DAYS ?? 7,
+);
 
 const toCents = (d: Decimal | number | string): number =>
   Math.round(new Decimal(d as any).toNumber() * 100);
@@ -149,9 +178,27 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
   // reduced to zero but is never negative, and whatever is left stays owed
   // against the transfer after it. A single bad return does not take a
   // merchant's whole next month.
+  // ── Is the merchant's share due yet? ─────────────────────────────────────
+  //
+  // Set once, from the sale, so that retries and restarts cannot keep pushing
+  // the date outwards and strand a merchant's money. A transaction that already
+  // has a transfer id is past all of this.
+  let merchantDueAt = tx.merchantTransferDueAt ?? null;
+  if (!tx.merchantTransferId && merchantCents > 0 && !merchantDueAt) {
+    merchantDueAt = new Date(
+      (tx.createdAt ?? new Date()).getTime() + MERCHANT_TRANSFER_HOLD_DAYS * 86400_000,
+    );
+    await prisma.transaction.update({
+      where: { id: tx.id },
+      data: { merchantTransferDueAt: merchantDueAt },
+    });
+  }
+  const merchantHeld = !!merchantDueAt && merchantDueAt.getTime() > Date.now();
+  out.merchantTransferDueAt = merchantDueAt;
+
   let merchantPayoutCents = merchantCents;
   let recoveredCents = 0;
-  if (tx.merchantId && merchantCents > 0) {
+  if (!merchantHeld && tx.merchantId && merchantCents > 0) {
     try {
       const m = await prisma.merchant.findUnique({
         where: { id: tx.merchantId },
@@ -181,7 +228,15 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
   // A transfer of zero is not a transfer. When the whole payout went to the
   // debt, record the recovery and skip the Stripe call rather than sending it an
   // amount of 0, which it rejects.
-  if (recoveredCents > 0 && merchantPayoutCents === 0 && !tx.merchantTransferId) {
+  if (merchantHeld) {
+    // Held on purpose. The money stays in the platform balance, where a refund
+    // can simply not send it rather than having to chase it back.
+    logger.info('[Transfer] merchant share held until the return window closes', {
+      transactionId: tx.id,
+      dueAt: merchantDueAt?.toISOString(),
+      amount: (merchantCents / 100).toFixed(2),
+    });
+  } else if (recoveredCents > 0 && merchantPayoutCents === 0 && !tx.merchantTransferId) {
     try {
       await prisma.merchant.update({
         where: { id: tx.merchantId as string },
@@ -198,7 +253,7 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
         transactionId: tx.id, message: err?.message,
       });
     }
-  } else if (!tx.merchantTransferId && merchantPayoutCents > 0) {
+  } else if (!merchantHeld && !tx.merchantTransferId && merchantPayoutCents > 0) {
     try {
       const transfer = await stripe.transfers.create(
         {
@@ -268,7 +323,10 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
   const merchantDone = !!out.merchantTransferId || merchantCents === 0;
   const nonprofitDone = !!out.nonprofitTransferId || nonprofitCents === 0;
 
-  if (merchantDone && nonprofitDone) out.status = 'COMPLETE';
+  if (merchantHeld && nonprofitDone && !out.errors.length) {
+    // Everything that was due has been sent. The rest is waiting by design.
+    out.status = 'SCHEDULED';
+  } else if (merchantDone && nonprofitDone) out.status = 'COMPLETE';
   else if (out.merchantTransferId || out.nonprofitTransferId) out.status = 'PARTIAL';
   else out.status = 'FAILED';
 
@@ -297,7 +355,13 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
     throw alertErr;
   }
 
-  if (out.status === 'FAILED') {
+  if (out.status === 'SCHEDULED') {
+    logger.info('[Transfer] nonprofit paid; merchant share scheduled', {
+      transactionId: tx.id,
+      nonprofitTransferId: out.nonprofitTransferId,
+      merchantDueAt: merchantDueAt?.toISOString(),
+    });
+  } else if (out.status === 'FAILED') {
     logger.error('[Transfer] payout failed; nothing was sent', {
       transactionId: tx.id,
       errors: out.errors,
@@ -327,7 +391,19 @@ export async function payoutPending(limit = 50): Promise<TransferOutcome[]> {
     where: {
       status: 'COMPLETED',
       paymentMethod: { not: 'INTERNAL' },
-      OR: [{ merchantTransferId: null }, { nonprofitTransferId: null }],
+      OR: [
+        // A merchant leg is a candidate only once its hold has expired. Without
+        // this the sweep would re-read every held sale on every run and log a
+        // hold notice each time.
+        {
+          merchantTransferId: null,
+          OR: [
+            { merchantTransferDueAt: null },
+            { merchantTransferDueAt: { lte: new Date() } },
+          ],
+        },
+        { nonprofitTransferId: null },
+      ],
     },
     orderBy: { createdAt: 'asc' },
     take: limit,

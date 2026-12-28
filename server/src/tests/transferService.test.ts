@@ -39,6 +39,13 @@ const txRow = (over: Record<string, any> = {}) => ({
   appliedCredits: 0,
   merchantTransferId: null,
   nonprofitTransferId: null,
+  // These cases are about HOW a merchant leg is sent -- amounts, idempotency
+  // keys, partial failure -- not about when. The merchant share is now held in
+  // the platform balance until the return window closes, so the fixture is a
+  // sale whose window has already passed and whose transfer is therefore due.
+  // Deferral itself is covered in deferredMerchantTransfer.test.ts.
+  createdAt: new Date(Date.now() - 30 * 86400_000),
+  merchantTransferDueAt: new Date(Date.now() - 23 * 86400_000),
   merchant: { id: 'm_1', stripeAccountId: 'acct_merchant' },
   nonprofit: { id: 'n_1', stripeAccountId: 'acct_nonprofit' },
   ...over,
