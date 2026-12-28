@@ -23,7 +23,7 @@ import { UserRole } from './types';
 export type ActiveView =
   | 'MAIN' | 'LEADERBOARD' | 'FAQ' | 'TIMELINE' | 'COMMUNITY_NEEDS' | 'PROJECTS'
   | 'TAX_CENTER' | 'PUBLIC_LEDGER' | 'SOCIAL_HUB' | 'IMPACT_MAP' | 'GOVERNANCE'
-  | 'NETTING' | 'ADMIN_NETTING' | 'COOP' | 'ADMIN_COOP' | 'CREDITS' | 'REFERRALS'
+  | 'NETTING' | 'ADMIN_NETTING' | 'ADMIN_RECONCILIATION' | 'COOP' | 'ADMIN_COOP' | 'CREDITS' | 'REFERRALS'
   | 'SCHEDULE' | 'DATA_COOP' | 'ADMIN_DATA_COOP' | 'CDFI_DASHBOARD' | 'BENEFITS'
   | 'SUPPLY_CHAIN' | 'ADMIN_IMPACT' | 'MUNICIPAL_PORTAL' | 'MERCHANT_INCENTIVES'
   | 'PROFILE' | 'NONPROFIT_SELECTION' | 'ORDER_HISTORY' | 'IMPACT'
@@ -83,6 +83,8 @@ export const VIEW_ROLES: Record<ActiveView, UserRole[]> = {
   // Administration. Nobody else, ever.
   ADMIN_PORTAL: ADMIN_ONLY,
   ADMIN_NETTING: ADMIN_ONLY,
+  // Reads the whole platform's money. Admin only, never a viewer-shared view.
+  ADMIN_RECONCILIATION: ADMIN_ONLY,
   ADMIN_COOP: ADMIN_ONLY,
   ADMIN_DATA_COOP: ADMIN_ONLY,
   ADMIN_IMPACT: ADMIN_ONLY,

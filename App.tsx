@@ -97,6 +97,7 @@ const MunicipalLandingPage = lazyView(() => import('./components/RoleLandingPage
 const AccountingDashboard = lazyView(() => import('./components/AccountingDashboard').then(m => ({ default: m.AccountingDashboard })));
 const NettingDashboard = lazyView(() => import('./components/NettingDashboard').then(m => ({ default: m.NettingDashboard })));
 const AdminNetting = lazyView(() => import('./components/AdminNetting').then(m => ({ default: m.AdminNetting })));
+const AdminReconciliation = lazyView(() => import('./components/AdminReconciliation').then(m => ({ default: m.AdminReconciliation })));
 const CoopDashboard = lazyView(() => import('./components/CoopDashboard').then(m => ({ default: m.CoopDashboard })));
 const AdminCoopActivation = lazyView(() => import('./components/AdminCoopActivation').then(m => ({ default: m.AdminCoopActivation })));
 const DataCoopDashboard = lazyView(() => import('./components/DataCoopDashboard').then(m => ({ default: m.DataCoopDashboard })));
@@ -638,6 +639,7 @@ const App: React.FC = () => {
                 <>
                   <div className="mt-3 mb-1 px-3 text-[10px] font-black text-[#7851A9] uppercase tracking-widest border-t border-slate-100 pt-3">Admin</div>
                   <MenuBtn active={store.activeView === 'ADMIN_NETTING'} onClick={() => { store.setActiveView('ADMIN_NETTING'); setIsMenuOpen(false); }} label="Netting Admin" />
+                  <MenuBtn active={store.activeView === 'ADMIN_RECONCILIATION'} onClick={() => { store.setActiveView('ADMIN_RECONCILIATION'); setIsMenuOpen(false); }} label="Reconciliation" />
                   <MenuBtn active={store.activeView === 'ADMIN_COOP'} onClick={() => { store.setActiveView('ADMIN_COOP'); setIsMenuOpen(false); }} label="Co-op Admin" />
                   <MenuBtn active={store.activeView === 'ADMIN_DATA_COOP'} onClick={() => { store.setActiveView('ADMIN_DATA_COOP'); setIsMenuOpen(false); }} label="Data Coop Admin" />
                   <MenuBtn active={store.activeView === 'ADMIN_IMPACT'} onClick={() => { store.setActiveView('ADMIN_IMPACT'); setIsMenuOpen(false); }} label="Impact Admin" />
@@ -712,6 +714,7 @@ const App: React.FC = () => {
             {store.activeView === 'FAQ' && <FAQSection role={store.effectiveRole!} />}
             {store.activeView === 'GOVERNANCE' && <GovernanceView proposals={store.proposals} waivedFundsLog={store.waivedFundsLog} currentUser={store.currentUser} onVote={store.castVote} onCreateProposal={store.createProposal} globalStats={store.globalStats} />}
             {store.activeView === 'ADMIN_NETTING' && <AdminNetting />}
+            {store.activeView === 'ADMIN_RECONCILIATION' && <AdminReconciliation />}
             {store.activeView === 'ADMIN_COOP' && <AdminCoopActivation />}
             {store.activeView === 'ADMIN_DATA_COOP' && <AdminDataCoopDashboard />}
             {store.activeView === 'CREDITS' && <CreditDashboard />}

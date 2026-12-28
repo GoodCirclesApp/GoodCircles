@@ -72,6 +72,7 @@ model User {
   /// so a mistyped or unscanned secret can never lock an account out.
   totpEnabledAt       DateTime?
   totpRecoveryCodes   TotpRecoveryCode[]
+  reconciliationsClosed ReconciliationPeriod[] @relation("ReconciliationClosedBy")
 }
 
 /// Single-use recovery codes for a lost or wiped authenticator.
@@ -2373,4 +2374,40 @@ model EmailVerificationToken {
   createdAt DateTime  @default(now())
 
   @@index([userId])
+}
+
+/// A locked record of money already accounted for.
+///
+/// Totals are stored, not derived. A transaction can be refunded after a period
+/// closes; recomputing from live rows would quietly rewrite a figure you have
+/// already acted on in Relay. This keeps what was true when the money moved.
+model ReconciliationPeriod {
+  id                   String    @id @default(uuid())
+  /// Exclusive lower bound (the previous period's end). Null on the first run.
+  periodStart          DateTime?
+  /// Inclusive upper bound. Everything settled at or before this is closed.
+  periodEnd            DateTime
+
+  transactionCount     Int       @default(0)
+  grossCollected       Decimal   @default(0) @db.Decimal(12, 2)
+
+  platformFee          Decimal   @default(0) @db.Decimal(12, 2)
+  salesTax             Decimal   @default(0) @db.Decimal(12, 2)
+  merchantHeld         Decimal   @default(0) @db.Decimal(12, 2)
+  merchantPaid         Decimal   @default(0) @db.Decimal(12, 2)
+  nonprofitPaid        Decimal   @default(0) @db.Decimal(12, 2)
+  cardCostRecovered    Decimal   @default(0) @db.Decimal(12, 2)
+  processorFeeActual   Decimal   @default(0) @db.Decimal(12, 2)
+
+  /// Stripe's available balance when the period closed. Null if unreachable.
+  stripeBalanceAtClose Decimal?  @db.Decimal(12, 2)
+
+  relayTransfersDone   Boolean   @default(false)
+  relayNote            String?
+
+  closedByUserId       String
+  closedBy             User      @relation("ReconciliationClosedBy", fields: [closedByUserId], references: [id])
+  closedAt             DateTime  @default(now())
+
+  @@index([periodEnd(sort: Desc)])
 }

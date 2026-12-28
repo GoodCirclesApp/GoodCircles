@@ -3,6 +3,7 @@ import * as adminController from '../controllers/adminController';
 import * as catalogMetricsController from '../controllers/catalogMetricsController';
 import * as emailDiagnosticsController from '../controllers/emailDiagnosticsController';
 import * as totpController from '../controllers/totpController';
+import * as reconciliationController from '../controllers/reconciliationController';
 import { authenticateToken, authorizeRole, blockViewOnly, AuthRequest } from '../middleware/authMiddleware';
 import { Response, NextFunction } from 'express';
 
@@ -34,6 +35,15 @@ router.use((req: AuthRequest, res: Response, next: NextFunction) => {
 });
 
 // Stats & overview
+// ── Reconciliation ───────────────────────────────────────────────────────
+// Splitting the Stripe balance by whose money it is. GETs are readable by a
+// viewer; closing a period and marking Relay transfers are state changes and
+// are blocked for PLATFORM_VIEWER by the guard above.
+router.get('/reconciliation/pending', reconciliationController.getPending);
+router.get('/reconciliation/history', reconciliationController.getHistory);
+router.post('/reconciliation/close', reconciliationController.closePeriod);
+router.post('/reconciliation/:id/relay-done', reconciliationController.markRelayDone);
+
 router.get('/stats', adminController.getStats);
 router.get('/financials', adminController.getFinancialOverview);
 router.get('/system-health', adminController.getSystemHealth);
