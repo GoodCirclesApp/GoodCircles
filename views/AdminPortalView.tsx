@@ -64,6 +64,7 @@ import { AlertTriangle, Network } from 'lucide-react';
 import EmailCampaignsManager from '../components/EmailCampaignsManager';
 import { ErrorMonitor } from '../components/ErrorMonitor';
 import { LocalDollarGraphView } from '../components/LocalDollarGraphView';
+import { AdminReconciliation } from '../components/AdminReconciliation';
 
 // Sub-components
 
@@ -2284,7 +2285,7 @@ const WaitlistManagement = () => {
 };
 
 type AdminSubView =
-  | 'DASHBOARD' | 'USERS' | 'TRANSACTIONS' | 'FINANCIALS'
+  | 'DASHBOARD' | 'USERS' | 'TRANSACTIONS' | 'FINANCIALS' | 'RECONCILIATION'
   | 'COOPS' | 'FUND' | 'MUNICIPAL' | 'DATA' | 'HEALTH'
   | 'DEMO' | 'AFFILIATE' | 'SENTINEL' | 'COMPLIANCE' | 'CDFI_MGMT' | 'MERCHANT_REVIEW' | 'EMAIL_DELIVERY'
   | 'AUDIT_LOG' | 'SETTINGS' | 'INTEGRITY' | 'WAITLIST' | 'BRIEFINGS' | 'INBOX' | 'EMAIL' | 'ERRORS' | 'LDG'
@@ -2302,6 +2303,7 @@ export const AdminPortalView: React.FC = () => {
     { id: 'MERCHANT_REVIEW', label: 'Merchant Review', icon: ShieldCheck },
     { id: 'TRANSACTIONS', label: 'Transaction Monitoring', icon: History },
     { id: 'FINANCIALS', label: 'Financial Overview', icon: DollarSign },
+    { id: 'RECONCILIATION', label: 'Reconciliation', icon: Scale },
     { id: 'COOPS', label: 'Cooperative Management', icon: Building2 },
     { id: 'FUND', label: 'Community Fund', icon: ShieldCheck },
     { id: 'MUNICIPAL', label: 'Municipal Partners', icon: Map },
@@ -2332,6 +2334,7 @@ export const AdminPortalView: React.FC = () => {
       case 'MERCHANT_REVIEW': return <MerchantReview isViewer={isViewer} />;
       case 'TRANSACTIONS': return <TransactionMonitoring isViewer={isViewer} />;
       case 'FINANCIALS': return <FinancialOverview />;
+      case 'RECONCILIATION': return <AdminReconciliation />;
       case 'COOPS': return <CooperativeManagement />;
       case 'FUND': return <CommunityFundOversight />;
       case 'MUNICIPAL': return <MunicipalPartnerships />;

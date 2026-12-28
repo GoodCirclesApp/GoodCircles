@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { apiClient } from '../services/apiClient';
 
 /**
  * Reconciliation: deciding which part of the Stripe balance belongs to whom.
@@ -56,18 +57,17 @@ const money = (v: string | null | undefined) =>
 const when = (v: string | null) =>
   v ? new Date(v).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 
-const api = async (path: string, init?: RequestInit) => {
-  const res = await fetch(`/api/admin${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${localStorage.getItem('accessToken') ?? ''}`,
-      ...(init?.headers ?? {}),
-    },
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body?.error ?? `Request failed (${res.status})`);
-  return body;
+/**
+ * Goes through the shared apiClient rather than a hand-rolled fetch.
+ *
+ * Doing it by hand here read the token from the wrong localStorage key and the
+ * screen answered "Access token required" on every load. The shared client also
+ * refreshes an expired token and retries, which matters for a page somebody
+ * leaves open while they work through transfers in another tab.
+ */
+const api = {
+  get: <T,>(path: string) => apiClient.get<T>(`/admin${path}`),
+  post: <T,>(path: string, body: any = {}) => apiClient.post<T>(`/admin${path}`, body),
 };
 
 export function AdminReconciliation() {
@@ -84,8 +84,8 @@ export function AdminReconciliation() {
     setError(null);
     try {
       const [p, h] = await Promise.all([
-        api('/reconciliation/pending'),
-        api('/reconciliation/history'),
+        api.get<Pending>('/reconciliation/pending'),
+        api.get<Period[]>('/reconciliation/history'),
       ]);
       setPending(p);
       setHistory(h);
@@ -109,9 +109,9 @@ export function AdminReconciliation() {
     setBusy(true);
     setError(null);
     try {
-      await api('/reconciliation/close', {
-        method: 'POST',
-        body: JSON.stringify({ relayTransfersDone: relayDone, relayNote: note || undefined }),
+      await api.post('/reconciliation/close', {
+        relayTransfersDone: relayDone,
+        relayNote: note || undefined,
       });
       setRelayDone(false);
       setNote('');
@@ -126,7 +126,7 @@ export function AdminReconciliation() {
   const markDone = async (id: string) => {
     setBusy(true);
     try {
-      await api(`/reconciliation/${id}/relay-done`, { method: 'POST', body: '{}' });
+      await api.post(`/reconciliation/${id}/relay-done`, {});
       await load();
     } catch (e: any) {
       setError(e.message);
