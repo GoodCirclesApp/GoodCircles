@@ -18,7 +18,8 @@ type Bucket = {
   label: string;
   amount: string;
   meaning: string;
-  destination: string;
+  status: 'MOVE_TO_RELAY' | 'STAYS_IN_STRIPE' | 'ALREADY_GONE';
+  destination: string | null;
 };
 
 type Pending = {
@@ -28,6 +29,10 @@ type Pending = {
   grossCollected: string;
   buckets: Bucket[];
   unallocated: string;
+  mustStayInStripe: string;
+  movableToRelay: string;
+  refundWindowDays: number;
+  refundableTransactionCount: number;
   merchantPaid: string;
   nonprofitPaid: string;
   stripeAvailable: string | null;
@@ -68,6 +73,17 @@ const when = (v: string | null) =>
 const api = {
   get: <T,>(path: string) => apiClient.get<T>(`/admin${path}`),
   post: <T,>(path: string, body: any = {}) => apiClient.post<T>(`/admin${path}`, body),
+};
+
+/**
+ * The column says what may be DONE with an amount, not merely whose it is.
+ * Three plain states, because "Move to" on every row told you to pay out money
+ * that had already gone to Stripe or had to stay to fund its own transfer.
+ */
+const STATUS: Record<string, { text: string; className: string }> = {
+  MOVE_TO_RELAY:   { text: 'Move to Relay',   className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  STAYS_IN_STRIPE: { text: 'Stays in Stripe', className: 'bg-amber-50 text-amber-700 border-amber-200' },
+  ALREADY_GONE:    { text: 'Already gone',    className: 'bg-slate-100 text-slate-500 border-slate-200' },
 };
 
 export function AdminReconciliation() {
@@ -180,15 +196,18 @@ export function AdminReconciliation() {
           <div className="mt-1 text-sm text-slate-600">
             {surplus < 0 ? (
               <>
-                <strong>The balance cannot cover what is owed.</strong> Sales tax and
-                merchant funds recorded against it exceed what Stripe is holding.
-                Do not move money out until this is understood.
+                <strong>The balance cannot cover what has to stay in it.</strong>
+                Merchant funds, failed nonprofit transfers and still-refundable tax
+                and fees exceed what Stripe is holding. Do not move anything out
+                until this is understood.
               </>
             ) : (
               <>
                 Available {money(pending?.stripeAvailable)} · pending{' '}
-                {money(pending?.stripePending)}. This surplus is what remains after
-                tax and merchant obligations are set aside.
+                {money(pending?.stripePending)}. What remains once{' '}
+                {money(pending?.mustStayInStripe)} that has to stay in Stripe is set
+                aside. Of that remainder, <strong>{money(pending?.movableToRelay)}</strong>{' '}
+                is settled and payable out to Relay now.
               </>
             )}
           </div>
@@ -212,7 +231,7 @@ export function AdminReconciliation() {
           <thead>
             <tr className="text-left text-[11px] uppercase tracking-wide text-slate-500">
               <th className="pb-2">Purpose</th>
-              <th className="pb-2">Move to</th>
+              <th className="pb-2">What it is</th>
               <th className="pb-2 text-right">Amount</th>
             </tr>
           </thead>
@@ -223,7 +242,14 @@ export function AdminReconciliation() {
                   <div className="font-semibold">{b.label}</div>
                   <div className="text-xs text-slate-500">{b.meaning}</div>
                 </td>
-                <td className="py-2 pr-3 text-slate-600">{b.destination}</td>
+                <td className="py-2 pr-3 whitespace-nowrap">
+                  <span className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-semibold ${STATUS[b.status]?.className ?? ''}`}>
+                    {STATUS[b.status]?.text ?? b.status}
+                  </span>
+                  {b.destination && (
+                    <div className="mt-1 text-xs text-slate-500">&rarr; {b.destination}</div>
+                  )}
+                </td>
                 <td className="py-2 text-right font-mono">{money(b.amount)}</td>
               </tr>
             ))}
@@ -237,6 +263,17 @@ export function AdminReconciliation() {
             </tr>
           </tbody>
         </table>
+
+        {(pending?.refundableTransactionCount ?? 0) > 0 && (
+          <div className="mt-3 rounded border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
+            <strong>{pending?.refundableTransactionCount} sale
+            {pending?.refundableTransactionCount === 1 ? ' is' : 's are'} still inside the{' '}
+            {pending?.refundWindowDays}-day refund window.</strong> A refund returns the
+            buyer their tax and the platform fee as well as the merchant's share, so
+            those amounts are held here rather than offered as payable. They become
+            payable on their own once the window closes.
+          </div>
+        )}
 
         {Math.abs(unallocated) >= 0.01 && (
           <div className="mt-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
@@ -252,8 +289,10 @@ export function AdminReconciliation() {
       <div className="mt-6 rounded-xl border border-slate-200 p-5">
         <h3 className="font-black uppercase text-sm tracking-wide">Close this period</h3>
         <p className="mt-1 text-sm text-slate-600">
-          Make the transfers above in Relay first, then close. Closing records these
-          figures and starts the next period here, so nothing is counted twice.
+          Pay out and split only the rows marked <strong>Move to Relay</strong>, then
+          close. The rest either has to stay in Stripe or has already left it. Closing
+          records these figures and starts the next period here, so nothing is counted
+          twice.
         </p>
 
         <label className="mt-3 flex items-start gap-2 text-sm">
