@@ -25,6 +25,21 @@ import { adminService } from '../services/adminService';
  * same thing as a closed marketplace, which is why it shows how long each
  * applicant has been waiting rather than only who they are.
  */
+/**
+ * Stripe's verdict in plain words.
+ *
+ * Stripe's identity and bank verification is the only automated check on an
+ * applicant -- there is no separate background screening -- so this column
+ * should say exactly what it knows and nothing more.
+ */
+const STRIPE_STATE_LABEL: Record<string, string> = {
+  VERIFIED: 'Stripe verified \u2014 can be paid',
+  INCOMPLETE: 'Stripe setup unfinished \u2014 cannot be paid yet',
+  UNUSABLE: 'Stripe account unreachable \u2014 needs reconnecting',
+  NOT_STARTED: 'Stripe not started',
+  UNKNOWN: 'Stripe status unknown',
+};
+
 export const MerchantReview = ({ isViewer }: { isViewer?: boolean }) => {
   const [pending, setPending] = useState<any[]>([]);
   const [guidance, setGuidance] = useState<string[]>([]);
@@ -132,7 +147,10 @@ export const MerchantReview = ({ isViewer }: { isViewer?: boolean }) => {
                 <p className="text-[11px] text-slate-400 font-medium mt-1">
                   {m.listingsPrepared} listing{m.listingsPrepared === 1 ? '' : 's'} prepared
                   {' · '}
-                  {m.stripeConnected ? 'Stripe connected' : 'Stripe not connected'}
+                  {/* What Stripe says, not merely whether an id exists. An id is
+                      created the moment onboarding starts, so "connected" used to
+                      appear for an applicant who opened the form and walked away. */}
+                  {STRIPE_STATE_LABEL[m.stripeState ?? 'UNKNOWN']}
                   {' · '}
                   applied {new Date(m.createdAt).toLocaleDateString()}
                 </p>

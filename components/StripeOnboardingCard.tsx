@@ -148,16 +148,34 @@ export const StripeOnboardingCard: React.FC<{ role: Role; accent?: string }> = (
             {loading ? (
               <Loader2 size={20} className="animate-spin text-slate-400" />
             ) : ready ? (
-              <ShieldCheck size={20} style={{ color: accent }} />
+              <ShieldCheck size={20} strokeWidth={2.75} style={{ color: accent }} />
             ) : unknown && started ? (
-              <CircleDashed size={20} className="text-slate-400" />
+              <CircleDashed size={20} strokeWidth={2.75} className="text-slate-500" />
             ) : (
-              <ShieldAlert size={20} className="text-amber-500" />
+              <ShieldAlert size={20} strokeWidth={2.75} className="text-amber-600" />
             )}
           </div>
           <div>
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
+              {/* The state in a WORD, not only in the colour of the shield.
+                  A thin green shield and a thin amber one are the same picture
+                  to a colour-blind reader, and roughly one man in twelve is.
+                  The headline below happens to differ per state too, but that
+                  was luck rather than design -- this is the deliberate part. */}
               Payouts
+              {!loading && (
+                <span className="ml-2 normal-case tracking-normal">
+                  {ready
+                    ? '\u2014 Ready'
+                    : canReconnect
+                      ? '\u2014 Needs reconnecting'
+                      : unknown && started
+                        ? '\u2014 Status unknown'
+                        : started
+                          ? '\u2014 Action needed'
+                          : '\u2014 Not set up'}
+                </span>
+              )}
             </p>
             <h3 className="text-xl sm:text-2xl font-black italic uppercase tracking-tighter">
               {loading

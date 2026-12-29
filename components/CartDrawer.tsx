@@ -55,7 +55,11 @@ export const CartDrawer: React.FC<Props> = ({
     // sensible to submit without one. Refuse clearly instead of dereferencing
     // null, which is what this did before and why no order could be placed.
     if (!selectedNonprofit) {
-      setNoCauseError('We could not load the cause this purchase would support, so we have not placed the order. Please reload and try again.');
+      // Says what to DO, not what failed. The old wording blamed a load error
+      // and told the shopper to reload, which fixes nothing when the real state
+      // is simply that no cause has been chosen yet -- a dead end they could
+      // not escape by following the instruction.
+      setNoCauseError('Choose the cause this purchase will support before checking out \u2014 every purchase sends a share to a local nonprofit. If no causes are listed, reload the page and they will load again.');
       return;
     }
     setNoCauseError(null);

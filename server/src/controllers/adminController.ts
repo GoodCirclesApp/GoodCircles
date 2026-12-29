@@ -4,6 +4,7 @@ import { RefundService } from '../services/refundService';
 import { logger } from '../utils/logger';
 import { IrsVerificationService } from '../services/irsVerificationService';
 import { prisma } from '../lib/prisma';
+import { getAccountReadiness, classifyAccountLookupError } from '../services/stripeService';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { CogsSentinelService } from '../services/cogsSentinelService';
 import { ReferralService } from '../services/referralService';
@@ -728,8 +729,35 @@ export const getPendingMerchants = async (req: AuthRequest, res: Response) => {
     },
   });
 
+  // What Stripe actually says about each applicant, rather than merely whether
+  // an id exists.
+  //
+  // `stripeConnected: !!stripeAccountId` was close to meaningless: an id is
+  // created the moment onboarding STARTS, so someone who opened the Stripe form
+  // and walked away read as "Stripe connected" in the review queue. Approving
+  // on that basis approves a business that cannot be paid.
+  //
+  // Stripe's own identity and bank verification is the check this platform
+  // relies on -- there is no separate automated screening, and the panel should
+  // not imply one. Each lookup is cached by getAccountReadiness and failures are
+  // swallowed per applicant, so a Stripe outage degrades the column to UNKNOWN
+  // rather than failing the queue.
+  const stripeStates = await Promise.all(
+    pending.map(async (m) => {
+      if (!m.stripeAccountId) return 'NOT_STARTED' as const;
+      try {
+        const readiness = await getAccountReadiness(m.stripeAccountId);
+        return readiness.ready ? ('VERIFIED' as const) : ('INCOMPLETE' as const);
+      } catch (err: any) {
+        return classifyAccountLookupError(err) === 'UNUSABLE'
+          ? ('UNUSABLE' as const)
+          : ('UNKNOWN' as const);
+      }
+    }),
+  );
+
   res.json({
-    pending: pending.map((m) => ({
+    pending: pending.map((m, i) => ({
       ...m,
       // Deliberately reported as a boolean, not a value: a tax identifier is
       // encrypted at rest and has no business being read to decide a queue item.
@@ -737,9 +765,12 @@ export const getPendingMerchants = async (req: AuthRequest, res: Response) => {
       waitingDays: Math.floor((Date.now() - m.createdAt.getTime()) / 86_400_000),
       listingsPrepared: m._count.listings,
       stripeConnected: !!m.stripeAccountId,
+      /** VERIFIED | INCOMPLETE | UNUSABLE | UNKNOWN | NOT_STARTED */
+      stripeState: stripeStates[i],
     })),
     reviewGuidance: [
       'Confirm the business exists and the applicant is connected to it.',
+      'Stripe verification is the only automated check here. There is no separate background screening, so anything beyond identity and bank details is your own judgment.',
       'Check the business name against state registration where one is required.',
       'A merchant with listings prepared is waiting to trade — treat a long wait as a cost.',
       'Approving allows public listings AND taking payment. There is no partial approval.',
