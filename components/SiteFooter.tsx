@@ -98,12 +98,12 @@ export const SiteFooter: React.FC<Props> = ({ role, onNavigate, onShowLegal }) =
 
   /** The legal row is an eyebrow label, matching the group headings. */
   const legalClass =
-    'text-[10px] font-black uppercase tracking-widest font-accent text-slate-500 ' +
+    'text-[10px] font-black uppercase tracking-widest font-accent text-slate-600 ' +
     'hover:text-[#7851A9] hover:underline focus:outline-none focus-visible:ring-2 ' +
     'focus-visible:ring-[#7851A9] focus-visible:ring-offset-2 rounded';
 
   const linkClass =
-    'text-left text-sm text-slate-600 hover:text-[#7851A9] hover:underline ' +
+    'text-left text-sm text-slate-700 hover:text-[#7851A9] hover:underline ' +
     'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7851A9] focus-visible:ring-offset-2 rounded';
 
   return (
@@ -116,12 +116,12 @@ export const SiteFooter: React.FC<Props> = ({ role, onNavigate, onShowLegal }) =
             {/* The brand mark, not the name typed out. BrandLogo carries its own
                 alt text and picks the right asset for the width. */}
             <BrandLogo size={160} />
-            <p className="mt-3 text-sm text-slate-600 leading-relaxed max-w-xs">
+            <p className="mt-3 text-sm text-slate-700 leading-relaxed max-w-xs">
               A community marketplace where every purchase sends a share of the profit to a
               local nonprofit you choose. Built in Mississippi, starting in the Meridian corridor.
             </p>
 
-            <h3 className="mt-6 text-[10px] font-black text-slate-500 uppercase tracking-widest font-accent">Follow</h3>
+            <h3 className="mt-6 text-[10px] font-black text-[#7851A9] uppercase tracking-widest font-accent">Follow</h3>
             {/* Icon-only, so each carries its own accessible name rather than
                 relying on the picture being recognised. New tabs get
                 rel="noreferrer" so the destination cannot reach back. */}
@@ -134,7 +134,7 @@ export const SiteFooter: React.FC<Props> = ({ role, onNavigate, onShowLegal }) =
                     rel="noreferrer noopener"
                     aria-label={label}
                     title={label}
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-slate-200 text-slate-600 hover:text-[#7851A9] hover:border-[#CA9CE1] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7851A9] focus-visible:ring-offset-2"
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-slate-300 text-slate-700 hover:text-[#7851A9] hover:border-[#CA9CE1] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7851A9] focus-visible:ring-offset-2"
                   >
                     <Icon size={18} aria-hidden="true" />
                   </a>
@@ -142,15 +142,15 @@ export const SiteFooter: React.FC<Props> = ({ role, onNavigate, onShowLegal }) =
               ))}
             </ul>
 
-            <h3 className="mt-6 text-[10px] font-black text-slate-500 uppercase tracking-widest font-accent">Contact</h3>
+            <h3 className="mt-6 text-[10px] font-black text-[#7851A9] uppercase tracking-widest font-accent">Contact</h3>
             <ul className="mt-2 space-y-1 text-sm">
               <li>
                 <a className={linkClass} href="mailto:support@goodcircles.org">support@goodcircles.org</a>
-                <span className="text-slate-500"> — anything at all</span>
+                <span className="text-slate-600"> — anything at all</span>
               </li>
               <li>
                 <a className={linkClass} href="mailto:payments@goodcircles.org">payments@goodcircles.org</a>
-                <span className="text-slate-500"> — payouts and refunds</span>
+                <span className="text-slate-600"> — payouts and refunds</span>
               </li>
             </ul>
           </div>
@@ -158,7 +158,7 @@ export const SiteFooter: React.FC<Props> = ({ role, onNavigate, onShowLegal }) =
           <div className="grid gap-8 grid-cols-2 sm:grid-cols-3">
           {visible.map((group) => (
             <nav key={group.heading} aria-label={group.heading}>
-              <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-widest font-accent">{group.heading}</h3>
+              <h3 className="text-[10px] font-black text-[#7851A9] uppercase tracking-widest font-accent">{group.heading}</h3>
               <ul className="mt-3 space-y-2">
                 {group.links.map((l) => (
                   <li key={l.view}>
@@ -174,7 +174,7 @@ export const SiteFooter: React.FC<Props> = ({ role, onNavigate, onShowLegal }) =
         </div>
 
         <div className="mt-10 pt-6 border-t border-slate-100 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="text-xs text-slate-500 leading-relaxed">
+          <div className="text-xs text-slate-600 leading-relaxed">
             {/* A registered address is what a cautious merchant looks for before
                 handing over bank details, so it is stated plainly rather than
                 buried in the terms. Marked up as an <address> so it is
