@@ -70,3 +70,33 @@ describe('nobody is shown a link they cannot open', () => {
     expect(offered).not.toContain('NONPROFIT_PORTAL');
   });
 });
+
+/**
+ * Social links. The rule is the same as for every other link here: it goes to a
+ * real place, supplied by the owner, or it does not appear.
+ */
+describe('social links', () => {
+  it('points only at the accounts Good Circles actually has', async () => {
+    const fs = await import('node:fs/promises');
+    const src = await fs.readFile(new URL('../../../components/SiteFooter.tsx', import.meta.url), 'utf8');
+    expect(src).toContain('https://www.facebook.com/goodcirclesorg');
+    expect(src).toContain('https://www.instagram.com/goodcirclesorg/');
+    // No placeholders for accounts that do not exist.
+    for (const absent of ['twitter.com', 'x.com', 'linkedin.com', 'tiktok.com', 'youtube.com', '#']) {
+      expect(src.includes(`href="${absent}`)).toBe(false);
+    }
+  });
+
+  it('gives every icon-only link its own accessible name', async () => {
+    const fs = await import('node:fs/promises');
+    const src = await fs.readFile(new URL('../../../components/SiteFooter.tsx', import.meta.url), 'utf8');
+    expect(src).toContain('aria-label={label}');
+    expect(src).toContain('aria-hidden="true"');
+  });
+
+  it('does not let a new tab reach back into the app', async () => {
+    const fs = await import('node:fs/promises');
+    const src = await fs.readFile(new URL('../../../components/SiteFooter.tsx', import.meta.url), 'utf8');
+    expect(src).toContain('rel="noreferrer noopener"');
+  });
+});
