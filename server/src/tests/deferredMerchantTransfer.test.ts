@@ -81,10 +81,16 @@ describe('at the moment of sale', () => {
     expect(legs()).not.toContain('merchant');
   });
 
-  it('schedules the merchant share for the end of the return window', async () => {
+  it('schedules the merchant share for the close of the next payout cycle', async () => {
+    // Payouts are now batched weekly rather than held a flat number of days per
+    // sale, so the wait runs from 7 days to 14 depending where in the week the
+    // sale fell. What must hold in every case is that it is never sooner than a
+    // week -- that floor is what keeps a refund nettable against a later payout.
     const out = await payoutTransaction('tx_1');
     const days = (out.merchantTransferDueAt!.getTime() - row.createdAt.getTime()) / DAY;
-    expect(Math.round(days)).toBe(MERCHANT_TRANSFER_HOLD_DAYS);
+    expect(days).toBeGreaterThanOrEqual(MERCHANT_TRANSFER_HOLD_DAYS);
+    expect(days).toBeLessThanOrEqual(14);
+    expect(out.merchantTransferDueAt!.getDay()).toBe(1); // paid on a Monday
   });
 
   it('reports SCHEDULED, not PARTIAL, so it raises no critical alert', async () => {
