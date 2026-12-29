@@ -41,6 +41,19 @@ type Link = { label: string; view: ActiveView };
  * in a footer reads as abandonment, which is the last impression a platform
  * asking for bank details wants to leave.
  */
+/**
+ * The walkthrough guides, served as static files from public/guides.
+ *
+ * Shown to everyone rather than filtered by role: a merchant has good reason to
+ * read what a shopper is promised, and a shopper to see what a merchant signs
+ * up to. They are public documents either way.
+ */
+const GUIDES = [
+  { label: 'Shopper guide', href: '/guides/neighbor-guide.html' },
+  { label: 'Merchant guide', href: '/guides/merchant-guide.html' },
+  { label: 'Nonprofit guide', href: '/guides/nonprofit-guide.html' },
+];
+
 const SOCIAL = [
   { label: 'Good Circles on Facebook', href: 'https://www.facebook.com/goodcirclesorg', Icon: Facebook },
   { label: 'Good Circles on Instagram', href: 'https://www.instagram.com/goodcirclesorg/', Icon: Instagram },
@@ -170,6 +183,16 @@ export const SiteFooter: React.FC<Props> = ({ role, onNavigate, onShowLegal }) =
               </ul>
             </nav>
           ))}
+          <nav aria-label="Guides">
+            <h3 className="text-[11px] font-black text-slate-900 uppercase tracking-widest font-accent">Guides</h3>
+            <ul className="mt-3 space-y-2">
+              {GUIDES.map(({ label, href }) => (
+                <li key={href}>
+                  <a className={linkClass} href={href}>{label}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
           </div>
         </div>
 
