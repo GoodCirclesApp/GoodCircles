@@ -106,6 +106,32 @@ export const StripeOnboardingCard: React.FC<{ role: Role; accent?: string }> = (
     }
   };
 
+  /**
+   * Reconnect, for an account Stripe will no longer accept.
+   *
+   * Clears the dead id and goes straight into ordinary onboarding, so the payee
+   * experiences one action rather than two. The server refuses to clear an
+   * account that still works, which is what makes this safe to put in front of
+   * someone who is merely confused.
+   */
+  const reconnect = async () => {
+    setStarting(true);
+    setError(null);
+    try {
+      const svc = role === 'merchant' ? merchantService : nonprofitService;
+      const result = await svc.reconnectStripe();
+      if (!result.readyToConnect) throw new Error(result.reason ?? 'Could not disconnect the old account.');
+      const { url } = await svc.setupStripe();
+      if (!url) throw new Error('Stripe did not return an onboarding link.');
+      window.location.href = url;
+    } catch (err: any) {
+      setError(err?.message ?? 'Could not reconnect to Stripe.');
+      setStarting(false);
+      load();
+    }
+  };
+
+  const canReconnect = status?.canReconnect === true;
   const ready = status?.isReady === true;
   const unknown = status?.isReady === null || status?.isReady === undefined;
   const started = !!status?.isConnected;
@@ -226,9 +252,24 @@ export const StripeOnboardingCard: React.FC<{ role: Role; accent?: string }> = (
             </div>
           )}
 
+          {canReconnect && (
+            <div className="mb-4 p-4 rounded-2xl bg-amber-50 border border-amber-200">
+              <p className="text-sm text-amber-900 font-medium">
+                Good Circles can no longer reach your payment account.
+              </p>
+              <p className="mt-1 text-xs text-amber-800">
+                This happens if the account was set up before a change on our side. Reconnecting
+                sets it up again and restores payouts. Nothing else about your account, your
+                listings or your history changes. If you had money waiting, contact{' '}
+                <a className="underline" href="mailto:support@goodcircles.org">support@goodcircles.org</a>{' '}
+                before reconnecting and we will trace it first.
+              </p>
+            </div>
+          )}
+
           {!ready && (
             <button
-              onClick={start}
+              onClick={canReconnect ? reconnect : start}
               disabled={starting}
               className="w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-4 rounded-2xl bg-black text-white hover:opacity-90 disabled:opacity-50 transition-all"
             >
@@ -238,7 +279,13 @@ export const StripeOnboardingCard: React.FC<{ role: Role; accent?: string }> = (
                 <ExternalLink size={14} />
               )}
               <span className="text-[10px] font-black uppercase tracking-widest">
-                {starting ? 'Opening Stripe…' : started ? 'Finish setup on Stripe' : 'Start setup on Stripe'}
+                {starting
+                  ? 'Opening Stripe…'
+                  : canReconnect
+                    ? 'Reconnect to Stripe'
+                    : started
+                      ? 'Finish setup on Stripe'
+                      : 'Start setup on Stripe'}
               </span>
             </button>
           )}

@@ -39,6 +39,12 @@ export interface StripeReadiness {
   reason?: string | null;
   /** This payee's own outstanding Stripe requirements. Never show to shoppers. */
   currentlyDue?: string[];
+  /**
+   * The stored account can no longer be used by Good Circles -- it does not
+   * exist under our current keys, or is not ours. Permanent, so the card offers
+   * reconnecting rather than telling the payee to refresh.
+   */
+  canReconnect?: boolean;
 }
 
 export const merchantService = {
@@ -166,6 +172,15 @@ export const merchantService = {
 
   getStripeStatus: async (): Promise<StripeReadiness> => {
     return apiClient.get<StripeReadiness>('/merchant/stripe-status');
+  },
+
+  /**
+   * Disconnect a dead Stripe account so onboarding can run again. The server
+   * asks Stripe first and refuses while the account still works, so this cannot
+   * strand a live account or the money in it.
+   */
+  reconnectStripe: async (): Promise<{ cleared: boolean; readyToConnect: boolean; reason?: string }> => {
+    return apiClient.post('/merchant/stripe-reconnect', {});
   },
 
   setupStripe: async (): Promise<{ url: string }> => {

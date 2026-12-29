@@ -262,6 +262,58 @@ const readinessCache = new Map<string, { at: number; value: AccountReadiness }>(
  * checkout path. Negative results are NEVER cached, so a merchant who has just
  * finished onboarding is not locked out for a further minute.
  */
+
+/**
+ * Why a connected-account lookup failed, which decides what we can tell the
+ * person to do about it.
+ *
+ * UNUSABLE  the id cannot be used with this platform's current keys -- the
+ *           account does not exist in this mode (a test-mode id read with a
+ *           live key is the common one), or it is not ours. Permanent. The only
+ *           way forward is connecting again.
+ * UNREACHABLE  Stripe could not be asked. Transient; refreshing may fix it.
+ *
+ * Telling these apart is the whole point. Reporting "could not reach Stripe,
+ * please refresh shortly" for a dead id leaves someone refreshing a page that
+ * will never come good, with no hint that the fix is to reconnect.
+ */
+export type AccountLookupFailure = 'UNUSABLE' | 'UNREACHABLE';
+
+export const classifyAccountLookupError = (err: any): AccountLookupFailure => {
+  const code = err?.code ?? err?.raw?.code;
+  const status = err?.statusCode ?? err?.status ?? err?.raw?.statusCode;
+  const message = String(err?.message ?? '');
+
+  // Stripe answers resource_missing for an id that does not exist under these
+  // keys, and permission_error for one that exists but is not ours. Neither is
+  // recoverable by waiting.
+  if (code === 'resource_missing' || code === 'account_invalid' || code === 'permission_error') {
+    return 'UNUSABLE';
+  }
+  if (status === 404 || status === 403) return 'UNUSABLE';
+  if (/no such account/i.test(message)) return 'UNUSABLE';
+  return 'UNREACHABLE';
+};
+
+/**
+ * Whether a stored account id is still usable, for the reconnect flow.
+ *
+ * Deliberately asks Stripe rather than trusting the column: clearing an id that
+ * still points at a working account would orphan it, and any balance on it with
+ * it. Reconnect is only ever offered on the strength of this answer.
+ */
+export const inspectStoredAccount = async (
+  accountId: string,
+): Promise<{ usable: boolean; failure: AccountLookupFailure | null; detail?: string }> => {
+  try {
+    await getStripe().accounts.retrieve(accountId);
+    return { usable: true, failure: null };
+  } catch (err: any) {
+    const failure = classifyAccountLookupError(err);
+    return { usable: false, failure, detail: err?.message ?? String(err) };
+  }
+};
+
 export const getAccountReadiness = async (accountId: string): Promise<AccountReadiness> => {
   const cached = readinessCache.get(accountId);
   if (cached && Date.now() - cached.at < READINESS_CACHE_MS) {

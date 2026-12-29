@@ -41,6 +41,9 @@ router.get('/benefits/interest', merchantController.getBenefitInterest);
 router.put('/benefits/interest', merchantController.saveBenefitInterest);
 router.post('/stripe-setup', merchantController.setupStripe);
 router.get('/stripe-status', merchantController.getStripeStatus);
+// Clears a dead Stripe account id so onboarding can run again. Refuses while
+// the stored account is still usable -- see the controller for why.
+router.post('/stripe-reconnect', merchantController.reconnectStripe);
 
 router.get('/availability', merchantController.getAvailability);
 router.put('/availability', merchantController.updateAvailability);

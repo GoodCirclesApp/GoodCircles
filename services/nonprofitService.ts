@@ -40,6 +40,11 @@ export const nonprofitService = {
     return apiClient.get<StripeReadiness>('/nonprofit/stripe-status');
   },
 
+  /** See merchantService.reconnectStripe. */
+  reconnectStripe: async (): Promise<{ cleared: boolean; readyToConnect: boolean; reason?: string }> => {
+    return apiClient.post('/nonprofit/stripe-reconnect', {});
+  },
+
   setupStripe: async (): Promise<{ url: string; accountId: string }> => {
     // Creates the Connect account on the first call, then returns a fresh
     // onboarding link for that same account on every later call -- which is

@@ -4,7 +4,10 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import { prisma } from '../lib/prisma';
 import { z } from 'zod';
 import { DonationReceiptService } from '../services/donationReceiptService';
-import { getAccountReadiness, createConnectAccount, createAccountLink } from '../services/stripeService';
+import { getAccountReadiness, createConnectAccount, createAccountLink,
+  classifyAccountLookupError,
+  inspectStoredAccount,
+} from '../services/stripeService';
 import { logger } from '../utils/logger';
 import { toJson } from '../lib/decimalJson';
 
@@ -491,10 +494,28 @@ export const getStripeStatus = async (req: AuthRequest, res: Response) => {
         nonprofitId: nonprofit.id,
         detail: err?.message ?? String(err),
       });
+      // A dead id and an unreachable Stripe are not the same problem. Telling
+      // someone to "refresh shortly" when their stored account does not exist
+      // leaves them refreshing forever, with no hint that reconnecting is the
+      // fix. Ask which it is before answering.
+      const failure = classifyAccountLookupError(err);
+      if (failure === 'UNUSABLE') {
+        return res.json({
+          isConnected: false,
+          isReady: false,
+          accountId: nonprofit.stripeAccountId,
+          canReconnect: true,
+          reason:
+            'Your payment account can no longer be reached by Good Circles. ' +
+            'Reconnecting will set it up again \u2014 nothing else about your account changes.',
+          currentlyDue: [],
+        });
+      }
       return res.json({
         isConnected: true,
         isReady: null,
         accountId: nonprofit.stripeAccountId,
+        canReconnect: false,
         reason: 'Could not reach Stripe to check your payment setup. Please refresh shortly.',
         currentlyDue: [],
       });
@@ -587,6 +608,82 @@ export const setupStripe = async (req: AuthRequest, res: Response) => {
       requestId: (req as any).id,
       userId: req.user?.id,
       detail: err?.stack ?? String(err?.message ?? err),
+    });
+    res.status(err?.statusCode ?? 500).json({ error: err.message });
+  }
+};
+
+/**
+ * Clear a nonprofit's stored Stripe account id so they can connect again.
+ *
+ * Exists because a stale id is otherwise unrecoverable from the UI: onboarding
+ * only runs when the column is empty, so a nonprofit holding an id that Stripe
+ * will not accept is stuck with no way out. That took a database migration to
+ * fix once already.
+ *
+ * Stripe is asked first, every time. Clearing an id that still points at a
+ * working account would orphan the account and any balance sitting on it, so
+ * the column is only emptied once Stripe itself says the id is unusable. A
+ * lookup that merely fails to connect changes nothing.
+ *
+ * Clearing is all this does. The caller then starts ordinary onboarding, which
+ * is already tested, rather than this duplicating account creation.
+ */
+export const reconnectStripe = async (req: AuthRequest, res: Response) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+
+  try {
+    const record = await prisma.nonprofit.findUnique({ where: { userId: req.user.id } });
+    if (!record) return res.status(404).json({ error: 'Nonprofit profile not found' });
+
+    if (!record.stripeAccountId) {
+      // Already clear: nothing to undo, and onboarding is open to them.
+      return res.json({ cleared: false, readyToConnect: true, reason: 'Payment setup has not been started yet.' });
+    }
+
+    const inspection = await inspectStoredAccount(record.stripeAccountId);
+
+    if (inspection.usable) {
+      return res.status(409).json({
+        error:
+          'This payment account is still active, so it has not been disconnected. ' +
+          'Disconnecting a working account would strand any money held in it. ' +
+          'If something looks wrong, contact support@goodcircles.org.',
+        code: 'ACCOUNT_STILL_USABLE',
+      });
+    }
+
+    if (inspection.failure === 'UNREACHABLE') {
+      return res.status(503).json({
+        error:
+          'Stripe could not be reached just now, so nothing has been changed. ' +
+          'Please try again in a few minutes.',
+        code: 'STRIPE_UNREACHABLE',
+      });
+    }
+
+    const previous = record.stripeAccountId;
+    await prisma.nonprofit.update({
+      where: { id: record.id },
+      data: { stripeAccountId: null },
+    });
+
+    logger.warn('[Nonprofit] Stripe account id cleared for reconnect', {
+      requestId: (req as any).id,
+      nonprofitId: record.id,
+      previousAccountId: previous,
+      detail: inspection.detail,
+    });
+
+    res.json({
+      cleared: true,
+      readyToConnect: true,
+      reason: 'Your previous payment account has been disconnected. You can now set it up again.',
+    });
+  } catch (err: any) {
+    logger.error('[Nonprofit] Stripe reconnect failed', {
+      requestId: (req as any).id,
+      detail: err?.message ?? String(err),
     });
     res.status(err?.statusCode ?? 500).json({ error: err.message });
   }
