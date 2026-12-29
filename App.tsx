@@ -20,6 +20,7 @@ import { neighborService } from './services/neighborService';
 import ErrorBoundary from './components/ErrorBoundary';
 import { registerToastHandler } from './hooks/toast';
 import { LegalPages, LegalDoc } from './components/LegalPages';
+import { SiteFooter } from './components/SiteFooter';
 import { EmailVerificationLanding } from './components/EmailVerificationLanding';
 import { EmailConfirmationBanner } from './components/EmailConfirmationBanner';
 
@@ -904,18 +905,11 @@ const App: React.FC = () => {
           currentNonprofit={selectedNonprofit}
           onAddToCart={store.addToCart}
         />
-        <footer className="border-t border-[#CA9CE1]/20 mt-12 py-6 px-4">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">© {new Date().getFullYear()} Good Circles</p>
-            <div className="flex gap-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-              <button onClick={() => setLegalDoc('terms')} className="hover:text-[#7851A9] transition-colors">Terms</button>
-              <span aria-hidden="true">·</span>
-              <button onClick={() => setLegalDoc('privacy')} className="hover:text-[#7851A9] transition-colors">Privacy</button>
-              <span aria-hidden="true">·</span>
-              <button onClick={() => setLegalDoc('cookies')} className="hover:text-[#7851A9] transition-colors">Cookies</button>
-            </div>
-          </div>
-        </footer>
+        <SiteFooter
+          role={store.currentUser?.role}
+          onNavigate={store.setActiveView}
+          onShowLegal={setLegalDoc}
+        />
         {legalDoc && <LegalPages doc={legalDoc} onClose={() => setLegalDoc(null)} onSelect={setLegalDoc} />}
         <ActivityTicker />
         {toast && (
