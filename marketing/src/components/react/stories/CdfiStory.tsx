@@ -38,7 +38,7 @@ export default function CdfiStory({ onConfirm, onBack }: Props) {
         cdfiCertNumber: cdfiCertNumber || undefined,
         lendingRegions: lendingRegion  ? [lendingRegion] : undefined,
       });
-      onConfirm({ briefingRequested: true, alreadyRequested: res.alreadyRequested, role: 'CDFI', email });
+      onConfirm({ alreadyRequested: res.alreadyRequested, role: 'CDFI', email });
     } catch (err: any) {
       setError(err.message ?? 'Something went wrong. Please try again.');
     } finally {
@@ -85,10 +85,10 @@ export default function CdfiStory({ onConfirm, onBack }: Props) {
 
         <motion.div {...fadeUp(0.4)}>
           <div className="p-8 rounded-3xl" style={{ background: '#fff', boxShadow: `0 4px 40px ${COLOR}20` }}>
-            <h3 className="text-2xl font-black text-slate-900 mb-2">Request a founding partnership briefing.</h3>
+            <h3 className="text-2xl font-black text-slate-900 mb-2">Request a partnership briefing.</h3>
             <p className="text-slate-500 mb-8" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
-              Treasury-certified CDFIs only. Our founding team will reach out personally before launch.
-              Founding partners shape how the CDFI integration works.
+              Treasury-certified CDFIs only. Our team will reach out personally before launch.
+              Early partners shape how the CDFI integration works.
             </p>
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <input type="email" aria-label="Your work email" placeholder="Your work email" value={email} onChange={e => setEmail(e.target.value)} required
@@ -105,7 +105,7 @@ export default function CdfiStory({ onConfirm, onBack }: Props) {
               <motion.button type="submit" disabled={loading} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}
                 className="w-full py-5 rounded-2xl font-black text-sm uppercase tracking-wider text-white disabled:opacity-60"
                 style={{ background: `linear-gradient(135deg, ${COLOR}, #7a6120)` }}>
-                {loading ? 'Submitting…' : 'Request a founding briefing →'}
+                {loading ? 'Submitting…' : 'Request a meeting →'}
               </motion.button>
               <p className="text-center text-xs text-slate-400">We'll contact you directly. No spam.</p>
             </form>

@@ -137,10 +137,10 @@ const DEFS: PartnerDef[] = [
           `<p>Coaching and a builder community pay for themselves at this stage by keeping you accountable and unstuck. The Club's Basic and Professional memberships add weekly coaching, courses, and masterminds — and you can try it with a 30-day trial. ${trial('Start a 30-day trial', 'start-a-local-business', 'stage3')}</p>`,
       },
       {
-        h2: 'Stage 4 — Join the Good Circles Founding Circle',
+        h2: 'Stage 4 — List your business on Good Circles',
         html:
           `<p>Once you have an offer and your first customers, where you sell decides how much you keep. National platforms and delivery apps commonly take 15–30% of every sale. Good Circles is built the opposite way: a 1% fee on profit, so you keep <b>89% of your profit</b> — and your customers save about 10% and fund a local nonprofit when they buy from you.</p>` +
-          `<p>Businesses that join before launch are listed from the first day neighbors can buy. ${gc('Become a Founding Merchant (free)', '/for-business/')}</p>`,
+          `<p>Businesses that join before launch are listed from the first day neighbors can buy. ${gc('List your business (free)', '/for-business/')}</p>`,
       },
       {
         h2: 'Stage 5 — Sell locally and earn repeat customers',
@@ -157,15 +157,15 @@ const DEFS: PartnerDef[] = [
       {
         h2: 'How the two fit together',
         html:
-          `<p>The simplest way to think about it: <b>No More 9 to 5 trains the entrepreneur; Good Circles gives that entrepreneur a marketplace that keeps 89% of their profit.</b> One builds the operator, the other gives them a place to sell that's actually on their side. If you're earlier in the journey, start with the roadmap; if you're ready to sell locally, claim a Founding Merchant spot.</p>` +
-          `<p>${gc('Claim your Founding Merchant spot', '/for-business/')}</p>`,
+          `<p>The simplest way to think about it: <b>No More 9 to 5 trains the entrepreneur; Good Circles gives that entrepreneur a marketplace that keeps 89% of their profit.</b> One builds the operator, the other gives them a place to sell that's actually on their side. If you're earlier in the journey, start with the roadmap; if you're ready to sell locally, list your business.</p>` +
+          `<p>${gc('List your business', '/for-business/')}</p>`,
       },
     ],
     faqs: [
       { q: 'What is the first step to starting a local business?', a: 'Get clear on your stage and your next move before spending on logos or websites. A free tool like the No More 9 to 5 Club Roadmap survey, or simply validating that a few local customers will pay, is a better first step than building infrastructure.' },
       { q: 'How much does it cost to sell on Good Circles?', a: 'A 1% fee on profit per sale — no setup, monthly, or listing fees. If you do not sell, you do not pay. You keep about 89% of your profit, versus the 15–30% national platforms commonly take.' },
       { q: 'Do I need business training before I start selling?', a: 'Not strictly, but training shortens the hardest stages — picking an offer, pricing, and getting first customers. Programs like the No More 9 to 5 Club provide coaching and community for those stages; Good Circles is where you then sell and keep your margin.' },
-      { q: 'When does Good Circles launch?', a: 'Early access is underway in Meridian and Lauderdale County. Good Circles is coming soon to the Jackson, Mississippi metro, then expands across Mississippi and to the cities that request it most. The first 200 businesses become permanent Founding Merchants.' },
+      { q: 'When does Good Circles launch?', a: 'Early access is underway in Meridian and Lauderdale County. Good Circles is coming soon to the Jackson, Mississippi metro, then expands across Mississippi and to the cities that request it most.' },
     ],
     related: [
       { label: 'For local business', href: '/for-business/' },
@@ -200,8 +200,8 @@ const DEFS: PartnerDef[] = [
       {
         h2: 'Then sell where you keep your margin',
         html:
-          `<p>Training gets you to your first customers; the marketplace you choose decides how much you keep. Good Circles charges a 1% fee on profit — you keep about 89% — while your customers save about 10% and fund a nonprofit they choose. Nonprofits and businesses in Mississippi that join before launch become founding members.</p>` +
-          `<p>${gc('Become a Founding Merchant (free)', '/for-business/')}</p>`,
+          `<p>Training gets you to your first customers; the marketplace you choose decides how much you keep. Good Circles charges a 1% fee on profit — you keep about 89% — while your customers save about 10% and fund a nonprofit they choose. Nonprofits and businesses in Mississippi that join before launch are listed from the first day neighbors can buy.</p>` +
+          `<p>${gc('List your business (free)', '/for-business/')}</p>`,
       },
     ],
     faqs: [
@@ -284,7 +284,7 @@ const DEFS: PartnerDef[] = [
         h2: 'Sell on rails built for your margin',
         html:
           `<p>When you’re ready to sell locally, Good Circles keeps the economics on your side: a 1% fee on profit, about 89% kept, customers who save about 10% and fund a local cause. It’s a low-risk place to land your first independent revenue.</p>` +
-          `<p>${gc('Become a Founding Merchant (free)', '/for-business/')}</p>`,
+          `<p>${gc('List your business (free)', '/for-business/')}</p>`,
       },
     ],
     faqs: [
@@ -370,7 +370,7 @@ const DEFS: PartnerDef[] = [
         h2: 'When you do go, sell where you keep your margin',
         html:
           `<p>Whenever you make the move, protect your runway by selling where the fees are low. Good Circles charges a 1% fee on profit — you keep about 89% — while customers save about 10% and fund a local cause. See <a href="/learn/corporate-pros-going-independent/">the calmer path out of corporate</a> and <a href="/for-business/">Good Circles for business</a>.</p>` +
-          `<p>${gc('See the Founding Circle', '/for-business/')}</p>`,
+          `<p>${gc('See how selling works', '/for-business/')}</p>`,
       },
     ],
     faqs: [

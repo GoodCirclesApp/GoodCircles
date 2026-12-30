@@ -12,7 +12,7 @@ export default function RoleMirror({ onSelect }: Props) {
   return (
     <section className="py-24 px-6" style={{ background: '#FDFCFE' }}>
       <div className="max-w-3xl mx-auto">
-        {/* Founding banner */}
+        {/* Status banner */}
         <motion.div
           {...fadeUp(0)}
           className="flex items-center justify-center gap-2 mb-5"
@@ -24,7 +24,7 @@ export default function RoleMirror({ onSelect }: Props) {
             transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
           />
           <span style={{ fontSize: 10, fontWeight: 900, letterSpacing: '3px', textTransform: 'uppercase', color: BRAND.purple }}>
-            Founding circle is open — coming soon
+            Accounts are open now
           </span>
         </motion.div>
 
@@ -34,7 +34,7 @@ export default function RoleMirror({ onSelect }: Props) {
           className="text-center mb-12"
           style={{ fontSize: 10, fontWeight: 900, letterSpacing: '3px', textTransform: 'uppercase', color: '#aaa' }}
         >
-          This is your founding moment. Which is true for you?
+          Which is true for you?
         </motion.p>
 
         {/* Statement cards */}

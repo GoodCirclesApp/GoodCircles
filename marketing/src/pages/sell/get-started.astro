@@ -1,8 +1,8 @@
 ---
 // Branded onboarding lander: "good circles merchant signup", "list business
 // on good circles", "local marketplace for small business mississippi".
-// CTA wires into the EXISTING merchant waitlist flow (/#mirror-section) —
-// there is no in-app signup yet and this page never pretends there is.
+// Merchants sign up in the app itself;
+// the CTA goes there through the role picker (/#mirror-section).
 // LOCKED WORDING honored: "a 1% fee on profit", "no ad spend", "no credit
 // card processing costs" — never "no fees"/"free to sell"/"no commission".
 import Base from '../../layouts/Base.astro';
@@ -16,16 +16,16 @@ import { SITE_URL } from '../../data/site';
 
 const TITLE = 'Sell on Good Circles — Merchant Signup';
 const DESCRIPTION =
-  'How to list your business on Good Circles: eligibility, the keep-89%-of-profit economics on a 1% fee, what Founding Merchants get, and the signup path.';
+  'How to list your business on Good Circles: eligibility, the keep-89%-of-profit economics on a 1% fee, what merchants get, and how to sign up.';
 
 const FAQS: Faq[] = [
   {
     q: 'How do I sign up as a Good Circles merchant?',
-    a: 'Claim a founding spot through the signup flow on this page (choose "Business"). That reserves your place and Founding Merchant status; our team follows up with onboarding details ahead of the upcoming launch. There is no in-app merchant signup yet — the founding flow is the real path.',
+    a: 'Create a merchant account at app.goodcircles.org, tell us about your business, and add what you sell. An admin reviews every new business before its listings go public.',
   },
   {
-    q: 'Can I list my business on Good Circles today?',
-    a: 'Product listings go live with the marketplace at launch — coming soon to the Jackson metro. Signing up now reserves your founding spot; if you are in Meridian or Lauderdale County, early access is already underway and neighbors are voting for the businesses they want first.',
+    q: 'Can I set up my business on Good Circles today?',
+    a: 'Yes. Accounts are open now, so you can set up your shop before shopping opens on January 1, 2027. Listings go public once your business has been reviewed.',
   },
   {
     q: 'What businesses are eligible?',
@@ -36,19 +36,19 @@ const FAQS: Faq[] = [
     a: 'A 1% fee on profit per sale — if you don’t sell, you don’t pay. You keep 89% of your profit, 10% of profit funds the nonprofit your customer elected, there’s no ad spend to be visible, and no credit card processing costs to you (customers cover card processing when they pay by card).',
   },
   {
-    q: 'What do Founding Merchants get?',
-    a: 'Businesses that join before launch are listed from the first day neighbors can buy: a listing from the first day neighbors can buy, and input into how the platform serves local businesses.',
+    q: 'What do businesses that join before launch get?',
+    a: 'Once approved, a listing from the first day neighbors can buy, and input into how the platform serves local businesses.',
   },
 ];
 
 const HOWTO_JSONLD = {
   '@context': 'https://schema.org',
   '@type': 'HowTo',
-  name: 'How to become a Good Circles Founding Merchant',
+  name: 'How to list your business on Good Circles',
   step: [
-    { '@type': 'HowToStep', name: 'Claim your founding spot', text: 'Use the signup flow and choose "Business" — businesses that join before launch are listed from the first day neighbors can buy.' },
-    { '@type': 'HowToStep', name: 'Tell us about your business', text: 'Share your business name, category, and website so onboarding is ready before launch.' },
-    { '@type': 'HowToStep', name: 'Onboard before launch', text: 'Our team follows up with listing setup ahead of the Jackson-metro launch; Meridian-area businesses are first via early access.' },
+    { '@type': 'HowToStep', name: 'Create your account', text: 'Sign up at app.goodcircles.org and choose "Merchant".' },
+    { '@type': 'HowToStep', name: 'Tell us about your business', text: 'Add your business details and what you sell.' },
+    { '@type': 'HowToStep', name: 'Get approved', text: 'An admin reviews your business, then your listings can go public.' },
   ],
 };
 ---
@@ -75,8 +75,8 @@ const HOWTO_JSONLD = {
       h1="Sell on Good Circles — get started"
     >
       <p slot="answer">
-        Signing up as a Good Circles merchant takes two minutes: claim a founding spot below,
-        choose <strong>"Business"</strong>, and you're in line for onboarding before the upcoming Jackson-metro launch. You'll keep <strong>89% of your profit</strong> on a
+        Signing up as a Good Circles merchant takes two minutes: create your account,
+        tell us about your business, and add what you sell. We review each business before its listings go public. You'll keep <strong>89% of your profit</strong> on a
         <strong>1% fee on profit</strong>, with no ad spend and no credit card processing costs
         to you — and businesses that join before launch are listed from the first day
         neighbors can buy.
@@ -88,7 +88,7 @@ const HOWTO_JSONLD = {
           class="inline-block px-8 py-4 rounded-full font-black text-sm uppercase tracking-wider"
           style="background:#C2A76F;color:#241247"
         >
-          Claim your Founding Merchant spot →
+          List your business →
         </a>
         <a
           href="/sell/marketplace-fees-comparison/"
@@ -138,24 +138,23 @@ const HOWTO_JSONLD = {
         </p>
 
         <h2 class="text-3xl font-black text-slate-900 mb-5" style="letter-spacing:-0.02em">
-          What Founding Merchants get
+          What you get
         </h2>
         <ul class="mb-10 space-y-3 text-slate-600" style="font-family:'Fira Sans',sans-serif">
           <li><strong>Listed from day one</strong> — businesses that join before launch are on the marketplace the first day neighbors can buy.</li>
-          <li><strong>First placement</strong> as the marketplace opens in your area.</li>
-          <li><strong>A voice in the build</strong> — founding businesses shape onboarding, categories, and tools.</li>
+          <li><strong>A voice in the build</strong> — local businesses shape onboarding, categories, and tools.</li>
         </ul>
 
         <h2 class="text-3xl font-black text-slate-900 mb-5" style="letter-spacing:-0.02em">
           Timeline to launch
         </h2>
         <p class="text-slate-600 leading-relaxed" style="font-family:'Fira Sans',sans-serif">
-          <strong>Now:</strong> founding signups open statewide; early access underway in
+          <strong>Now:</strong> accounts are open statewide; early access underway in
           Meridian &amp; Lauderdale County (<a href="/meridian/" class="font-bold underline" style="color:#7851A9">see the Meridian page</a>).
-          <strong>Ahead of launch:</strong> onboarding for founding businesses — listings,
+          <strong>Ahead of launch:</strong> set up your shop — listings,
           categories, and setup. <strong>At launch:</strong> the marketplace opens in the
-          Jackson metro, then expands across Mississippi. Claim your spot below; it costs nothing
-          to reserve and creates no obligation.
+          Jackson metro, then expands across Mississippi. It costs nothing
+          to sign up and creates no obligation.
         </p>
       </div>
     </section>

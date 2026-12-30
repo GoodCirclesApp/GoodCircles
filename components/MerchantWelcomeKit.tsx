@@ -24,7 +24,7 @@ export const MerchantWelcomeKit: React.FC<Props> = ({ merchantName, onClose }) =
   const [checkedSteps, setCheckedSteps] = useState<Set<number>>(new Set());
 
   const handleCopy = () => {
-    navigator.clipboard.writeText('goodcircles-production.up.railway.app').catch(() => {});
+    navigator.clipboard.writeText('app.goodcircles.org').catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -164,7 +164,7 @@ export const MerchantWelcomeKit: React.FC<Props> = ({ merchantName, onClose }) =
                     <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Your Platform Link</p>
                     <div className="flex gap-2">
                       <div className="flex-1 px-4 py-3 bg-slate-50 border border-slate-100 rounded-2xl text-xs font-bold text-slate-500 truncate">
-                        goodcircles-production.up.railway.app
+                        app.goodcircles.org
                       </div>
                       <button onClick={handleCopy} className={`px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-1.5 ${copied ? 'bg-emerald-500 text-white' : 'bg-black text-white hover:bg-[#7851A9]'}`}>
                         {copied ? <Check size={12} /> : <Copy size={12} />}

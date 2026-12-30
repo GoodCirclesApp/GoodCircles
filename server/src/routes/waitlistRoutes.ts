@@ -24,6 +24,9 @@ router.post('/briefing-request', submitLimiter, waitlistController.requestBriefi
 
 // Outside the launch area: record where the demand is, enroll nobody.
 router.post('/interest', submitLimiter, waitlistController.recordInterest);
+
+// The free nonprofit launch course and its certificate.
+router.post('/course', submitLimiter, waitlistController.enrollInCourse);
 router.get('/invite/:code', waitlistController.lookupInviteCode);
 router.get('/admin/briefings', authenticateToken, authorizeRole(['PLATFORM', 'PLATFORM_VIEWER']), waitlistController.listBriefings);
 router.patch('/admin/briefings/:id', authenticateToken, authorizeRole(['PLATFORM']), waitlistController.updateBriefing);

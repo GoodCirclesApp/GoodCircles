@@ -4,6 +4,10 @@ import {
 } from './emailLayoutService';
 import { sendEmail } from './emailService';
 
+/** Names and places are typed by the public, so they never go into HTML raw. */
+const esc = (v: string) => v.replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
 const WAITLIST_FOOTER = 'You received this because you joined the Good Circles waitlist.';
 
 export interface WaitlistOverflowParams {
@@ -110,7 +114,7 @@ export async function sendWaitlistInviteEmail(params: WaitlistInviteParams): Pro
   const { email, role, inviteCode, firstName, appUrl, launchLabel } = params;
   const accent    = ROLE_ACCENTS[role] ?? BRAND.purple;
   const roleLabel = ROLE_LABELS[role] ?? role;
-  const greeting  = firstName ? `Hi ${firstName},` : 'Hello,';
+  const greeting  = firstName ? `Hi ${esc(firstName)},` : 'Hello,';
   const opensOn   = launchLabel ?? 'January 1';
   const inviteUrl = `${appUrl.replace(/\/+$/, '')}/?invite=${encodeURIComponent(inviteCode)}`;
 
@@ -214,8 +218,8 @@ export interface WaitlistExpansionParams {
 export async function sendWaitlistExpansionEmail(params: WaitlistExpansionParams): Promise<boolean> {
   const { email, role, firstName, stateLabel } = params;
   const roleLabel = ROLE_LABELS[role] ?? role;
-  const greeting  = firstName ? `Hi ${firstName},` : 'Hello,';
-  const where     = stateLabel ? ` in ${stateLabel}` : ' outside Mississippi';
+  const greeting  = firstName ? `Hi ${esc(firstName)},` : 'Hello,';
+  const where     = stateLabel ? ` in ${esc(stateLabel)}` : ' outside Mississippi';
 
   const body = `
     ${heading('About your spot on the list')}
@@ -226,7 +230,7 @@ export async function sendWaitlistExpansionEmail(params: WaitlistExpansionParams
       'What happens with your details',
       'Your note stays on file and nothing is shared with anyone. When Good Circles opens in your state you will hear from us, and you are welcome to enroll then. If you would rather we delete your details now, reply to this email and we will remove them.',
     )}
-    ${paragraph(`We are starting in one corridor and earning the right to the next one. Mississippi first, then outward through the neighbouring states as the local businesses and nonprofits are actually in place to serve people properly.`)}
+    ${paragraph(`We are starting in one corridor and earning the right to the next one. Mississippi first, then outward through the neighboring states as the local businesses and nonprofits are actually in place to serve people properly.`)}
     ${paragraph(`Thank you for the early vote of confidence. Reply to this email any time — a person reads it.`)}
     ${paragraph(`— Timothy Franklin, Founder`)}
   `;

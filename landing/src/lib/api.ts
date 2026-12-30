@@ -1,4 +1,4 @@
-const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? 'https://goodcircles-production.up.railway.app';
+const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? 'https://app.goodcircles.org';
 
 export interface WaitlistPayload {
   email:      string;

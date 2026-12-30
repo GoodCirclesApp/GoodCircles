@@ -28,7 +28,7 @@ export default function RoleFlow() {
   }
 
   function handleConfirm(data: ConfirmationData) {
-    trackSignup(data.role, { overflow: data.overflow ?? false });
+    trackSignup(data.role);
     setConfirmation(data);
     document.body.classList.add('gc-confirmed');
     window.scrollTo({ top: 0, behavior: 'auto' });

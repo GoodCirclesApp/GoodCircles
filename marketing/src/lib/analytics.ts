@@ -18,7 +18,7 @@ export function trackSignup(audience: string, extra?: Record<string, unknown>) {
       /* sessionStorage may be unavailable */
     }
     window.gtag?.('event', 'sign_up', {
-      method: 'waitlist',
+      method: 'partner-request',
       audience,
       ...(aiSource ? { ai_source: aiSource } : {}),
       ...extra,

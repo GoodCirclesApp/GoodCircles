@@ -83,8 +83,8 @@ export default function NeighborStory({ onBack }: Props) {
           <div className="p-8 rounded-3xl" style={{ background: '#fff', boxShadow: `0 4px 40px ${COLOR}12` }}>
             <h3 className="text-2xl font-black text-slate-900 mb-2">Create your account.</h3>
             <p className="text-slate-500 mb-8" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
-              Good Circles is open. Set up your account, choose the cause you want your
-              shopping to fund, and start saving at local businesses near you.
+              Accounts are open now. Set yours up and choose the cause you want your
+              shopping to fund, so you are ready when shopping opens on January 1, 2027.
             </p>
 
             <motion.a

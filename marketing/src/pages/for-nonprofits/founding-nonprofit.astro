@@ -1,8 +1,6 @@
 ---
-// Branded onboarding lander: "founding nonprofit good circles", "nonprofit
-// good circles account", "free nonprofit fundraising platform". Factual
-// founding-50 program; elections explained via /meridian; resource hub as
-// immediate value. CTA wires to the existing signup flow.
+// Branded onboarding lander for nonprofits. The URL still says "founding" so
+// existing links keep working; there is no founding program, cap or status.
 import Base from '../../layouts/Base.astro';
 import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
@@ -12,18 +10,18 @@ import CtaBand from '../../components/CtaBand.astro';
 import { faqJsonLd, breadcrumbJsonLd, type Faq } from '../../lib/faq';
 import { SITE_URL } from '../../data/site';
 
-const TITLE = 'Become a Founding Nonprofit — Good Circles (Free)';
+const TITLE = 'Enroll Your Nonprofit — Good Circles (Free)';
 const DESCRIPTION =
-  'The Founding Nonprofit program: free forever, recurring funding from neighbor elections, plus a 90+ guide resource hub.';
+  'Enroll your nonprofit free: recurring funding from neighbors who choose you, plus a 90+ guide resource hub.';
 
 const FAQS: Faq[] = [
   {
-    q: 'What is a Good Circles Founding Nonprofit?',
-    a: 'A Mississippi nonprofit that joins before launch. It includes availability on the election ballot as communities open, and a voice in how nonprofit tools are built. Joining is free — there is no fee on distributions.',
+    q: 'What does enrolling our nonprofit do?',
+    a: 'Once your organization is verified, neighbors can choose it as the cause their local shopping supports. Joining is free, and there is no fee on distributions.',
   },
   {
     q: 'How do I create a nonprofit account on Good Circles?',
-    a: 'Claim a founding spot through the signup flow (choose "Nonprofit") with your organization name and EIN. Full nonprofit accounts activate with the marketplace launch; claiming now reserves founding status and gets you onboarding first.',
+    a: 'Create an account at app.goodcircles.org, choose "Nonprofit", and enter your organization name and EIN. We check your EIN against IRS records before neighbors can choose you.',
   },
   {
     q: 'Is Good Circles really a free fundraising platform for nonprofits?',
@@ -39,7 +37,7 @@ const FAQS: Faq[] = [
   },
   {
     q: 'Where can I register my charity for passive fundraising?',
-    a: 'Mississippi 501(c)(3)s can register free with Good Circles on this page — claim a founding spot and supporters’ local shopping funds you automatically from launch. Nationally, honest options to register with include ShopRaise, iGive, and Goodshop (percentage-of-purchase portal programs) and grocery programs like Kroger Community Rewards. Most organizations register for one local and one national program.',
+    a: 'Mississippi 501(c)(3)s can register free with Good Circles, and supporters’ local shopping funds you automatically once shopping opens. Nationally, honest options to register with include ShopRaise, iGive, and Goodshop (percentage-of-purchase portal programs) and grocery programs like Kroger Community Rewards. Most organizations register for one local and one national program.',
   },
 ];
 ---
@@ -53,20 +51,19 @@ const FAQS: Faq[] = [
     breadcrumbJsonLd([
       { name: 'Home', url: `${SITE_URL}/` },
       { name: 'For nonprofits', url: `${SITE_URL}/for-nonprofits/` },
-      { name: 'Founding Nonprofit', url: `${SITE_URL}/for-nonprofits/founding-nonprofit/` },
+      { name: 'Enroll your nonprofit', url: `${SITE_URL}/for-nonprofits/founding-nonprofit/` },
     ]),
   ]}
 >
   <Nav solid />
   <main id="main">
     <PageHero
-      eyebrow="Founding program"
+      eyebrow="For nonprofits"
       badge="Free forever · no fee on distributions"
-      h1="Become a Founding Nonprofit"
+      h1="Enroll your nonprofit"
     >
       <p slot="answer">
-        The <strong>Founding Nonprofit program</strong> is for Mississippi nonprofits that join
-        before Good Circles opens. It's free to join and
+        Good Circles is open for <strong>Mississippi nonprofits to enroll</strong>. It's free to join and
         stays free — no subscription, no fee on distributions. Once the marketplace opens
         (coming soon, Jackson metro first), supporters who <strong>elect</strong> your
         organization fund it automatically: about <strong>10% of the merchant's net profit</strong>
@@ -79,7 +76,7 @@ const FAQS: Faq[] = [
           class="inline-block px-8 py-4 rounded-full font-black text-sm uppercase tracking-wider"
           style="background:#C2A76F;color:#241247"
         >
-          Claim your founding spot →
+          Enroll your nonprofit →
         </a>
         <a
           href="/resources/"
@@ -94,13 +91,13 @@ const FAQS: Faq[] = [
     <section class="py-16 px-6 bg-white">
       <div class="max-w-3xl mx-auto">
         <h2 class="text-3xl font-black text-slate-900 mb-5" style="letter-spacing:-0.02em">
-          What founding status includes
+          What you get
         </h2>
         <ul class="mb-10 space-y-3 text-slate-600" style="font-family:'Fira Sans',sans-serif">
           <li><strong>There from the first purchase</strong> — organizations that join before launch are electable the day neighbors can first choose a cause.</li>
           <li><strong>Ready as each community opens</strong> — once your organization is verified it is available for neighbor elections in every market that opens after.</li>
           <li><strong>No cost, ever</strong> — free to join, no subscription, no fee on distributions; the platform is funded by a 1% fee on profit paid by businesses.</li>
-          <li><strong>A voice in the build</strong> — founding organizations shape the nonprofit dashboard, payout reporting, and supporter tools.</li>
+          <li><strong>A voice in the build</strong> — tell us what you need from the nonprofit dashboard, payout reporting, and supporter tools.</li>
         </ul>
 
         <h2 class="text-3xl font-black text-slate-900 mb-5" style="letter-spacing:-0.02em">
@@ -114,7 +111,7 @@ const FAQS: Faq[] = [
           of its profit. Conservatively that's roughly <strong>$72 per active supporter per
           year</strong> — recurring and unrestricted. Elections are real and verified:
           in <a href="/meridian/" class="font-bold underline" style="color:#7851A9">Meridian &amp; Lauderdale County</a>,
-          the founding community, early access is underway and neighbors are electing the
+          where Good Circles starts, neighbors are electing the
           organizations their shopping will support. For the fundraising-strategy view, see
           <a href="/learn/passive-nonprofit-funding/" class="font-bold underline" style="color:#7851A9">the definitive guide to passive nonprofit funding</a>.
         </p>
@@ -139,18 +136,18 @@ const FAQS: Faq[] = [
         <p class="text-slate-600 leading-relaxed" style="font-family:'Fira Sans',sans-serif">
           Any IRS-verified 501(c)(3) serving Mississippi communities — from food banks and
           shelters to schools' foundations, arts organizations, animal rescues, and churches'
-          charitable programs. Distributions are verified against IRS records at payout. Claiming
-          a spot takes two minutes and creates no obligation.
+          charitable programs. Distributions are verified against IRS records at payout. Enrolling
+          takes a few minutes and creates no obligation.
         </p>
       </div>
     </section>
 
-    <FaqList faqs={FAQS} heading="Founding Nonprofit FAQ" />
+    <FaqList faqs={FAQS} heading="Nonprofit FAQ" />
 
     <CtaBand
-      heading="50 spots. Permanent status. Free forever."
+      heading="Free to join. No fee on distributions."
       text="Early access in Meridian — coming soon, Jackson metro first."
-      label="Claim your founding spot →"
+      label="Enroll your nonprofit →"
       href="/#mirror-section"
       audience="NONPROFIT"
       secondaryLabel="How it works for nonprofits"

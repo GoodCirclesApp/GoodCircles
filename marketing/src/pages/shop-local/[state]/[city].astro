@@ -36,7 +36,7 @@ const nearby = nearbyNationalCities(city);
 const FAQS: Faq[] = [
   {
     q: `When is Good Circles coming to ${city.city}?`,
-    a: `Good Circles is coming soon — launching in Mississippi first, then expanding to the cities with the most requests. Add your name to move ${city.city} up the list — requesters get early founding access when ${city.city} goes live.`,
+    a: `Good Circles is coming soon — launching in Mississippi first, then expanding to the cities with the most requests. Add your name to move ${city.city} up the list — we email requesters when ${city.city} goes live.`,
   },
   {
     q: `How will Good Circles work in ${city.city}?`,
@@ -144,7 +144,7 @@ const FAQS: Faq[] = [
         <h2 class="text-3xl font-black text-slate-900 mb-3" style="letter-spacing:-0.02em">Request Good Circles in {city.city}</h2>
         <p class="text-slate-500 mb-6" style="font-family:'Fira Sans',sans-serif">
           Every request is a vote. The more {city.city} neighbors who ask, the sooner we launch —
-          and requesters get early founding access.
+          and we'll email you when it opens there.
         </p>
         <div class="p-6 rounded-3xl bg-white" style="box-shadow:0 4px 40px rgba(120,81,169,0.12)">
           <RequestCityForm client:load defaultCity={city.city} defaultState={city.st} />

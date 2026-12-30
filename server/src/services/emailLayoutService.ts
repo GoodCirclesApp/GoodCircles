@@ -13,7 +13,7 @@
 
 // APP_URL must be an origin that serves /logos (the Railway app), not the Netlify
 // landing domain. Default to the Railway production URL where /logos is served.
-const APP_URL = process.env.APP_URL || 'https://goodcircles-production.up.railway.app';
+const APP_URL = process.env.APP_URL || 'https://app.goodcircles.org';
 
 // ── Brand tokens (single source of truth) ───────────────────────────────────
 export const BRAND = {

@@ -40,7 +40,7 @@
   <div class="dateline">For graduates of the Launch &amp; Grow Your Nonprofit course</div>
 </header>
 <article>
-  <div class="answer">You did it — you took your nonprofit from idea to reality. To claim your free, printable <b>Certificate of Completion</b>, register your new organization's <b>EIN</b> with Good Circles below. This also starts your Good Circles nonprofit registration, so you can begin earning recurring, unrestricted funding.</div>
+  <div class="answer">You did it — you took your nonprofit from idea to reality. To claim your free, printable <b>Certificate of Completion</b>, enter your new organization's <b>EIN</b> below. To start earning recurring, unrestricted funding, you will also need a free Good Circles account.</div>
 
   <div class="card cert-form" style="background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:var(--shadow-sm)">
     <form id="cert-form" novalidate>
@@ -50,7 +50,7 @@
       <input type="text" id="c-ein" required placeholder="XX-XXXXXXX" inputmode="numeric" maxlength="10">
       <label for="c-email">Email <span style="color:#A20021">*</span></label>
       <input type="email" id="c-email" required placeholder="you@yourorg.org">
-      <button type="submit" class="btn btn-gold" id="c-submit" style="margin-top:16px;font-size:1.02rem;padding:12px 24px">Register EIN &amp; generate certificate →</button>
+      <button type="submit" class="btn btn-gold" id="c-submit" style="margin-top:16px;font-size:1.02rem;padding:12px 24px">Get my certificate →</button>
       <p id="c-msg" style="margin:10px 0 0;font-family:'Montserrat';font-weight:700;font-size:.9rem"></p>
       <p class="muted" style="margin-top:8px;font-size:.82rem">We'll verify your EIN as part of Good Circles onboarding. Your EIN is your public IRS tax ID, not sensitive financial data.</p>
     </form>
@@ -72,7 +72,7 @@
     <p id="cert-note" class="muted" style="text-align:center;margin-top:10px">Use your browser's "Save as PDF" in the print dialog to keep a digital copy.</p>
   </div>
 
-  <div class="gcbox" id="cert-gcbox"><span class="tagpill">You're a registered Good Circles nonprofit</span><h3>Now start earning recurring, unrestricted funding</h3><p>With your EIN registered, your nonprofit can begin building a base of supporters who fund you automatically through their everyday local spending — about <b>10% of each merchant's net profit</b>, conservatively <b>~$72 per active supporter per year</b> (an estimate), free for your nonprofit. Good Circles launches Mississippi-first soon.</p><a class="btn btn-gold" href="https://goodcircles.org/for-nonprofits/">Finish your nonprofit profile →</a></div>
+  <div class="gcbox" id="cert-gcbox"><span class="tagpill">Next: enroll your nonprofit</span><h3>Now start earning recurring, unrestricted funding</h3><p>Once you create an account and your EIN is verified, your nonprofit can begin building a base of supporters who fund you automatically through their everyday local spending — about <b>10% of each merchant's net profit</b>, conservatively <b>~$72 per active supporter per year</b> (an estimate), free for your nonprofit. Good Circles launches Mississippi-first soon.</p><a class="btn btn-gold" href="https://goodcircles.org/for-nonprofits/">Finish your nonprofit profile →</a></div>
 
   <div class="related"><b>Keep building:</b><br>
     <a href="/resources/launch-course/">Back to the course</a>
@@ -99,8 +99,8 @@
     if(!org){msg.style.color='#A20021';msg.textContent='Please enter your organization name.';return;}
     if(!/^\d{2}-?\d{7}$/.test(ein.replace(/\s/g,''))){msg.style.color='#A20021';msg.textContent='Please enter a valid 9-digit EIN (format XX-XXXXXXX).';return;}
     if(!email||email.indexOf('@')<0){msg.style.color='#A20021';msg.textContent='Please enter a valid email.';return;}
-    btn.disabled=true;msg.style.color='var(--ash)';msg.textContent='Registering…';
-    var payload={email:email,role:'NONPROFIT',orgName:org,ein:ein,courseEnrolled:true,utmSource:'launch-course-certificate'};
+    btn.disabled=true;msg.style.color='var(--ash)';msg.textContent='Making your certificate…';
+    var payload={email:email,orgName:org,ein:ein};
     function show(){
       document.getElementById('cert-org').textContent=org;
       document.getElementById('cert-ein').textContent=ein;
@@ -108,10 +108,9 @@
       document.getElementById('cert-wrap').style.display='block';
       document.getElementById('cert-wrap').scrollIntoView({behavior:'smooth'});
     }
-    fetch('https://goodcircles-production.up.railway.app/api/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
-      .then(function(r){return r.json().catch(function(){return{};});})
-      .then(function(){btn.disabled=false;msg.style.color='#1f7a44';msg.textContent='Registered! Your certificate is ready below.';show();})
-      .catch(function(){btn.disabled=false;msg.style.color='#1f7a44';msg.textContent='Certificate generated. (We could not confirm registration online — please finish at goodcircles.org/for-nonprofits.)';show();});
+    fetch('https://app.goodcircles.org/api/waitlist/course',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+      .then(function(r){if(!r.ok)throw new Error();btn.disabled=false;msg.style.color='#1f7a44';msg.textContent='Your certificate is ready below.';show();})
+      .catch(function(){btn.disabled=false;msg.style.color='#1f7a44';msg.textContent='Your certificate is ready below, but we could not save your details. To enroll your nonprofit, create an account at app.goodcircles.org.';show();});
   });
 })();
 </script>

@@ -61,14 +61,14 @@
     var org=document.getElementById('lc-org').value.trim();
     var state=document.getElementById('lc-state').value;
     var intentEl=document.querySelector('input[name="intent"]:checked');
-    var payload={email:email,role:'NONPROFIT',courseEnrolled:true,utmSource:'launch-course'};
+    var payload={email:email};
     if(org)payload.orgName=org; if(state)payload.state=state; if(intentEl)payload.intentLevel=intentEl.value;
     btn.disabled=true;msg.style.color='var(--ash)';msg.textContent='Enrolling…';
-    fetch('https://goodcircles-production.up.railway.app/api/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    fetch('https://app.goodcircles.org/api/waitlist/course',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
       .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
       .then(function(res){
         btn.disabled=false;
-        if(res.ok){msg.style.color='#1f7a44';msg.innerHTML=(res.d&&res.d.alreadyRegistered)?'You\'re already on the list — welcome back! Start with the <a href="/resources/launch-course/getting-started/">welcome lesson →</a>':'You\'re enrolled! Check your inbox, then start with the <a href="/resources/launch-course/getting-started/">welcome lesson →</a>';f.reset();}
+        if(res.ok){msg.style.color='#1f7a44';msg.innerHTML='You\'re enrolled! Start with the <a href="/resources/launch-course/getting-started/">welcome lesson →</a>';f.reset();}
         else{msg.style.color='#A20021';msg.textContent=(res.d&&res.d.error)||'Something went wrong. Please try again.';}
       })
       .catch(function(){btn.disabled=false;msg.style.color='#A20021';msg.textContent='Network error — please try again.';});

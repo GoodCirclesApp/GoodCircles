@@ -742,7 +742,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Jackson, MS?",
-        "a": "Jackson is the launch metro, and early access is already underway in Meridian and Lauderdale County. Join free now as a Founding Neighbor and pick the Jackson-area nonprofit your purchases will support."
+        "a": "Jackson is the launch metro, and early access is already underway in Meridian and Lauderdale County. Join free now and pick the Jackson-area nonprofit your purchases will support."
       },
       {
         "q": "How do I support local Jackson businesses and give to charity at the same time?",
@@ -841,11 +841,11 @@ export const CITIES: City[] = [
     "slug": "meridian",
     "name": "Meridian",
     "title": "Shop Local in Meridian, MS — Early Access Is Underway · Good Circles",
-    "description": "Early access is underway in Meridian & Lauderdale County — the founding community. Shop local, save ~10%, and fund a Meridian-area nonprofit you choose. Join free.",
-    "badge": "Early access — Founding City · Meridian & Lauderdale County",
+    "description": "Early access is underway in Meridian & Lauderdale County. Shop local, save ~10%, and fund a Meridian-area nonprofit you choose. Join free.",
+    "badge": "Early access · Meridian & Lauderdale County",
     "h1": "Shop local in Meridian — early access is underway",
-    "answerHtml": "<b>Early access is underway in Meridian &amp; Lauderdale County</b> — the founding community for Good Circles. Shop local businesses in Meridian, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Meridian-area nonprofit you choose</b> — at no extra cost. Good Circles is coming soon to the Jackson metro, but Meridian is first. Join free.",
-    "introHtml": "Good Circles keeps your spending — and your giving — in Meridian: the Queen City, the restored Threefoot building, the MAX museum, and a downtown on the rise. As the founding early-access community, Meridian &amp; Lauderdale County are where Good Circles begins. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
+    "answerHtml": "<b>Early access is underway in Meridian &amp; Lauderdale County</b> — where Good Circles starts. Shop local businesses in Meridian, MS, <b>save about 10%</b>, and send a share of every purchase to a <b>Meridian-area nonprofit you choose</b> — at no extra cost. Good Circles is coming soon to the Jackson metro, but Meridian is first. Join free.",
+    "introHtml": "Good Circles keeps your spending — and your giving — in Meridian: the Queen City, the restored Threefoot building, the MAX museum, and a downtown on the rise. As the first community, Meridian &amp; Lauderdale County are where Good Circles begins. Most of every dollar spent at a national chain leaves the moment it's spent. Good Circles changes the rails so it stays right here.",
     "districtsHtml": "<h2 class=\"text-3xl font-black text-slate-900 mb-4\" style=\"letter-spacing:-0.02em\">Shop local in downtown Meridian</h2><p class=\"text-slate-600 leading-relaxed mb-4\" style=\"font-family:&#39;Fira Sans&#39;,sans-serif\"><b>Downtown &amp; Front Street.</b> Meridian&#39;s historic core: local restaurants and shops in and around the restored Threefoot building, the MAX museum&#39;s store of Mississippi-made goods, and the Meridian Area Farmers Market at Union Station on Front Street.</p><p class=\"text-slate-600 leading-relaxed mb-4\" style=\"font-family:&#39;Fira Sans&#39;,sans-serif\"><b>The wider Queen City.</b> Beyond downtown, locally-owned barbershops, salons, garden centers, and eateries line the 8th Street and Highway 39 corridors — the everyday backbone of Lauderdale County commerce.</p>",
     "nonprofits": [
       {
@@ -894,7 +894,7 @@ export const CITIES: City[] = [
     "faqs": [
       {
         "q": "Is Good Circles available in Meridian now?",
-        "a": "Yes — early access is underway in Meridian and Lauderdale County, the founding community, ahead of the upcoming launch in the Jackson metro. Join the waitlist now to take part in early access and be among the first neighbors, businesses, and nonprofits in."
+        "a": "Yes — early access is underway in Meridian and Lauderdale County, ahead of the upcoming launch in the Jackson metro. Create your account now to be among the first neighbors, businesses, and nonprofits in."
       },
       {
         "q": "How do I support local Meridian businesses and give to charity at the same time?",

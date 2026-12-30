@@ -1,0 +1,129 @@
+import React, { useState } from 'react';
+import { Mail, Send, Eye } from 'lucide-react';
+import { apiClient } from '../services/apiClient';
+
+type Scope = 'MISSISSIPPI' | 'OUT_OF_STATE';
+interface Person { id: string; email: string; role: string; state?: string | null; zipCode?: string | null }
+interface Preview {
+  counts: { mississippi: number; outOfState: number; unknown: number; partners: number };
+  unresolved: Person[];
+  recipients: Person[];
+}
+interface Outcome { sent: number; failed: number; results: { email: string; status: string; error?: string }[] }
+
+const LABEL: Record<Scope, { title: string; what: string }> = {
+  MISSISSIPPI:  { title: 'Mississippi',   what: 'the invitation to create an account' },
+  OUT_OF_STATE: { title: 'Out of state',  what: 'the note that we are not in their state yet' },
+};
+
+const where = (p: Person) => [p.state, p.zipCode].filter(Boolean).join(' ') || 'no location given';
+
+/**
+ * Sends the two closing emails to the waitlist.
+ *
+ * Checking always comes first: Send stays unavailable until the list of names
+ * has been read, and it sends to exactly the people who were on that list --
+ * their ids are passed back -- so nobody can be added between looking and
+ * sending. Anyone already emailed is left out by the server.
+ */
+export const WaitlistSendPanel: React.FC = () => {
+  const [previews, setPreviews] = useState<Partial<Record<Scope, Preview>>>({});
+  const [outcomes, setOutcomes] = useState<Partial<Record<Scope, Outcome>>>({});
+  const [confirming, setConfirming] = useState<Scope | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const check = async () => {
+    setBusy(true); setError(null); setConfirming(null);
+    try {
+      const ask = (scope: Scope) => apiClient.post<Preview>('/waitlist/admin/send-invites', { dryRun: true, scope });
+      const [ms, out] = await Promise.all([ask('MISSISSIPPI'), ask('OUT_OF_STATE')]);
+      setPreviews({ MISSISSIPPI: ms, OUT_OF_STATE: out });
+      setOutcomes({});
+    } catch (e: any) {
+      setPreviews({});
+      setError(e?.message || 'Could not read the list. Nothing was sent.');
+    } finally { setBusy(false); }
+  };
+
+  const send = async (scope: Scope) => {
+    const ids = previews[scope]!.recipients.map((r) => r.id);
+    setBusy(true); setError(null); setConfirming(null);
+    try {
+      const res = await apiClient.post<Outcome>('/waitlist/admin/send-invites', { scope, ids });
+      setOutcomes((o) => ({ ...o, [scope]: res }));
+    } catch (e: any) {
+      setError(`${e?.message || 'The send did not finish.'} Check the list again to see who is still waiting.`);
+    } finally { setBusy(false); }
+  };
+
+  const any = previews.MISSISSIPPI;
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-100 p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-black text-slate-900 flex items-center gap-2"><Mail className="w-4 h-4" /> Email the waitlist</h3>
+          <p className="text-sm text-slate-500 mt-1">Check the list first. Checking sends nothing.</p>
+        </div>
+        <button onClick={check} disabled={busy}
+          className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold hover:bg-slate-700 disabled:opacity-50">
+          <Eye className="w-3.5 h-3.5" /> {busy ? 'Working…' : any ? 'Check again' : 'Check who gets what'}
+        </button>
+      </div>
+
+      {error && <p role="alert" className="text-sm font-semibold text-rose-700 bg-rose-50 rounded-xl px-4 py-3">{error}</p>}
+
+      {any && (
+        <div className="grid md:grid-cols-2 gap-4">
+          {(['MISSISSIPPI', 'OUT_OF_STATE'] as Scope[]).map((scope) => {
+            const list = previews[scope]!.recipients;
+            const done = outcomes[scope];
+            return (
+              <div key={scope} className="border border-slate-200 rounded-xl p-4 space-y-3">
+                <div>
+                  <div className="font-bold text-slate-900">{LABEL[scope].title}: {list.length}</div>
+                  <div className="text-xs text-slate-500">They get {LABEL[scope].what}.</div>
+                </div>
+                <ul className="text-xs text-slate-600 max-h-56 overflow-y-auto space-y-1">
+                  {list.map((p) => <li key={p.id}><span className="font-medium">{p.email}</span> · {p.role.toLowerCase()} · {where(p)}</li>)}
+                </ul>
+                {done ? (
+                  <div className="text-sm font-semibold text-slate-800" role="status">
+                    Sent {done.sent}. {done.failed > 0 && `Failed ${done.failed}:`}
+                    {done.results.filter((r) => r.status === 'FAILED').map((r) => (
+                      <div key={r.email} className="text-xs text-rose-700 font-normal">{r.email}: {r.error}</div>
+                    ))}
+                  </div>
+                ) : confirming === scope ? (
+                  <div className="flex flex-wrap gap-2">
+                    <button onClick={() => send(scope)} disabled={busy} className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold disabled:opacity-50">
+                      Yes, email {list.length} {list.length === 1 ? 'person' : 'people'} now
+                    </button>
+                    <button onClick={() => setConfirming(null)} className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-bold">Cancel</button>
+                  </div>
+                ) : (
+                  <button onClick={() => setConfirming(scope)} disabled={busy || list.length === 0}
+                    className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold disabled:opacity-40">
+                    <Send className="w-3.5 h-3.5" /> Send to {scope === 'MISSISSIPPI' ? 'Mississippi' : 'out of state'}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {any && any.unresolved.length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900">
+          <div className="font-bold text-sm mb-1">Not being emailed: {any.unresolved.length} we could not place</div>
+          <p className="mb-2">They gave no location, or their state and ZIP disagree.</p>
+          <ul className="space-y-1">{any.unresolved.map((p) => <li key={p.id}>{p.email} · {p.role.toLowerCase()} · {where(p)}</li>)}</ul>
+        </div>
+      )}
+      {any && any.counts.partners > 0 && (
+        <p className="text-xs text-slate-500">Also left out: {any.counts.partners} CDFI or municipal contact{any.counts.partners === 1 ? '' : 's'}, who join after a meeting.</p>
+      )}
+    </div>
+  );
+};

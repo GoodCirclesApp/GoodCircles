@@ -3,6 +3,7 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import { prisma } from '../lib/prisma';
 import { z } from 'zod';
 import crypto from 'crypto';
+import { waitlistAudience } from '../utils/waitlistAudience';
 import { sendWaitlistConfirmEmail, sendWaitlistOverflowEmail, sendWaitlistInviteEmail, sendWaitlistExpansionEmail } from '../services/waitlistEmailService';
 import { logger } from '../utils/logger';
 
@@ -247,8 +248,9 @@ export const listBriefings = async (req: Request, res: Response) => {
   try {
     const entries = await prisma.waitlistEntry.findMany({
       where: {
+        // Not filtered by role: a partner who first joined as a neighbor keeps
+        // that role, and filtering here silently hid their request for a meeting.
         requestBriefing: true,
-        role: { in: ['CDFI', 'MUNICIPAL'] },
         // Include null (new entries) and anything not dismissed
         OR: [
           { briefingStatus: null },
@@ -393,38 +395,16 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
     const entries = await prisma.waitlistEntry.findMany({
       where,
       orderBy: { position: 'asc' },
-      select: { id: true, email: true, role: true, inviteCode: true, firstName: true, position: true, invitedAt: true, state: true, zipCode: true },
+      select: { id: true, email: true, role: true, inviteCode: true, firstName: true, position: true, invitedAt: true, state: true, zipCode: true, utmSource: true, createdAt: true },
     });
 
-    // ── Which side of the state line is each person on? ──────────────────────
-    // Two signals, because neither alone is reliable: `state` is free text the
-    // member typed, and `zipCode` may be the only thing they gave. Mississippi
-    // ZIPs occupy the 386xx-397xx prefixes.
-    //
-    // Anyone with NEITHER signal is put in `unknown` and emailed nothing. The
-    // two messages say opposite things -- "your spot is ready" and "we cannot
-    // enroll you" -- so a wrong guess here reaches a real person with the wrong
-    // one. An unresolved row is reported for a human to place by hand instead.
-    const isMsState = (v: string | null) =>
-      !!v && /^(ms|mississippi)$/i.test(v.trim());
-    const isMsZip = (v: string | null) => {
-      const digits = (v ?? '').trim().slice(0, 5);
-      if (!/^\d{5}$/.test(digits)) return false;
-      const prefix = Number(digits.slice(0, 3));
-      return prefix >= 386 && prefix <= 397;
-    };
-
-    const mississippi: typeof entries = [];
-    const outOfState:  typeof entries = [];
-    const unknown:     typeof entries = [];
-
-    for (const e of entries) {
-      const hasState = !!(e.state && e.state.trim());
-      const hasZip   = !!(e.zipCode && e.zipCode.trim());
-      if (isMsState(e.state) || isMsZip(e.zipCode)) mississippi.push(e);
-      else if (hasState || hasZip) outOfState.push(e);
-      else unknown.push(e);
-    }
+    // See waitlistAudience: nobody is placed by guesswork, and CDFI / municipal
+    // contacts are never sent a self-enroll link.
+    const inAudience = (a: string) => entries.filter((e) => waitlistAudience(e) === a);
+    const mississippi = inAudience('MISSISSIPPI');
+    const outOfState  = inAudience('OUT_OF_STATE');
+    const unknown     = inAudience('UNRESOLVED');
+    const partners    = inAudience('PARTNER');
 
     const bucket =
       scope === 'MISSISSIPPI'  ? mississippi :
@@ -439,12 +419,14 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
           mississippi: mississippi.length,
           outOfState:  outOfState.length,
           unknown:     unknown.length,
+          partners:    partners.length,
           willSend:    scope ? bucket.length : entries.length,
         },
         // Surfaced so nobody is silently skipped: these need a state or ZIP
         // filled in before they can be written to either way.
         unresolved: unknown.map((e) => ({
           id: e.id, position: e.position, email: e.email, role: e.role,
+          state: e.state, zipCode: e.zipCode,
         })),
         recipients: bucket.map((e) => ({
           id: e.id, position: e.position, email: e.email, role: e.role,
@@ -639,5 +621,52 @@ export const recordInterest = async (req: Request, res: Response) => {
   } catch (err: any) {
     logger.error('[Waitlist] interest capture failed', { detail: err?.message });
     return res.status(500).json({ error: 'The request could not be recorded.' });
+  }
+};
+
+/**
+ * POST /api/waitlist/course   (public)
+ *
+ * The free "Launch & Grow Your Nonprofit" course and its certificate. It used
+ * to post to the waitlist form, so closing the waitlist closed the course too.
+ * Enrollments live on this table because the course email segment reads
+ * `courseEnrolled` from it; it is not a place in a queue, and those people are
+ * left out of the waitlist emails (see waitlistAudience).
+ */
+export const enrollInCourse = async (req: Request, res: Response) => {
+  const parsed = z.object({
+    email:       z.string().trim().toLowerCase().email(),
+    orgName:     z.string().trim().max(160).optional(),
+    state:       z.string().trim().max(40).optional(),
+    intentLevel: z.string().trim().max(24).optional(),
+    ein:         z.string().trim().regex(/^\d{2}-?\d{7}$/).optional(),
+  }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Please check your details and try again.' });
+  const d = parsed.data;
+
+  try {
+    const existing = await prisma.waitlistEntry.findUnique({ where: { email: d.email } });
+    if (existing) {
+      // Anyone can type any address here, so this only fills blanks.
+      await prisma.waitlistEntry.update({
+        where: { id: existing.id },
+        data: {
+          courseEnrolled: true,
+          orgName:     existing.orgName     ?? d.orgName,
+          state:       existing.state       ?? d.state,
+          intentLevel: existing.intentLevel ?? d.intentLevel,
+          ein:         existing.ein         ?? d.ein,
+        },
+      });
+    } else {
+      await prisma.waitlistEntry.create({
+        data: { ...d, role: 'NONPROFIT', inviteCode: generateInviteCode('NONPROFIT'), courseEnrolled: true, utmSource: 'launch-course' },
+      });
+    }
+    // Same answer either way, so the form cannot be used to test who is on file.
+    return res.json({ enrolled: true });
+  } catch (err: any) {
+    logger.error('[Waitlist] course enrollment failed', { detail: err?.message });
+    return res.status(500).json({ error: 'We could not enroll you just now. Please try again.' });
   }
 };

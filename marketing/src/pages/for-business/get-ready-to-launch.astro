@@ -20,15 +20,15 @@ const path = '/for-business/get-ready-to-launch';
 const FAQS: Faq[] = [
   {
     q: 'What if I’m not ready to sell on Good Circles yet?',
-    a: 'That’s normal. Build a focused offer and your first customers first — a free roadmap from the No More 9 to 5 Club can identify your stage and next move. Then claim a Founding Merchant spot when you’re ready to sell locally.',
+    a: 'That’s normal. Build a focused offer and your first customers first — a free roadmap from the No More 9 to 5 Club can identify your stage and next move. Then list your business when you’re ready to sell locally.',
   },
   {
     q: 'How do I prepare to launch a local business?',
     a: 'Pick one problem you can solve locally, validate that a few customers will pay, set simple pricing and fulfillment, and line up where you’ll sell. Then list on a low-fee marketplace so you keep your margin from day one.',
   },
   {
-    q: 'Does it cost anything to get on the Good Circles waitlist?',
-    a: 'No. Joining the founding circle is free, and selling later costs just a 1% fee on profit — no setup, monthly, or listing fees.',
+    q: 'Does it cost anything to get started on Good Circles?',
+    a: 'No. Creating an account is free, and selling later costs just a 1% fee on profit — no setup, monthly, or listing fees.',
   },
 ];
 
@@ -47,7 +47,7 @@ const linkLaunchpad = nm9t5Link('launchpad', { medium: 'cta', campaign: 'get-rea
   <main id="main">
     <PageHero
       eyebrow="For future sellers"
-      badge="Founding Merchant spots open · Early access in Meridian · Coming soon, Jackson metro"
+      badge="Accounts open · Early access in Meridian · Coming soon, Jackson metro"
       h1="Get ready to launch your local business"
     >
       <p slot="answer">
@@ -60,7 +60,7 @@ const linkLaunchpad = nm9t5Link('launchpad', { medium: 'cta', campaign: 'get-rea
           Get a free roadmap →
         </a>
         <a href="/for-business/" class="inline-block px-8 py-4 rounded-full font-black text-sm uppercase tracking-wider text-white" style="border:1px solid rgba(255,255,255,0.35)">
-          See the Founding Circle
+          See how selling works
         </a>
       </Fragment>
     </PageHero>
@@ -105,9 +105,9 @@ const linkLaunchpad = nm9t5Link('launchpad', { medium: 'cta', campaign: 'get-rea
     <FaqList faqs={FAQS} heading="Getting ready FAQ" />
 
     <CtaBand
-      heading="Claim your Founding Merchant spot"
+      heading="List your business"
       text="Free to join, 1% fee on profit, keep 89%. Businesses that join before launch are listed from the first day neighbors can buy."
-      label="Become a Founding Merchant (free) →"
+      label="List your business (free) →"
       href="/for-business/"
       audience="MERCHANT"
       secondaryLabel="Start a local business"

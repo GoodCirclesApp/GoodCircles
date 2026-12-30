@@ -31,7 +31,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
 });
 
 const WEBHOOK_SECRET = process.env.STRIPE_CATALOG_WEBHOOK_SECRET!;
-const APP_BASE_URL = process.env.APP_BASE_URL || 'https://goodcircles-production.up.railway.app';
+const APP_BASE_URL = process.env.APP_BASE_URL || 'https://app.goodcircles.org';
 
 // Grace period: hold payment for 24 hours if merchant disconnects mid-import
 const GRACE_PERIOD_MS = 24 * 60 * 60 * 1000;

@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { showToast } from '../hooks/toast';
 import { MerchantReview } from '../components/MerchantReview';
 import { TwoFactorPanel } from '../components/TwoFactorPanel';
+import { WaitlistSendPanel } from '../components/WaitlistSendPanel';
 import {
   LayoutDashboard,
   Users,
@@ -2093,7 +2094,7 @@ const ROLE_COLORS: Record<string, string> = {
   MUNICIPAL: 'bg-blue-100 text-blue-700',
 };
 
-const WaitlistManagement = () => {
+const WaitlistManagement = ({ isViewer }: { isViewer: boolean }) => {
   const token = localStorage.getItem('gc_auth_token');
   const [entries, setEntries]     = useState<any[]>([]);
   const [total, setTotal]         = useState(0);
@@ -2214,6 +2215,8 @@ const WaitlistManagement = () => {
         </div>
       </div>
 
+      {tab === 'waitlist' && !isViewer && <WaitlistSendPanel />}
+
       {/* Table */}
       <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
         {loading ? (
@@ -2240,7 +2243,7 @@ const WaitlistManagement = () => {
                 {entries.map((e: any) => (
                   <tr key={e.id} className="hover:bg-slate-50 transition-colors">
                     {tab === 'waitlist' && (
-                      <td className="px-5 py-3 font-black text-slate-400 text-xs">#{e.position + 2847}</td>
+                      <td className="px-5 py-3 font-black text-slate-400 text-xs">#{e.position}</td>
                     )}
                     <td className="px-5 py-3 font-medium text-slate-700">{e.email}</td>
                     <td className="px-5 py-3">
@@ -2297,6 +2300,16 @@ export const AdminPortalView: React.FC = () => {
   const store = useGoodCirclesStore();
   const isViewer = store.currentUser?.role === 'PLATFORM_VIEWER';
 
+  // The server refuses everything here until an admin has a second factor, so
+  // show the setup instead of a portal full of errors. The answer comes from the
+  // server; null means not known yet.
+  const [hasSecondFactor, setHasSecondFactor] = useState<boolean | null>(null);
+  useEffect(() => {
+    apiClient.get<{ enabled: boolean }>('/admin/totp/status')
+      .then((r) => setHasSecondFactor(r.enabled))
+      .catch(() => setHasSecondFactor(true)); // the portal shows its own errors
+  }, []);
+
   const menuItems = [
     { id: 'DASHBOARD', label: 'System Dashboard', icon: LayoutDashboard },
     { id: 'USERS', label: 'User Management', icon: Users },
@@ -2345,7 +2358,7 @@ export const AdminPortalView: React.FC = () => {
       case 'SENTINEL': return <PriceSentinelReview isViewer={isViewer} />;
       case 'COMPLIANCE': return <ComplianceDashboard />;
       case 'CDFI_MGMT': return <CdfiManagement isViewer={isViewer} />;
-      case 'WAITLIST':   return <WaitlistManagement />;
+      case 'WAITLIST':   return <WaitlistManagement isViewer={isViewer} />;
       case 'MERIDIAN':   return <MeridianDemandManager isViewer={isViewer} />;
       case 'BRIEFINGS':  return <BriefingRequests isViewer={isViewer} />;
       case 'INBOX':      return <SupportInbox isViewer={isViewer} />;
@@ -2359,6 +2372,31 @@ export const AdminPortalView: React.FC = () => {
       default: return <SystemDashboard isViewer={isViewer} />;
     }
   };
+
+  if (hasSecondFactor === null) {
+    return <div className="flex h-screen items-center justify-center text-sm font-bold text-slate-400">Loading…</div>;
+  }
+  if (!hasSecondFactor) {
+    return (
+      <div className="min-h-screen bg-slate-50 p-8">
+        <div className="max-w-xl mx-auto space-y-6">
+          <div>
+            <h2 className="text-2xl font-black">Set up two-factor sign-in</h2>
+            <p className="text-slate-600 text-sm mt-2">
+              Every admin account needs it. Turn it on below and save your recovery codes, then continue.
+            </p>
+          </div>
+          <TwoFactorPanel />
+          <button onClick={async () => {
+            const r = await apiClient.get<{ enabled: boolean }>('/admin/totp/status').catch(() => null);
+            if (r?.enabled) setHasSecondFactor(true);
+            else showToast('Two-factor sign-in is not on yet.', 'error');
+          }} className="px-5 py-3 bg-emerald-600 text-white rounded-xl text-sm font-bold">I saved my codes. Continue</button>
+          <button onClick={() => store.setActiveView('MAIN')} className="ml-3 text-sm font-bold text-slate-500 underline">Back to Platform</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen bg-slate-50 overflow-hidden">

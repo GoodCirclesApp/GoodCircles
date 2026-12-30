@@ -12,7 +12,7 @@ import { sendEmail } from './emailService';
 const ELECTION_FOOTER =
   'You received this because you made your election at goodcircles.org/meridian.';
 
-const API_BASE = process.env.PUBLIC_API_URL ?? 'https://goodcircles-production.up.railway.app';
+const API_BASE = process.env.PUBLIC_API_URL ?? 'https://app.goodcircles.org';
 
 export interface ElectionVerifyParams {
   email: string;

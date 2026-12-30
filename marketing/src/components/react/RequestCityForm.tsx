@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { recordInterest } from '../../lib/api';
 import { trackSignup } from '../../lib/analytics';
 
-// "Request Good Circles in [City]" capture. Posts to the existing waitlist API
+// "Request Good Circles in [City]" capture. Posts to the interest list
 // (which already accepts city/state) — no backend changes. Each submission is
 // a weighted vote for where to expand.
 interface Props {
@@ -41,11 +41,11 @@ export default function RequestCityForm({ defaultCity = '', defaultState = '' }:
     return (
       <div className="p-8 rounded-3xl text-center" style={{ background: '#edf8f2', border: '1px solid #bbe3cf' }}>
         <p className="font-black text-slate-900 text-xl mb-2">
-          {city} is on the map. You're in line.
+          Thank you. We've recorded your request for {city}.
         </p>
         <p className="text-slate-600 text-sm leading-relaxed" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
-          We'll email you when Good Circles gets closer to {city} — and you'll get early founding
-          access when it launches. Want it sooner? Tell a neighbor to request {city} too.
+          We'll email you when Good Circles opens in {city}. Want it sooner? Tell a neighbor to
+          request {city} too.
         </p>
       </div>
     );

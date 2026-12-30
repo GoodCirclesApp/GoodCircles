@@ -1,17 +1,8 @@
 import type { Role } from '../../lib/brand';
 
+/** What a CDFI or municipal form hands to the confirmation screen. */
 export interface ConfirmationData {
-  position?: number;
-  inviteCode?: string;
   role: Role;
   email: string;
-  overflow?: boolean;
-  alreadyRegistered?: boolean;
-  /**
-   * CDFI and municipal partners are activated by an admin after a meeting, so
-   * their forms record a request to meet rather than creating an account.
-   * There is no position and no invite code to show for these.
-   */
-  briefingRequested?: boolean;
   alreadyRequested?: boolean;
 }

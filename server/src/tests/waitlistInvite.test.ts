@@ -18,9 +18,14 @@ import { prisma } from '../lib/prisma';
  */
 
 const sendMock = vi.fn();
+const expansionMock = vi.fn();
 vi.mock('../services/waitlistEmailService', async (importOriginal) => {
   const actual = await importOriginal<any>();
-  return { ...actual, sendWaitlistInviteEmail: (...args: any[]) => sendMock(...args) };
+  return {
+    ...actual,
+    sendWaitlistInviteEmail: (...args: any[]) => sendMock(...args),
+    sendWaitlistExpansionEmail: (...args: any[]) => expansionMock(...args),
+  };
 });
 
 // Imported after the mock is registered so the controller picks up the stub.
@@ -41,7 +46,7 @@ const mkRes = () => {
 
 const run = async (body: any) => {
   const res = mkRes();
-  await sendInvites({ body, user: { id: 'staff', role: 'PLATFORM', email: 'staff@x.com' } } as any, res);
+  await sendInvites({ body: { scope: 'MISSISSIPPI', ...body }, user: { id: 'staff', role: 'PLATFORM', email: 'staff@x.com' } } as any, res);
   return res;
 };
 
@@ -50,6 +55,7 @@ async function mkEntry(key: string, over: Partial<any> = {}) {
     data: {
       email: `${uniq}-${key}@example.com`,
       role: 'NEIGHBOR',
+      state: 'MS',
       inviteCode: `GC-${uniq}-${key}`.toUpperCase(),
       ...over,
     },
@@ -70,6 +76,8 @@ beforeAll(async () => {
 beforeEach(() => {
   sendMock.mockReset();
   sendMock.mockResolvedValue(true);
+  expansionMock.mockReset();
+  expansionMock.mockResolvedValue(true);
 });
 
 afterAll(async () => {
@@ -170,5 +178,54 @@ describe('waitlist invite send', () => {
     const arg = sendMock.mock.calls[0][0];
     expect(arg.inviteCode).toBe(`GC-${uniq}-FRESH`.toUpperCase());
     expect(arg.appUrl).toBe('https://app.goodcircles.org');
+  });
+
+  it('sends each person the message for their side of the state line, and only that one', async () => {
+    const out = await mkEntry('alabama', { state: 'AL', zipCode: '35203' });
+    const home = await mkEntry('jackson', { state: null, zipCode: '39201' });
+    const all = [out, home];
+
+    const a = await run({ scope: 'OUT_OF_STATE', ids: all });
+    expect(a.payload.results.map((r: any) => r.id)).toEqual([out]);
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(expansionMock.mock.calls[0][0].inviteCode).toBeUndefined();
+
+    const b = await run({ scope: 'MISSISSIPPI', ids: all });
+    expect(b.payload.results.map((r: any) => r.id)).toEqual([home]);
+    expect(expansionMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('emails nobody it cannot place, and never a CDFI or municipal contact', async () => {
+    const all = [
+      await mkEntry('nowhere', { state: null }),
+      await mkEntry('conflict', { state: 'MS', zipCode: '10001' }),
+      await mkEntry('city', { role: 'MUNICIPAL' }),
+    ];
+    for (const scope of ['MISSISSIPPI', 'OUT_OF_STATE']) {
+      expect((await run({ scope, ids: all })).payload.total).toBe(0);
+    }
+    const dry = await run({ dryRun: true, ids: all });
+    expect(dry.payload.unresolved.map((r: any) => r.id).sort()).toEqual([all[0], all[1]].sort());
+    expect(dry.payload.counts.partners).toBe(1);
+  });
+
+  it('refuses a real send that does not say which side it is for', async () => {
+    const res = await run({ scope: undefined, ids: [ids.fresh], resend: true });
+    expect(res.statusCode).toBe(400);
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it('course enrollment works while the waitlist is closed, and stays out of the waitlist emails', async () => {
+    const { enrollInCourse } = await import('../controllers/waitlistController');
+    const email = `${uniq}-course@example.com`;
+    const res = mkRes();
+    await enrollInCourse({ body: { email: email.toUpperCase(), state: 'AL', orgName: 'First' } } as any, res);
+    expect(res.payload).toEqual({ enrolled: true });
+    await enrollInCourse({ body: { email, orgName: 'Overwrite attempt', ein: '12-3456789' } } as any, mkRes());
+    const row = await prisma.waitlistEntry.findUnique({ where: { email } });
+    expect(row).toMatchObject({ courseEnrolled: true, orgName: 'First', ein: '12-3456789' });
+    // The clock in a test may be before the closing date, so pin it.
+    await prisma.waitlistEntry.update({ where: { email }, data: { createdAt: new Date('2027-01-05') } });
+    expect((await run({ scope: 'OUT_OF_STATE', ids: [row!.id] })).payload.total).toBe(0);
   });
 });
