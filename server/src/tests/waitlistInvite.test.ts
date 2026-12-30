@@ -229,14 +229,21 @@ describe('waitlist invite send', () => {
     expect((await run({ scope: 'OUT_OF_STATE', ids: [row!.id] })).payload.total).toBe(0);
   });
 
-  it('an admin can place someone who gave only a city, but cannot move someone whose state is known', async () => {
+  it('an admin decides where someone belongs, whatever is on record', async () => {
     const cityOnly = await mkEntry('cityonly', { state: null, city: 'Meridian' });
-    const alabama = await mkEntry('knownal', { state: 'AL' });
-    const both = { ids: [cityOnly, alabama], placed: [cityOnly, alabama] };
-    const dry = await run({ dryRun: true, ids: both.ids });
+    const wrongState = await mkEntry('wrongstate', { state: 'AL' });
+    const city = await mkEntry('partner', { role: 'MUNICIPAL' });
+    const home = await mkEntry('home');
+    const all = [cityOnly, wrongState, city, home];
+    const dry = await run({ dryRun: true, ids: all });
     expect(dry.payload.unresolved).toMatchObject([{ id: cityOnly, city: 'Meridian' }]);
-    const res = await run({ scope: 'MISSISSIPPI', ...both });
-    expect(res.payload.results.map((r: any) => r.id)).toEqual([cityOnly]);
+
+    // Everyone placed in Mississippi gets the invite; a partner still never does.
+    const res = await run({ scope: 'MISSISSIPPI', ids: all, placed: [cityOnly, wrongState, city, home] });
+    expect(res.payload.results.map((r: any) => r.id).sort()).toEqual([cityOnly, wrongState, home].sort());
+    expect(res.payload.total).toBe(3);
     expect(expansionMock).not.toHaveBeenCalled();
+    // And having had one, they cannot also be sent the other.
+    expect((await run({ scope: 'OUT_OF_STATE', ids: all })).payload.total).toBe(0);
   });
 });

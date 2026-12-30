@@ -369,9 +369,9 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
     // corridor only, so a Mississippi member gets an invite and everyone else
     // gets an honest note instead of an account with nothing behind it.
     scope:       z.enum(['MISSISSIPPI', 'OUT_OF_STATE']).optional(),
-    // People the admin placed by hand. Many members gave only a city, which does
-    // not say which state ("Meridian" is also in Idaho). This can only settle
-    // someone who is UNRESOLVED; it cannot move anyone whose state is known.
+    // People the admin placed by hand, who go with this scope whatever is on
+    // record: many gave only a city, and a state or ZIP on file can be wrong.
+    // It never applies to CDFI / municipal contacts, who join after a meeting.
     placed:      z.array(z.string()).optional(),
   });
 
@@ -410,11 +410,12 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
     const unknown     = inAudience('UNRESOLVED');
     const partners    = inAudience('PARTNER');
 
-    const placedByHand = unknown.filter((e) => placed?.includes(e.id));
+    const isPlaced = (e: { id: string }) => !!placed?.includes(e.id);
+    const placedByHand = [...mississippi, ...outOfState, ...unknown].filter(isPlaced);
 
     const bucket =
-      scope === 'MISSISSIPPI'  ? [...mississippi, ...placedByHand] :
-      scope === 'OUT_OF_STATE' ? [...outOfState, ...placedByHand]  :
+      scope === 'MISSISSIPPI'  ? [...mississippi.filter((e) => !isPlaced(e)), ...placedByHand] :
+      scope === 'OUT_OF_STATE' ? [...outOfState.filter((e) => !isPlaced(e)), ...placedByHand]  :
       entries;
 
     if (dryRun) {
@@ -495,7 +496,7 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
       total: bucket.length,
       sent,
       failed,
-      skippedUnresolved: unknown.length - placedByHand.length,
+      skippedUnresolved: unknown.filter((e) => !isPlaced(e)).length,
       results,
     });
   } catch (err: any) {

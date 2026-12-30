@@ -16,6 +16,8 @@ const LABEL: Record<Scope, { title: string; what: string }> = {
   OUT_OF_STATE: { title: 'Out of state',  what: 'the note that we are not in their state yet' },
 };
 
+const other = (s: Scope): Scope => (s === 'MISSISSIPPI' ? 'OUT_OF_STATE' : 'MISSISSIPPI');
+
 const where = (p: Person) => [p.city, p.state, p.zipCode].filter(Boolean).join(' ') || 'no location given';
 
 /**
@@ -30,7 +32,7 @@ export const WaitlistSendPanel: React.FC = () => {
   const [previews, setPreviews] = useState<Partial<Record<Scope, Preview>>>({});
   const [outcomes, setOutcomes] = useState<Partial<Record<Scope, Outcome>>>({});
   const [confirming, setConfirming] = useState<Scope | null>(null);
-  // Where the admin has put people we could not place, by id.
+  // Where the admin has put people, by id. Their choice beats what is on record.
   const [placed, setPlaced] = useState<Record<string, Scope>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,15 +52,22 @@ export const WaitlistSendPanel: React.FC = () => {
   };
 
   const unresolved = previews.MISSISSIPPI?.unresolved ?? [];
+  const onRecord: Record<Scope, Person[]> = {
+    MISSISSIPPI: previews.MISSISSIPPI?.recipients ?? [],
+    OUT_OF_STATE: previews.OUT_OF_STATE?.recipients ?? [],
+  };
+  const everyone = [...onRecord.MISSISSIPPI, ...onRecord.OUT_OF_STATE, ...unresolved];
   const listFor = (scope: Scope) => [
-    ...(previews[scope]?.recipients ?? []),
-    ...unresolved.filter((p) => placed[p.id] === scope),
+    ...onRecord[scope].filter((p) => (placed[p.id] ?? scope) === scope),
+    ...everyone.filter((p) => placed[p.id] === scope && !onRecord[scope].includes(p)),
   ];
+  // Once either list has gone out, or a send is being confirmed, nobody moves.
+  const locked = busy || confirming !== null || Object.keys(outcomes).length > 0;
   const waiting = unresolved.filter((p) => !placed[p.id]);
 
   const send = async (scope: Scope) => {
     const ids = listFor(scope).map((r) => r.id);
-    const byHand = unresolved.filter((p) => placed[p.id] === scope).map((p) => p.id);
+    const byHand = everyone.filter((p) => placed[p.id] === scope).map((p) => p.id);
     setBusy(true); setError(null); setConfirming(null);
     try {
       const res = await apiClient.post<Outcome>('/waitlist/admin/send-invites', { scope, ids, placed: byHand });
@@ -97,7 +106,21 @@ export const WaitlistSendPanel: React.FC = () => {
                   <div className="text-xs text-slate-500">They get {LABEL[scope].what}.</div>
                 </div>
                 <ul className="text-xs text-slate-600 max-h-56 overflow-y-auto space-y-1">
-                  {list.map((p) => <li key={p.id}><span className="font-medium">{p.email}</span> · {p.role.toLowerCase()} · {where(p)}</li>)}
+                  {list.map((p) => (
+                    <li key={p.id} className="flex items-start justify-between gap-3">
+                      <span className="min-w-0 break-words">
+                        <span className="font-medium">{p.email}</span> · {p.role.toLowerCase()} · {where(p)}
+                        {placed[p.id] && !unresolved.includes(p) && <span className="font-bold text-slate-900"> · moved by you</span>}
+                      </span>
+                      {!unresolved.includes(p) && (
+                        <button disabled={locked} aria-label={`Move ${p.email} to ${LABEL[other(scope)].title}`}
+                          onClick={() => setPlaced((m) => { const n = { ...m }; if (onRecord[other(scope)].includes(p)) delete n[p.id]; else n[p.id] = other(scope); return n; })}
+                          className="shrink-0 font-bold text-slate-700 underline disabled:opacity-40">
+                          Move to {scope === 'MISSISSIPPI' ? 'out of state' : 'Mississippi'}
+                        </button>
+                      )}
+                    </li>
+                  ))}
                 </ul>
                 {done ? (
                   <div className="text-sm font-semibold text-slate-800" role="status">
@@ -136,14 +159,13 @@ export const WaitlistSendPanel: React.FC = () => {
           </p>
           <ul className="space-y-2">
             {unresolved.map((p) => {
-              const gone = placed[p.id] && outcomes[placed[p.id]];
               return (
                 <li key={p.id} className="flex flex-wrap items-center gap-2">
                   <span className="flex-1 min-w-[16rem]"><span className="font-medium">{p.email}</span> · {p.role.toLowerCase()} · {where(p)}</span>
                   {(['MISSISSIPPI', 'OUT_OF_STATE'] as Scope[]).map((scope) => {
                     const on = placed[p.id] === scope;
                     return (
-                      <button key={scope} aria-pressed={on} disabled={busy || !!gone || !!outcomes[scope] || confirming !== null}
+                      <button key={scope} aria-pressed={on} disabled={locked}
                         aria-label={`${LABEL[scope].title}: ${p.email}`}
                         onClick={() => setPlaced((m) => { const n = { ...m }; if (on) delete n[p.id]; else n[p.id] = scope; return n; })}
                         className={`px-3 py-1.5 rounded-lg font-bold border disabled:opacity-50 ${on ? 'bg-amber-900 text-white border-amber-900' : 'bg-white text-amber-900 border-amber-300'}`}>
