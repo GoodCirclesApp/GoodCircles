@@ -228,4 +228,15 @@ describe('waitlist invite send', () => {
     await prisma.waitlistEntry.update({ where: { email }, data: { createdAt: new Date('2027-01-05') } });
     expect((await run({ scope: 'OUT_OF_STATE', ids: [row!.id] })).payload.total).toBe(0);
   });
+
+  it('an admin can place someone who gave only a city, but cannot move someone whose state is known', async () => {
+    const cityOnly = await mkEntry('cityonly', { state: null, city: 'Meridian' });
+    const alabama = await mkEntry('knownal', { state: 'AL' });
+    const both = { ids: [cityOnly, alabama], placed: [cityOnly, alabama] };
+    const dry = await run({ dryRun: true, ids: both.ids });
+    expect(dry.payload.unresolved).toMatchObject([{ id: cityOnly, city: 'Meridian' }]);
+    const res = await run({ scope: 'MISSISSIPPI', ...both });
+    expect(res.payload.results.map((r: any) => r.id)).toEqual([cityOnly]);
+    expect(expansionMock).not.toHaveBeenCalled();
+  });
 });

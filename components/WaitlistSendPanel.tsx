@@ -3,7 +3,7 @@ import { Mail, Send, Eye } from 'lucide-react';
 import { apiClient } from '../services/apiClient';
 
 type Scope = 'MISSISSIPPI' | 'OUT_OF_STATE';
-interface Person { id: string; email: string; role: string; state?: string | null; zipCode?: string | null }
+interface Person { id: string; email: string; role: string; city?: string | null; state?: string | null; zipCode?: string | null }
 interface Preview {
   counts: { mississippi: number; outOfState: number; unknown: number; partners: number };
   unresolved: Person[];
@@ -16,7 +16,7 @@ const LABEL: Record<Scope, { title: string; what: string }> = {
   OUT_OF_STATE: { title: 'Out of state',  what: 'the note that we are not in their state yet' },
 };
 
-const where = (p: Person) => [p.state, p.zipCode].filter(Boolean).join(' ') || 'no location given';
+const where = (p: Person) => [p.city, p.state, p.zipCode].filter(Boolean).join(' ') || 'no location given';
 
 /**
  * Sends the two closing emails to the waitlist.
@@ -30,6 +30,8 @@ export const WaitlistSendPanel: React.FC = () => {
   const [previews, setPreviews] = useState<Partial<Record<Scope, Preview>>>({});
   const [outcomes, setOutcomes] = useState<Partial<Record<Scope, Outcome>>>({});
   const [confirming, setConfirming] = useState<Scope | null>(null);
+  // Where the admin has put people we could not place, by id.
+  const [placed, setPlaced] = useState<Record<string, Scope>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,17 +42,26 @@ export const WaitlistSendPanel: React.FC = () => {
       const [ms, out] = await Promise.all([ask('MISSISSIPPI'), ask('OUT_OF_STATE')]);
       setPreviews({ MISSISSIPPI: ms, OUT_OF_STATE: out });
       setOutcomes({});
+      setPlaced({});
     } catch (e: any) {
       setPreviews({});
       setError(e?.message || 'Could not read the list. Nothing was sent.');
     } finally { setBusy(false); }
   };
 
+  const unresolved = previews.MISSISSIPPI?.unresolved ?? [];
+  const listFor = (scope: Scope) => [
+    ...(previews[scope]?.recipients ?? []),
+    ...unresolved.filter((p) => placed[p.id] === scope),
+  ];
+  const waiting = unresolved.filter((p) => !placed[p.id]);
+
   const send = async (scope: Scope) => {
-    const ids = previews[scope]!.recipients.map((r) => r.id);
+    const ids = listFor(scope).map((r) => r.id);
+    const byHand = unresolved.filter((p) => placed[p.id] === scope).map((p) => p.id);
     setBusy(true); setError(null); setConfirming(null);
     try {
-      const res = await apiClient.post<Outcome>('/waitlist/admin/send-invites', { scope, ids });
+      const res = await apiClient.post<Outcome>('/waitlist/admin/send-invites', { scope, ids, placed: byHand });
       setOutcomes((o) => ({ ...o, [scope]: res }));
     } catch (e: any) {
       setError(`${e?.message || 'The send did not finish.'} Check the list again to see who is still waiting.`);
@@ -77,7 +88,7 @@ export const WaitlistSendPanel: React.FC = () => {
       {any && (
         <div className="grid md:grid-cols-2 gap-4">
           {(['MISSISSIPPI', 'OUT_OF_STATE'] as Scope[]).map((scope) => {
-            const list = previews[scope]!.recipients;
+            const list = listFor(scope);
             const done = outcomes[scope];
             return (
               <div key={scope} className="border border-slate-200 rounded-xl p-4 space-y-3">
@@ -114,11 +125,36 @@ export const WaitlistSendPanel: React.FC = () => {
         </div>
       )}
 
-      {any && any.unresolved.length > 0 && (
+      {unresolved.length > 0 && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900">
-          <div className="font-bold text-sm mb-1">Not being emailed: {any.unresolved.length} we could not place</div>
-          <p className="mb-2">They gave no location, or their state and ZIP disagree.</p>
-          <ul className="space-y-1">{any.unresolved.map((p) => <li key={p.id}>{p.email} · {p.role.toLowerCase()} · {where(p)}</li>)}</ul>
+          <div className="font-bold text-sm mb-1">
+            {waiting.length > 0 ? `Your call: ${waiting.length} still to place` : 'Everyone has been placed'}
+          </div>
+          <p className="mb-3">
+            They gave no state, or their state and ZIP disagree. Choose where each one belongs.
+            Anyone you leave unplaced is not emailed.
+          </p>
+          <ul className="space-y-2">
+            {unresolved.map((p) => {
+              const gone = placed[p.id] && outcomes[placed[p.id]];
+              return (
+                <li key={p.id} className="flex flex-wrap items-center gap-2">
+                  <span className="flex-1 min-w-[16rem]"><span className="font-medium">{p.email}</span> · {p.role.toLowerCase()} · {where(p)}</span>
+                  {(['MISSISSIPPI', 'OUT_OF_STATE'] as Scope[]).map((scope) => {
+                    const on = placed[p.id] === scope;
+                    return (
+                      <button key={scope} aria-pressed={on} disabled={busy || !!gone || !!outcomes[scope] || confirming !== null}
+                        aria-label={`${LABEL[scope].title}: ${p.email}`}
+                        onClick={() => setPlaced((m) => { const n = { ...m }; if (on) delete n[p.id]; else n[p.id] = scope; return n; })}
+                        className={`px-3 py-1.5 rounded-lg font-bold border disabled:opacity-50 ${on ? 'bg-amber-900 text-white border-amber-900' : 'bg-white text-amber-900 border-amber-300'}`}>
+                        {LABEL[scope].title}
+                      </button>
+                    );
+                  })}
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
       {any && any.counts.partners > 0 && (

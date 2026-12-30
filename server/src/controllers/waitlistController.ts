@@ -369,13 +369,17 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
     // corridor only, so a Mississippi member gets an invite and everyone else
     // gets an honest note instead of an account with nothing behind it.
     scope:       z.enum(['MISSISSIPPI', 'OUT_OF_STATE']).optional(),
+    // People the admin placed by hand. Many members gave only a city, which does
+    // not say which state ("Meridian" is also in Idaho). This can only settle
+    // someone who is UNRESOLVED; it cannot move anyone whose state is known.
+    placed:      z.array(z.string()).optional(),
   });
 
   const parsed = schema.safeParse(req.body ?? {});
   if (!parsed.success) {
     return res.status(400).json({ error: 'Invalid request.', detail: parsed.error.flatten() });
   }
-  const { ids, role, resend, dryRun, launchLabel, scope } = parsed.data;
+  const { ids, role, resend, dryRun, launchLabel, scope, placed } = parsed.data;
 
   const appUrl = process.env.APP_URL;
   // Only the invite carries a link. The out-of-state notice deliberately has
@@ -395,7 +399,7 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
     const entries = await prisma.waitlistEntry.findMany({
       where,
       orderBy: { position: 'asc' },
-      select: { id: true, email: true, role: true, inviteCode: true, firstName: true, position: true, invitedAt: true, state: true, zipCode: true, utmSource: true, createdAt: true },
+      select: { id: true, email: true, role: true, inviteCode: true, firstName: true, position: true, invitedAt: true, city: true, state: true, zipCode: true, utmSource: true, createdAt: true },
     });
 
     // See waitlistAudience: nobody is placed by guesswork, and CDFI / municipal
@@ -406,9 +410,11 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
     const unknown     = inAudience('UNRESOLVED');
     const partners    = inAudience('PARTNER');
 
+    const placedByHand = unknown.filter((e) => placed?.includes(e.id));
+
     const bucket =
-      scope === 'MISSISSIPPI'  ? mississippi :
-      scope === 'OUT_OF_STATE' ? outOfState  :
+      scope === 'MISSISSIPPI'  ? [...mississippi, ...placedByHand] :
+      scope === 'OUT_OF_STATE' ? [...outOfState, ...placedByHand]  :
       entries;
 
     if (dryRun) {
@@ -426,11 +432,11 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
         // filled in before they can be written to either way.
         unresolved: unknown.map((e) => ({
           id: e.id, position: e.position, email: e.email, role: e.role,
-          state: e.state, zipCode: e.zipCode,
+          city: e.city, state: e.state, zipCode: e.zipCode,
         })),
         recipients: bucket.map((e) => ({
           id: e.id, position: e.position, email: e.email, role: e.role,
-          state: e.state, zipCode: e.zipCode,
+          city: e.city, state: e.state, zipCode: e.zipCode,
           alreadyInvited: e.invitedAt !== null,
         })),
       });
@@ -489,7 +495,7 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
       total: bucket.length,
       sent,
       failed,
-      skippedUnresolved: unknown.length,
+      skippedUnresolved: unknown.length - placedByHand.length,
       results,
     });
   } catch (err: any) {
