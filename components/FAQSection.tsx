@@ -45,7 +45,7 @@ export const FAQSection: React.FC<Props> = ({ role }) => {
   const categories = [
     { id: 'ALL', label: 'All Pillars' },
     { id: 'CORE', label: '10/10/1 Engine' },
-    { id: 'ECONOMY', label: 'GCLA & Banking' },
+    { id: 'ECONOMY', label: 'Money & Lending' },
     { id: 'SECURITY', label: 'Sentinel & Privacy' },
     { id: 'GOVERNANCE', label: 'Policy Hub' },
     { id: 'MERCHANT', label: 'Merchant Center' },

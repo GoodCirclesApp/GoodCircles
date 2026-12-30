@@ -178,46 +178,10 @@ const FAQ_CORE: FAQItem[] = [
 
 const FAQ_ECONOMY: FAQItem[] = [
   {
-    id: 'econ-1',
-    category: 'ECONOMY',
-    question: 'What is the Circle Account (GCLA)?',
-    answer: 'Your Good Circles Ledger Account (GCLA) is a digital wallet inside the platform. You add money to it like a prepaid card. When you pay with your GCLA balance, there\'s no credit card processing fee — saving you (and the merchant) an extra 3%. It\'s faster, cheaper, and keeps your money in the community.'
-  },
-  {
-    id: 'econ-2',
-    category: 'ECONOMY',
-    question: 'How much does the GCLA actually save me?',
-    answer: 'Two ways. First, you get the 10% Good Circles discount on every purchase. Second, paying with your GCLA wallet instead of a card avoids a 3% card fee — that savings gets split between you and the merchant. Over a year of everyday spending, this adds up fast. Our AI Personal Shopper can show you the exact numbers for your habits.'
-  },
-  {
-    id: 'econ-3',
-    category: 'ECONOMY',
-    question: 'How do I add money to my Circle Account?',
-    answer: 'You can fund your Circle Account using a debit card, credit card, or bank transfer. The funds show up as a balance in your wallet. You can then use that balance to pay any merchant on the platform.'
-  },
-  {
-    id: 'econ-4',
-    category: 'ECONOMY',
-    question: 'What are platform credits?',
-    answer: 'Platform credits are rewards you can earn through referrals, community programs, and promotional events. They appear in your Circle Account and can be applied to any future purchase. Credits are valid for 12 months from the date they are issued. Your 10% member discount is always applied at checkout automatically — it is a fixed feature of every transaction, not something you or a merchant can opt out of.'
-  },
-  {
     id: 'econ-5',
     category: 'ECONOMY',
     question: 'How do refunds work?',
-    answer: 'If you need a refund, most of your purchase returns to your Circle Account immediately — no waiting. However, the portion donated to your elected nonprofit is non-refundable. Once a donation is disbursed to the community, it cannot be retrieved. The platform fee is returned to you in full. Example: on a $100 item you paid $90 after your discount. If the donation was $9 and the platform fee was $0.90, you receive $81 back. This policy is intentional — it prevents donation reversals from undermining community impact, and discourages refund abuse.'
-  },
-  {
-    id: 'econ-6',
-    category: 'ECONOMY',
-    question: 'Is there a fee to withdraw money from my Circle Account to my bank?',
-    answer: 'Yes — there\'s a 3.5% withdrawal fee. This fee reflects the cost of moving money out of the community network. Most members choose to keep their balance inside the platform and spend it locally, where it keeps generating discounts and nonprofit donations.'
-  },
-  {
-    id: 'econ-7',
-    category: 'ECONOMY',
-    question: 'What is "Tax Alpha" for merchants?',
-    answer: 'Tax alpha is the extra money you keep after taxes by being smart about how your business handles its finances. Most investors focus on earning more. Tax alpha focuses on keeping more of what you already earn — by legally paying less in taxes on every transaction.\n\nHere is how Good Circles creates real tax alpha for merchants:\n\nWhen you sell through Good Circles, 10% of your net profit goes to a local nonprofit as a charitable donation. That donation is fully tax-deductible. A credit card processing fee is not. So instead of losing 2–3% to a payment processor — and writing none of it off — a portion of your Good Circles earnings flows to a cause that directly reduces your taxable income.\n\nExample: a merchant who pays $3,000 a year in card fees gets zero tax benefit. A merchant who donates $3,000 through Good Circles may reduce their taxable income by $3,000. At a 21% business tax rate, that is $630 in real savings — money that stays in your business.\n\nThat gap between a fee that disappears and a donation that comes back as a tax benefit is tax alpha. Good Circles is intentionally built to maximize it — turning every community sale into a tax-smart financial move for your business and a funded outcome for your community.'
+    answer: 'You have 14 days from the date of purchase to ask for a refund.\n\nEverything comes back except two things: the share that already went to your chosen nonprofit, and the card processing cost. Sales tax is returned in full, and so is the Good Circles platform fee.\n\nThe nonprofit\'s share is not returned because it has already been sent. Once money reaches a community organisation it belongs to that organisation, and taking it back would make every donation provisional.\n\nGood Circles releases a refund the same day it is approved. Your bank or card issuer then takes five to ten business days to post it to your statement, which is the part outside our control.\n\nExample: an item listed at $100.00 that cost the merchant $60.00. You paid $90.00 after the 10% discount, so the profit on the sale was $30.00 and your nonprofit received $3.00 of it. You get back everything but that $3.00 and the card cost.'
   },
 ];
 
@@ -297,12 +261,6 @@ const FAQ_MERCHANT: FAQItem[] = [
     question: 'What is the supply chain tool?',
     answer: 'The supply chain tool lets you find other Good Circles merchants who supply what you need — ingredients, materials, equipment. Sourcing from within the network keeps your spending inside the community and qualifies for the same discounts and profit-sharing. The AI tool also suggests lower-cost sources to help you reduce your COGS.'
   },
-  {
-    id: 'merch-7',
-    category: 'MERCHANT',
-    question: 'How does in-person (QR) checkout work?',
-    answer: 'At your physical location, open your merchant dashboard to the "QR Settlement" tab. Your customer opens their Good Circles app, taps "Pay in Person" in their wallet, and a personal identity QR code appears on their screen — it expires in 5 minutes and can only be used once. Scan their code using the camera on your device, then select which product or service they are purchasing from your listing. Tap Confirm. Payment debits instantly from their Circle Account to yours. No card reader needed. The 10/10/1 split is executed in real time by the platform.'
-  },
 ];
 
 const FAQ_NONPROFIT: FAQItem[] = [
@@ -379,7 +337,7 @@ const FAQ_SECURITY: FAQItem[] = [
     id: 'sec-4',
     category: 'SECURITY',
     question: 'Is my payment information safe?',
-    answer: 'Yes. Card payments are processed by Stripe, which is used by millions of businesses worldwide and meets the highest payment security standards (PCI DSS Level 1). Good Circles never sees or stores your card number directly. Circle Account (GCLA) payments are processed internally with bank-grade encryption.'
+    answer: 'Yes. Card payments are processed by Stripe, which is used by millions of businesses worldwide and meets the highest payment security standards (PCI DSS Level 1). Good Circles never sees or stores your card number directly.'
   },
 ];
 
@@ -461,12 +419,6 @@ const FAQ_FEATURES_SHOPPING: FAQItem[] = [
 ];
 
 const FAQ_FEATURES_ECONOMY: FAQItem[] = [
-  {
-    id: 'feat-econ-1',
-    category: 'ECONOMY',
-    question: 'Can I add a preset amount to my wallet without typing?',
-    answer: 'Yes. In the Wallet view, above the dollar input field, there are four quick-select buttons: $10, $25, $50, and $100. Tapping any button fills the amount field automatically. You can still type a custom amount if you prefer. Once the amount is set, use the Fund Wallet or Withdraw buttons to complete the action.',
-  },
   {
     id: 'feat-econ-2',
     category: 'ECONOMY',

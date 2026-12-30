@@ -2,11 +2,6 @@ import { prisma } from '../lib/prisma';
 import { FfiecGeocodingService } from './ffiecGeocodingService';
 import { decryptFieldCompat } from '../utils/fieldEncryption';
 
-// Percentage of affiliate platformShare allocated to the CDFI first-loss pool.
-// $5 per $100 of affiliate revenue = 5% of commTotal.
-// Since platformShare = 50% of commTotal, this is 10% of platformShare.
-const FIRST_LOSS_POOL_RATE = 0.05;
-
 export class CdfiPackagingService {
 
   // Called after every transaction settles. Checks whether the merchant has
@@ -84,13 +79,21 @@ export class CdfiPackagingService {
     }
   }
 
-  // Allocate 5% of affiliate commTotal to the CDFI's first-loss pool
-  // when a conversion is confirmed. Called from affiliate service on confirmation.
+  // Move the CDFI's share of a confirmed affiliate conversion into its first-loss
+  // pool. Called from AffiliateService.confirmConversion.
+  //
+  // The amount passed in is ALREADY the CDFI's share: AffiliateService splits each
+  // commission DAF 50 / CDFI 5 / platform 45 and stores cdfiShare on the conversion.
+  // This parameter was named commTotal and the body multiplied it by a local 5% rate,
+  // so the share was taken twice and the pool received 0.25% of the commission instead
+  // of 5% -- a twentieth of the intended funding. The caller always passed cdfiShare,
+  // never commTotal, so the name was the lie and the second multiplication was the bug.
+  // The split is owned by AffiliateService; this allocates what it was given.
   static async allocateFirstLossContribution(
     conversionId: string,
-    commTotal: number,
+    cdfiShare: number,
   ): Promise<void> {
-    const poolAmount = commTotal * FIRST_LOSS_POOL_RATE;
+    const poolAmount = cdfiShare;
     if (poolAmount <= 0) return;
 
     // Find any active CDFI first-loss pool fund

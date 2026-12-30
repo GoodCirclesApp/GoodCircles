@@ -3,7 +3,6 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { apiClient } from '../services/apiClient';
 import { Order, UserRole, Product } from '../types';
 import { GlobalStats } from '../hooks/useGoodCirclesStore';
-import { useRegionalStore } from '../hooks/useRegionalStore';
 import { EcosystemHealthHUD } from './EcosystemHealthHUD';
 import { IntegrityTestSuite } from './IntegrityTestSuite';
 import { CatalogMonitorDashboard } from './CatalogMonitorDashboard';
@@ -11,7 +10,6 @@ import { SentinelSecurity } from './SentinelSecurity';
 import { MerchantReview } from './MerchantReview';
 import { ComplianceAudit } from './ComplianceAudit';
 import { ReferralPayouts } from './ReferralPayouts';
-import { RegionalGovernance } from './RegionalGovernance';
 
 interface Props {
   orders: Order[];
@@ -60,21 +58,19 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
   // credited. Until a real dispute process exists, a disputed sale is handled
   // through Admin Portal → Transaction Monitoring → REFUND, which is real and
   // goes through Stripe.
-  const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'INTEGRITY' | 'CATALOG' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'REGIONS' | 'REFERRAL_PAYOUTS'>('HEALTH');
+  const [governanceTab, setGovernanceTab] = useState<'HEALTH' | 'INTEGRITY' | 'CATALOG' | 'SECURITY' | 'APPROVALS' | 'COMPLIANCE' | 'REFERRAL_PAYOUTS'>('HEALTH');
 
   // Restored 26 December. Removing the Mediation block took this line out with
   // it — it sat immediately below the useLedgerStore call being deleted — and the
   // Governance tab below reads both of these. The build has failed on it ever
   // since, which is how five commits ended up on main without reaching
   // production.
-  const { allRegions, updateCommunityPolicy } = useRegionalStore();
 
   return (
     <div className="space-y-16 animate-in fade-in duration-700">
       {currentRole === 'PLATFORM' && (
         <div className="flex bg-slate-100 p-1.5 rounded-[2rem] w-fit mx-auto overflow-x-auto scrollbar-hide max-w-full">
           <TabButton active={governanceTab === 'HEALTH'} onClick={() => setGovernanceTab('HEALTH')} label="Ecosystem Health" />
-          <TabButton active={governanceTab === 'REGIONS'} onClick={() => setGovernanceTab('REGIONS')} label="Governance" />
           <TabButton active={governanceTab === 'APPROVALS'} onClick={() => setGovernanceTab('APPROVALS')} label="Approvals" />
           <TabButton active={governanceTab === 'REFERRAL_PAYOUTS'} onClick={() => setGovernanceTab('REFERRAL_PAYOUTS')} label="Referral Payouts" highlight="gold" />
           <TabButton active={governanceTab === 'COMPLIANCE'} onClick={() => setGovernanceTab('COMPLIANCE')} label="Compliance" highlight="red" />
@@ -112,7 +108,6 @@ export const AccountingHub: React.FC<Props> = ({ orders, currentRole, products, 
           Shows zeros until imports exist, which is the honest state. */}
       {governanceTab === 'CATALOG' && <CatalogMonitorDashboard />}
       {governanceTab === 'SECURITY' && <SentinelSecurity />}
-      {governanceTab === 'REGIONS' && <RegionalGovernance communities={allRegions} onUpdatePolicy={updateCommunityPolicy} />}
     </div>
   );
 };

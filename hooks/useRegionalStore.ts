@@ -1,10 +1,13 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { COMMUNITIES } from '../constants';
-import { Community, FiscalPolicy } from '../types';
+import { Community } from '../types';
 
 export function useRegionalStore() {
-  const [communities, setCommunities] = useState<Community[]>(COMMUNITIES);
+  // The regions are a fixed list. Nothing mutates them: the only writer was the
+  // RegionalGovernance policy editor, removed with this change because it wrote to
+  // a second, independent copy of this state that no pricing path ever read.
+  const communities: Community[] = COMMUNITIES;
   const [selectedRegionId, setSelectedRegionId] = useState<string>('msa-cjx');
 
   const selectedRegion = useMemo(() => {
@@ -14,10 +17,6 @@ export function useRegionalStore() {
   const setRegion = (id: string) => {
     setSelectedRegionId(id);
     localStorage.setItem('gc_selected_region', id);
-  };
-
-  const updateCommunityPolicy = (id: string, policy: FiscalPolicy) => {
-    setCommunities(prev => prev.map(c => c.id === id ? { ...c, fiscalPolicy: policy } : c));
   };
 
   useEffect(() => {
@@ -32,7 +31,6 @@ export function useRegionalStore() {
     selectedRegion,
     activePolicy: selectedRegion.fiscalPolicy,
     setRegion,
-    allRegions: communities,
-    updateCommunityPolicy
+    allRegions: communities
   };
 }

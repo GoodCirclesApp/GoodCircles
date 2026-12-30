@@ -136,7 +136,7 @@ export const PersonalShopper: React.FC<Props> = ({
 
         {/* Quick Actions */}
         <div className="px-10 pb-6 flex gap-3 overflow-x-auto scrollbar-hide bg-[#FDFCFE]">
-          {["What can I buy locally?", "How much am I saving?", "Fund my Circle Account", "Show my impact", "Find local alternatives"].map(s => (
+          {["What can I buy locally?", "How much am I saving?", "Show my impact", "Find local alternatives"].map(s => (
             <button 
               key={s} 
               onClick={() => { setInput(s); }}
