@@ -198,7 +198,15 @@ async function startServer() {
   // ── Static files (serve EARLY, before other middleware) ──────────
   if (isProd) {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    // Emails show the logo inside somebody else's webmail page. Helmet's default
+    // tells the browser to refuse that, so public logos are the one exception.
+    app.use(express.static(distPath, {
+      setHeaders: (res, file) => {
+        if (!/[\\/]logos[\\/]/.test(file)) return;
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+      },
+    }));
   }
 
   // Webhooks need raw body - must be before express.json()

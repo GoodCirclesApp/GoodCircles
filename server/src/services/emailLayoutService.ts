@@ -57,8 +57,8 @@ export const FROM_ADDRESSES = {
 
 // Logo markup: a HOSTED HTTPS URL (renders inline in all clients, never appears as an
 // attachment). Override with EMAIL_LOGO_URL; otherwise served from the app's /logos.
-// NOTE: APP_URL must be an origin that actually serves /logos (the Railway app), not the
-// Netlify landing domain — otherwise the image 404s. Set EMAIL_LOGO_URL to be safe.
+// server.ts lets other sites display /logos; without that, webmail that loads images
+// straight into the page shows a blank space where the logo should be.
 const LOGO_URL = process.env.EMAIL_LOGO_URL || `${APP_URL}/logos/logo-white.png`;
 function logoImg(): string {
   // 832x445 source displayed at 180px wide (≈96px tall) — crisp on retina.
@@ -82,8 +82,12 @@ export function button(label: string, url: string, style: 'pill' | 'solid' = 'pi
       <a href="${url}" style="background:${BRAND.purple};color:#fff;padding:13px 36px;border-radius:10px;text-decoration:none;font-weight:700;font-size:13px;letter-spacing:0.5px;display:inline-block;font-family:Arial,sans-serif;">${label}</a>
     </div>`;
   }
+  // Outlook on Windows ignores gradients, so the plain purple beneath it is what
+  // keeps white text (and the white logo in the header) visible there.
   return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:28px 0 8px;"><tr><td align="center">
-    <a href="${url}" style="display:inline-block;background:linear-gradient(135deg,${BRAND.purple},${BRAND.lavender});color:#fff;font-weight:900;font-size:14px;letter-spacing:1px;text-transform:uppercase;text-decoration:none;padding:14px 36px;border-radius:50px;">${label}</a>
+    <table cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${BRAND.purple}" style="border-radius:50px;background-color:${BRAND.purple};background-image:linear-gradient(135deg,${BRAND.purple},${BRAND.lavender});">
+    <a href="${url}" style="display:inline-block;color:#fff;font-weight:900;font-size:14px;letter-spacing:1px;text-transform:uppercase;text-decoration:none;padding:14px 36px;border-radius:50px;">${label}</a>
+    </td></tr></table>
   </td></tr></table>`;
 }
 
@@ -158,7 +162,7 @@ export function wrap(opts: WrapOptions): string {
   <table width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.pageBg};padding:32px 16px;">
     <tr><td align="center">
       <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
-        <tr><td style="background:linear-gradient(135deg,${BRAND.purple} 0%,${BRAND.lavender} 100%);border-radius:16px 16px 0 0;padding:32px;text-align:center;">
+        <tr><td bgcolor="${BRAND.purple}" style="background-color:${BRAND.purple};background-image:linear-gradient(135deg,${BRAND.purple} 0%,${BRAND.lavender} 100%);border-radius:16px 16px 0 0;padding:32px;text-align:center;">
           ${logoImg()}
           <p style="margin:0;color:rgba(255,255,255,0.85);font-size:13px;font-weight:700;letter-spacing:3px;text-transform:uppercase;">Community Marketplace</p>
         </td></tr>
