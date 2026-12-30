@@ -21,6 +21,7 @@ import type {
   ImportCostSummary,
 } from '../types/catalog';
 import { TIER_CONFIG } from '../types/catalog';
+import { GC_DISCOUNT_RATE, DONATION_RATE, PLATFORM_FEE_RATE } from '../constants';
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -96,26 +97,42 @@ export interface TransformProgress {
   estimatedCostSoFar: number;
 }
 
-// GoodCircles category-specific fiscal rates (from constants.ts)
-const GC_FISCAL_RATES: Record<string, { discount: number; donation: number; platformFee: number }> = {
-  'Groceries & Staples':     { discount: 0.05, donation: 0.05, platformFee: 0.005 },
-  'Health & Wellness':       { discount: 0.08, donation: 0.08, platformFee: 0.01 },
-  'Professional Services':   { discount: 0.15, donation: 0.12, platformFee: 0.015 },
-  'Arts & Culture':          { discount: 0.10, donation: 0.10, platformFee: 0.01 },
-  'Tech Services':           { discount: 0.10, donation: 0.10, platformFee: 0.01 },
-  'Home & Garden':           { discount: 0.10, donation: 0.10, platformFee: 0.01 },
-  'Fashion & Apparel':       { discount: 0.10, donation: 0.10, platformFee: 0.01 },
-  'Food & Dining':           { discount: 0.08, donation: 0.08, platformFee: 0.008 },
-  'Education & Tutoring':    { discount: 0.10, donation: 0.10, platformFee: 0.01 },
-  'Beauty & Personal Care':  { discount: 0.10, donation: 0.10, platformFee: 0.01 },
-  'Handmade & Crafts':       { discount: 0.10, donation: 0.10, platformFee: 0.01 },
-  'Electronics':             { discount: 0.08, donation: 0.08, platformFee: 0.01 },
-  'Books & Media':           { discount: 0.10, donation: 0.10, platformFee: 0.01 },
-  'Sports & Outdoors':       { discount: 0.10, donation: 0.10, platformFee: 0.01 },
-  'Pet Supplies':            { discount: 0.10, donation: 0.08, platformFee: 0.01 },
-  // Default for unmapped categories
-  'General':                 { discount: 0.10, donation: 0.10, platformFee: 0.01 },
-};
+// The categories a catalog can be mapped to, and the one authorized split that applies
+// to all of them: a 10% consumer discount off MSRP, then 10% of net profit to the
+// nonprofit and 1% to the platform, leaving the merchant the 89% residual.
+//
+// This was a per-category rate table claiming to come "from constants.ts" while
+// disagreeing with it (Electronics 0.08 here, 0.07 there) and with the server, which
+// applies no category rates at all. calculatePricingBreakdown below is what a merchant
+// is shown when importing a catalog, so those rates were quoting merchants a discount
+// and a donation that no sale would ever use. Rates now come from the canonical
+// constants, so this table cannot drift from them again.
+const GC_CATEGORY_NAMES = [
+  'Groceries & Staples',
+  'Health & Wellness',
+  'Professional Services',
+  'Arts & Culture',
+  'Tech Services',
+  'Home & Garden',
+  'Fashion & Apparel',
+  'Food & Dining',
+  'Education & Tutoring',
+  'Beauty & Personal Care',
+  'Handmade & Crafts',
+  'Electronics',
+  'Books & Media',
+  'Sports & Outdoors',
+  'Pet Supplies',
+  'General',
+] as const;
+
+const GC_FISCAL_RATES: Record<string, { discount: number; donation: number; platformFee: number }> =
+  Object.fromEntries(
+    GC_CATEGORY_NAMES.map((name) => [
+      name,
+      { discount: GC_DISCOUNT_RATE, donation: DONATION_RATE, platformFee: PLATFORM_FEE_RATE },
+    ]),
+  );
 
 const GC_CATEGORIES = Object.keys(GC_FISCAL_RATES);
 

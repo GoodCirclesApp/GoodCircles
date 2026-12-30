@@ -138,6 +138,62 @@ export class GovernanceService {
       );
     }
 
+    // The same rule for PER-CATEGORY overrides. The block above validates only the three
+    // top-level rates; categoryOverrides was written straight onto FiscalPolicy with no
+    // check at all, so a proposal that reached quorum could give one category a 90%
+    // nonprofit share and the merchant would owe more than the sale produced. The
+    // merchant is the residual party everywhere, so an override is only well-formed if
+    // it leaves that residual positive. Validate the RESULTING override set, including
+    // categories this proposal did not touch.
+    //
+    // Proposals arrive with either naming convention -- the server model calls these
+    // nonprofitRate / platformRate, the client's FiscalPolicy type calls the same two
+    // donationRate / platformFeeRate -- so accept both rather than silently skipping an
+    // override written under the other name.
+    const resultingOverrides = (policyUpdate.categoryOverrides
+      ?? proposal.policy.categoryOverrides
+      ?? {}) as Record<string, Record<string, unknown>>;
+
+    for (const [categoryName, override] of Object.entries(resultingOverrides)) {
+      if (!override || typeof override !== 'object') continue;
+
+      const numeric = (...names: string[]): number | undefined => {
+        for (const name of names) {
+          const value = override[name];
+          if (typeof value === 'number') return value;
+        }
+        return undefined;
+      };
+
+      const overrideRates: Array<[string, number | undefined]> = [
+        ['discountRate', numeric('discountRate')],
+        ['nonprofitRate', numeric('nonprofitRate', 'donationRate')],
+        ['platformRate', numeric('platformRate', 'platformFeeRate')],
+      ];
+
+      for (const [key, value] of overrideRates) {
+        if (value === undefined) continue;
+        if (!Number.isFinite(value) || value < 0 || value > 1) {
+          throw new Error(
+            `Proposal ${proposalId} rejected: category "${categoryName}" ${key} of ` +
+            `${value} is outside 0..1`
+          );
+        }
+      }
+
+      // An override may set only one of the two; the untouched one falls back to the
+      // policy-level rate, which is what the split would actually use.
+      const categoryNonprofit = overrideRates[1][1] ?? resulting.nonprofitRate;
+      const categoryPlatform = overrideRates[2][1] ?? resulting.platformRate;
+      if (categoryNonprofit + categoryPlatform >= 1) {
+        throw new Error(
+          `Proposal ${proposalId} rejected: category "${categoryName}" claims ` +
+          `${categoryNonprofit + categoryPlatform} of net profit between the nonprofit ` +
+          'and the platform, which leaves the merchant nothing.'
+        );
+      }
+    }
+
     await prisma.$transaction([
       prisma.fiscalPolicy.update({ where: { id: proposal.policyId }, data: policyUpdate }),
       prisma.governanceProposal.update({

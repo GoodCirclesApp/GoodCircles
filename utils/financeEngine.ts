@@ -3,17 +3,31 @@ import { CartItem, OrderAccounting, FiscalPolicy, User } from '../types';
 import {
   cardCostUplift,
   taxRateFor,
-  cardPriceWithTax,
-  MERCHANT_PROFIT_RATE
+  cardPriceWithTax
 } from '../constants';
 
-// Added getEffectiveRates function to handle category-specific overrides
-export const getEffectiveRates = (category: string, policy: FiscalPolicy) => {
-  const overrides = policy.categoryOverrides?.[category];
+/**
+ * The rates for a sale. Deliberately NOT category-specific.
+ *
+ * This used to return policy.categoryOverrides[category] when one existed. The server
+ * has no category awareness whatsoever -- calculateDistribution takes no category
+ * argument and always applies GC_DISCOUNT_RATE / NONPROFIT_RATE / PLATFORM_RATE -- so
+ * every override made the cart quote a price the server would never charge. On a $100
+ * item costing $60 the cart showed a Professional Services listing at $85.00 while the
+ * server charged $90.00, and a grocery listing at $95.00 while the server charged
+ * $90.00 and paid the nonprofit $3.00 against the $1.75 the cart had promised.
+ *
+ * Only one split is authorized: a 10% consumer discount, then 10% of net profit to the
+ * nonprofit and 1% to the platform. The category argument is kept so call sites and the
+ * governance UI still compile, and because this is the one place to reinstate overrides
+ * -- but not before calculateDistribution applies the same rule, or the cart starts
+ * lying about the price again.
+ */
+export const getEffectiveRates = (_category: string, policy: FiscalPolicy) => {
   return {
-    discountRate: overrides?.discountRate ?? policy.discountRate,
-    donationRate: overrides?.donationRate ?? policy.donationRate,
-    platformFeeRate: overrides?.platformFeeRate ?? policy.platformFeeRate
+    discountRate: policy.discountRate,
+    donationRate: policy.donationRate,
+    platformFeeRate: policy.platformFeeRate
   };
 };
 
@@ -179,10 +193,20 @@ export const calculateOrderTotals = (
     // tracked in waivedDiscountAmount and routed to the initiative's nonprofit at settlement.
     donationAmount: totalDonation,
     platformFee: totalPlatformFee,
-    // merchantNet = COGS + 89% of net profit. Using totalCogs + totalGrossProfit * 0.89
-    // is correct in all discount modes (PRICE_REDUCTION, PLATFORM_CREDITS, waived) because
-    // totalGrossProfit is already computed on the correct effective revenue for each mode.
-    merchantNet: totalCogs + totalGrossProfit * MERCHANT_PROFIT_RATE,
+    // merchantNet = COGS + the merchant's RESIDUAL share of net profit, derived exactly
+    // the way server/src/services/transactionService.calculateDistribution derives it:
+    // whatever is left once the nonprofit and the platform have been paid.
+    //
+    // This was previously totalGrossProfit * MERCHANT_PROFIT_RATE -- a flat 0.89 -- while
+    // the donation and platform fee above are taken at CATEGORY-SPECIFIC rates from
+    // getEffectiveRates. For any category carrying an override the three shares then
+    // stopped summing to net profit: "Groceries & Staples" (5% / 0.5%) left 5.5c of every
+    // profit dollar belonging to nobody, and "Professional Services" (12% / 1.5%) claimed
+    // 102.5c of it. The server has no flat merchant rate at all -- the merchant is the
+    // documented residual party -- so the cart was describing a split the server would
+    // never perform. Deriving it the same way makes the cart conserve for every category
+    // by construction, with no second rate that can drift out of step.
+    merchantNet: totalCogs + (totalGrossProfit - totalDonation - totalPlatformFee),
     totalCogs: totalCogs,
     feesSaved: feesSaved,
     appliedCredits: appliedCredits,

@@ -117,11 +117,17 @@ const DEFAULT_POLICY: FiscalPolicy = {
   taxRate: MS_STATE_RATE,
   currencyCode: 'USD',
   symbol: '$',
-  categoryOverrides: {
-    "Groceries & Staples": { discountRate: 0.05, donationRate: 0.05, platformFeeRate: 0.005 },
-    "Electronics": { discountRate: 0.07, donationRate: 0.08, platformFeeRate: 0.01 },
-    "Professional Services": { discountRate: 0.15, donationRate: 0.12, platformFeeRate: 0.015 }
-  }
+  // No category overrides. The one authorized split is a 10% consumer discount off
+  // MSRP, then 10% of net profit to the nonprofit and 1% to the platform, leaving the
+  // merchant the 89% residual -- the rates above, and the rates the SERVER enforces in
+  // transactionService.calculateDistribution, which has no notion of category at all.
+  //
+  // This object used to carry three overrides (Groceries & Staples 5%, Electronics 7%,
+  // Professional Services 15%). Because the server ignored them, the cart quoted a
+  // price the server would not charge: a $100 Professional Services item displayed at
+  // $85.00 and was charged at $90.00. Nothing here may set a discount other than
+  // GC_DISCOUNT_RATE unless calculateDistribution is taught the same rule first.
+  categoryOverrides: {}
 };
 
 export interface FAQItem {
