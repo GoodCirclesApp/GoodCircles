@@ -14,7 +14,7 @@ import CtaBand from '../../components/CtaBand.astro';
 import { faqJsonLd, breadcrumbJsonLd, type Faq } from '../../lib/faq';
 import { SITE_URL } from '../../data/site';
 
-const TITLE = 'Sell on Good Circles — Merchant Signup & Founding Spots';
+const TITLE = 'Sell on Good Circles — Merchant Signup';
 const DESCRIPTION =
   'How to list your business on Good Circles: eligibility, the keep-89%-of-profit economics on a 1% fee, what Founding Merchants get, and the signup path.';
 
@@ -37,7 +37,7 @@ const FAQS: Faq[] = [
   },
   {
     q: 'What do Founding Merchants get?',
-    a: 'The first 200 Mississippi businesses become Founding Merchants: permanent founding status and badge, first placement as the marketplace opens, and input into how the platform serves local businesses. Founding status never expires.',
+    a: 'Businesses that join before launch are listed from the first day neighbors can buy: a listing from the first day neighbors can buy, and input into how the platform serves local businesses.',
   },
 ];
 
@@ -46,7 +46,7 @@ const HOWTO_JSONLD = {
   '@type': 'HowTo',
   name: 'How to become a Good Circles Founding Merchant',
   step: [
-    { '@type': 'HowToStep', name: 'Claim your founding spot', text: 'Use the signup flow and choose "Business" — the first 200 Mississippi businesses become permanent Founding Merchants.' },
+    { '@type': 'HowToStep', name: 'Claim your founding spot', text: 'Use the signup flow and choose "Business" — businesses that join before launch are listed from the first day neighbors can buy.' },
     { '@type': 'HowToStep', name: 'Tell us about your business', text: 'Share your business name, category, and website so onboarding is ready before launch.' },
     { '@type': 'HowToStep', name: 'Onboard before launch', text: 'Our team follows up with listing setup ahead of the Jackson-metro launch; Meridian-area businesses are first via early access.' },
   ],
@@ -71,15 +71,15 @@ const HOWTO_JSONLD = {
   <main id="main">
     <PageHero
       eyebrow="Merchant signup"
-      badge="Founding Merchant spots · First 200 Mississippi businesses"
+      badge="Free to list · 1% of profit, no monthly fee"
       h1="Sell on Good Circles — get started"
     >
       <p slot="answer">
         Signing up as a Good Circles merchant takes two minutes: claim a founding spot below,
         choose <strong>"Business"</strong>, and you're in line for onboarding before the upcoming Jackson-metro launch. You'll keep <strong>89% of your profit</strong> on a
         <strong>1% fee on profit</strong>, with no ad spend and no credit card processing costs
-        to you — and the first 200 Mississippi businesses become permanent
-        <strong>Founding Merchants</strong>.
+        to you — and businesses that join before launch are listed from the first day
+        neighbors can buy.
       </p>
       <Fragment slot="ctas">
         <a
@@ -141,7 +141,7 @@ const HOWTO_JSONLD = {
           What Founding Merchants get
         </h2>
         <ul class="mb-10 space-y-3 text-slate-600" style="font-family:'Fira Sans',sans-serif">
-          <li><strong>Permanent founding status</strong> — the badge and recognition never expire.</li>
+          <li><strong>Listed from day one</strong> — businesses that join before launch are on the marketplace the first day neighbors can buy.</li>
           <li><strong>First placement</strong> as the marketplace opens in your area.</li>
           <li><strong>A voice in the build</strong> — founding businesses shape onboarding, categories, and tools.</li>
         </ul>
@@ -163,9 +163,9 @@ const HOWTO_JSONLD = {
     <FaqList faqs={FAQS} heading="Merchant signup FAQ" />
 
     <CtaBand
-      heading="Be one of the first 200"
-      text="Founding Merchant status is permanent. Early access in Meridian — coming soon, Jackson metro first."
-      label="Claim your Founding Merchant spot →"
+      heading="List your business free"
+      text="Free to list, 1% of profit, no monthly fee. Early access in Meridian — coming soon, Jackson metro first."
+      label="List your business free →"
       href="/#mirror-section"
       audience="MERCHANT"
       secondaryLabel="Why sell on Good Circles"

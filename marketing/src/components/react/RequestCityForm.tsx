@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { submitWaitlist } from '../../lib/api';
+import { recordInterest } from '../../lib/api';
 import { trackSignup } from '../../lib/analytics';
 
 // "Request Good Circles in [City]" capture. Posts to the existing waitlist API
@@ -27,7 +27,7 @@ export default function RequestCityForm({ defaultCity = '', defaultState = '' }:
     setLoading(true);
     setError('');
     try {
-      await submitWaitlist({ role: 'NEIGHBOR', email, city, state: state || undefined });
+      await recordInterest({ role: 'NEIGHBOR', email, city, state: state || undefined });
       trackSignup('REQUEST_CITY', { city, state });
       setDone(true);
     } catch (err: unknown) {

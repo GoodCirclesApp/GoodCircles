@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, RefreshCw, BarChart2, CheckCircle } from 'lucide-react';
+import { ArrowLeft, RefreshCw, BarChart2, CheckCircle, ArrowRight } from 'lucide-react';
 import { BRAND, fadeUp } from '../../../lib/brand';
-import { submitWaitlist, type WaitlistResponse } from '../../../lib/api';
+import { ENROLL_URL } from '../../../lib/api';
 import type { ConfirmationData } from '../types';
 
 interface Props {
@@ -15,32 +14,7 @@ const COLOR = BRAND.crimson;
 const TEXT  = BRAND.crimson;
 const RING  = 'focus:ring-red-400/30';
 
-export default function NonprofitStory({ onConfirm, onBack }: Props) {
-  const [email,   setEmail]   = useState('');
-  const [orgName, setOrgName] = useState('');
-  const [ein,     setEin]     = useState('');
-  const [city,    setCity]    = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error,   setError]   = useState('');
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email || !orgName) { setError('Please provide your email and organization name.'); return; }
-    setLoading(true);
-    setError('');
-    try {
-      const res: WaitlistResponse = await submitWaitlist({
-        role: 'NONPROFIT', email, orgName,
-        ein: ein || undefined,
-        city: city || undefined,
-      });
-      onConfirm({ position: res.position, inviteCode: res.inviteCode, overflow: res.overflow, alreadyRegistered: res.alreadyRegistered, role: 'NONPROFIT', email });
-    } catch (err: any) {
-      setError(err.message ?? 'Something went wrong. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  }
+export default function NonprofitStory({ onBack }: Props) {
 
   return (
     <section className="py-20 px-6" style={{ background: '#fdf8f8' }}>
@@ -112,37 +86,29 @@ export default function NonprofitStory({ onConfirm, onBack }: Props) {
           </p>
         </motion.div>
 
-        {/* Screen C — Form */}
-        <motion.div {...fadeUp(0.5)}>
-          <div className="p-8 rounded-3xl" style={{ background: '#fff', boxShadow: `0 4px 40px ${COLOR}15` }}>
-            <h3 className="text-2xl font-black text-slate-900 mb-2">Claim your nonprofit's founding spot.</h3>
+        {/* Screen C — Enrollment. The waitlist closed on 30 December 2026;
+            accounts are created in the app itself, so this is a door rather
+            than another form. No email is collected here any more. */}
+        <motion.div {...fadeUp(0.4)}>
+          <div className="p-8 rounded-3xl" style={{ background: '#fff', boxShadow: `0 4px 40px ${COLOR}12` }}>
+            <h3 className="text-2xl font-black text-slate-900 mb-2">Enroll your organization.</h3>
             <p className="text-slate-500 mb-8" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
-              Founding nonprofits are pre-verified and visible to neighbors from day one.
-              Your EIN now skips the verification queue at launch. Spots are limited.
+              Register your nonprofit so neighbors can choose it as their cause. Every purchase they make then sends a share of the profit to you, at no cost to your organization.
             </p>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <input type="email" aria-label="Your email address" placeholder="Your email address" value={email} onChange={e => setEmail(e.target.value)} required
-                className={`w-full px-8 py-5 rounded-2xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 ${RING} text-base font-medium placeholder-slate-400 transition-all`} />
-              <input type="text" aria-label="Organization name" placeholder="Organization name" value={orgName} onChange={e => setOrgName(e.target.value)} required
-                className={`w-full px-8 py-5 rounded-2xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 ${RING} text-base font-medium placeholder-slate-400 transition-all`} />
-              <div className="grid sm:grid-cols-2 gap-4">
-                <input type="text" aria-label="EIN (optional — skip the queue)" placeholder="EIN (optional — skip the queue)" value={ein} onChange={e => setEin(e.target.value)}
-                  className={`w-full px-8 py-5 rounded-2xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 ${RING} text-base font-medium placeholder-slate-400 transition-all`} />
-                <input type="text" aria-label="City" placeholder="City" value={city} onChange={e => setCity(e.target.value)}
-                  className={`w-full px-8 py-5 rounded-2xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 ${RING} text-base font-medium placeholder-slate-400 transition-all`} />
-              </div>
+            <motion.a
+              href={ENROLL_URL}
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.98 }}
+              className="w-full py-5 rounded-2xl font-black text-sm uppercase tracking-wider text-white transition-all flex items-center justify-center gap-2"
+              style={{ background: `linear-gradient(135deg, ${COLOR}, #7a0019)` }}
+            >
+              Enroll our organization <ArrowRight size={16} strokeWidth={3} />
+            </motion.a>
 
-              {error && <p className="text-sm text-red-500 font-medium">{error}</p>}
-
-              <motion.button type="submit" disabled={loading} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}
-                className="w-full py-5 rounded-2xl font-black text-sm uppercase tracking-wider text-white transition-all disabled:opacity-60"
-                style={{ background: `linear-gradient(135deg, ${COLOR}, #7a0019)` }}>
-                {loading ? 'Claiming your spot…' : 'Claim our founding spot →'}
-              </motion.button>
-
-              <p className="text-center text-xs text-slate-400">Founding nonprofit status. One email at launch. Unsubscribe anytime.</p>
-            </form>
+            <p className="text-center text-xs text-slate-400 mt-4">
+              Free to enroll. Requires your EIN and good standing with the IRS.
+            </p>
           </div>
         </motion.div>
       </div>

@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, ShoppingBag, Heart, Leaf } from 'lucide-react';
+import { ArrowLeft, ShoppingBag, Heart, Leaf, ArrowRight } from 'lucide-react';
 import { BRAND, fadeUp } from '../../../lib/brand';
-import { submitWaitlist, type WaitlistResponse } from '../../../lib/api';
+import { ENROLL_URL } from '../../../lib/api';
 import type { ConfirmationData } from '../types';
 
 interface Props {
@@ -15,26 +14,7 @@ const COLOR  = BRAND.emerald;
 const TEXT  = BRAND.emeraldText;
 const RING   = 'focus:ring-emerald-400/30';
 
-export default function NeighborStory({ onConfirm, onBack }: Props) {
-  const [email,   setEmail]   = useState('');
-  const [zip,     setZip]     = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error,   setError]   = useState('');
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email) { setError('Please enter your email.'); return; }
-    setLoading(true);
-    setError('');
-    try {
-      const res: WaitlistResponse = await submitWaitlist({ role: 'NEIGHBOR', email, zipCode: zip || undefined });
-      onConfirm({ position: res.position, inviteCode: res.inviteCode, overflow: res.overflow, alreadyRegistered: res.alreadyRegistered, role: 'NEIGHBOR', email });
-    } catch (err: any) {
-      setError(err.message ?? 'Something went wrong. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  }
+export default function NeighborStory({ onBack }: Props) {
 
   return (
     <section className="py-20 px-6" style={{ background: '#f8fdf9' }}>
@@ -96,48 +76,30 @@ export default function NeighborStory({ onConfirm, onBack }: Props) {
           </p>
         </motion.div>
 
-        {/* Screen C — The form */}
+        {/* Screen C — Enrollment. The waitlist closed on 30 December 2026;
+            accounts are created in the app itself, so this is a door rather
+            than another form. No email is collected here any more. */}
         <motion.div {...fadeUp(0.4)}>
           <div className="p-8 rounded-3xl" style={{ background: '#fff', boxShadow: `0 4px 40px ${COLOR}12` }}>
-            <h3 className="text-2xl font-black text-slate-900 mb-2">Claim your founding spot.</h3>
+            <h3 className="text-2xl font-black text-slate-900 mb-2">Create your account.</h3>
             <p className="text-slate-500 mb-8" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
-              Founding members get first access when Good Circles launches. Spots are limited.
+              Good Circles is open. Set up your account, choose the cause you want your
+              shopping to fund, and start saving at local businesses near you.
             </p>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <input
-                type="email"
-                aria-label="Your email address" placeholder="Your email address"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                required
-                className={`w-full px-8 py-5 rounded-2xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 ${RING} text-base font-medium placeholder-slate-400 transition-all`}
-              />
-              <input
-                type="text"
-                aria-label="ZIP code (optional — helps us match local merchants)" placeholder="ZIP code (optional — helps us match local merchants)"
-                value={zip}
-                onChange={e => setZip(e.target.value)}
-                className={`w-full px-8 py-5 rounded-2xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 ${RING} text-base font-medium placeholder-slate-400 transition-all`}
-              />
+            <motion.a
+              href={ENROLL_URL}
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.98 }}
+              className="w-full py-5 rounded-2xl font-black text-sm uppercase tracking-wider text-white transition-all flex items-center justify-center gap-2"
+              style={{ background: `linear-gradient(135deg, ${COLOR}, #047857)` }}
+            >
+              Create my account <ArrowRight size={16} strokeWidth={3} />
+            </motion.a>
 
-              {error && <p className="text-sm text-red-500 font-medium">{error}</p>}
-
-              <motion.button
-                type="submit"
-                disabled={loading}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
-                className="w-full py-5 rounded-2xl font-black text-sm uppercase tracking-wider text-white transition-all disabled:opacity-60"
-                style={{ background: `linear-gradient(135deg, ${COLOR}, #047857)` }}
-              >
-                {loading ? 'Claiming your spot…' : 'Claim my founding spot →'}
-              </motion.button>
-
-              <p className="text-center text-xs text-slate-400">
-                Founding member status. One email at launch. Unsubscribe anytime.
-              </p>
-            </form>
+            <p className="text-center text-xs text-slate-400 mt-4">
+              Free to join. Choose your cause at signup, change it whenever you like.
+            </p>
           </div>
         </motion.div>
       </div>

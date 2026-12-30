@@ -6,7 +6,7 @@
 //   bridge items carry no discount (~50% of commission → shared DAF pool);
 //   early access underway in Meridian & Lauderdale County (founding community);
 //   launch date not announced publicly ("Coming Soon"), Jackson MS metro first, then expansion by request;
-//   founding caps: first 200 merchants, first 50 nonprofits.
+//   no founding caps: nothing in the app stores founding status or limits how many join.
 
 export const SITE_URL = 'https://goodcircles.org';
 export const SITE_NAME = 'Good Circles';

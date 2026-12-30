@@ -10,7 +10,7 @@ interface Props {
 type InviteTab = 'NEIGHBOR' | 'MERCHANT' | 'NONPROFIT';
 
 const SHARE_COPY: Record<string, string> = {
-  NEIGHBOR:  "I just claimed my founding spot in Good Circles — the community marketplace coming soon. Every local purchase saves you about 10% and automatically funds the nonprofit you love. Forever. No extra steps. Founding spots are limited:",
+  NEIGHBOR:  "I just claimed my founding spot in Good Circles — the community marketplace coming soon. Every local purchase saves you about 10% and automatically funds the nonprofit you love. Forever. No extra steps.:",
   MERCHANT:  "I just claimed my Founding Merchant spot on Good Circles. Unlike every other platform: keep 89% of net profit, zero algorithm tax on your visibility, and your customers save about 10% on every local purchase. This is what local business has been waiting for:",
   NONPROFIT: "I just claimed our nonprofit's founding spot on Good Circles — a marketplace that routes 10% of merchant profit to nonprofits automatically, on every transaction, forever. No fundraising. No grants. Just recurring revenue that grows with the community:",
   CDFI:      "Just requested a founding partnership briefing with Good Circles — a community marketplace coming soon with live merchant performance data, QIA targeting, and TLR-ready packages built for CDFI underwriting:",
@@ -52,7 +52,7 @@ Here's what makes it different from every other platform: you keep 89% of your n
 
 No algorithm charging you to be seen. No race to the bottom on price. A community that actively wants to shop local — and a platform built to make it happen.
 
-Founding Merchant status is permanent. Early merchants earn it once.
+Free to list, 1% of profit, and no monthly fee.
 
 Use my invite code to reserve your spot: ${code}
 
@@ -75,7 +75,7 @@ Use my invite code to claim your nonprofit's founding spot: ${code}
 
 → ${link}
 
-Founding nonprofits are pre-verified and visible to neighbors from day one.
+Verification runs against IRS records at signup, so your organization is electable as soon as it clears.
 
 [Your name]`;
 }
@@ -188,9 +188,9 @@ export default function Confirmation({ data }: Props) {
             className="text-white/75 text-base mb-8 leading-relaxed"
             style={{ fontFamily: "'Fira Sans', sans-serif" }}
           >
-            Our founding circle is currently full — but we didn't want to lose you.
+            Signups are paused while we work through the list — but we didn't want to lose you.
             We've added <strong className="text-white/90">{data.email}</strong> to the interest list.
-            You'll be the first to know the moment a spot opens.
+            You'll be the first to know the moment they reopen.
           </motion.p>
 
           <motion.div
@@ -278,7 +278,7 @@ export default function Confirmation({ data }: Props) {
           <p className="text-xs font-black uppercase tracking-widest text-white/60 mb-1">Your Founding Invite Code</p>
           <p className="text-2xl font-black tracking-widest text-white font-mono">{data.inviteCode}</p>
           <p className="text-[11px] text-white/45 mt-2" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
-            Share it — it unlocks founding spots for the people you bring in.
+            Share it — it brings the people you invite in with you.
           </p>
         </motion.div>
 

@@ -42,7 +42,7 @@ const FAQS: Faq[] = [
   <main id="main">
     <PageHero
       eyebrow="For nonprofits"
-      badge="Only the first 50 nonprofits become Founding Nonprofits"
+      badge="Free to join — no fee on distributions"
       h1="Get funded every time your supporters shop"
     >
       <p slot="answer">
@@ -71,7 +71,7 @@ const FAQS: Faq[] = [
         <ol class="mb-12 space-y-4" style="font-family:'Fira Sans',sans-serif">
           <li class="flex gap-4">
             <span class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-black text-white" style="background:#A20021">1</span>
-            <p class="text-slate-600 leading-relaxed"><strong>Sign up free</strong> with your EIN — IRS-verified 501(c)(3)s only, about 3 minutes.</p>
+            <p class="text-slate-600 leading-relaxed"><strong>Sign up free</strong> with your EIN — IRS-verified 501(c)(3)s only, about 3 minutes. Mississippi organizations must also be registered with the Secretary of State, or exempt from registration, before they can receive funds.</p>
           </li>
           <li class="flex gap-4">
             <span class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-black text-white" style="background:#A20021">2</span>
@@ -79,7 +79,7 @@ const FAQS: Faq[] = [
           </li>
           <li class="flex gap-4">
             <span class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-black text-white" style="background:#A20021">3</span>
-            <p class="text-slate-600 leading-relaxed"><strong>You get paid monthly</strong> — a share of every purchase they make, with zero effort from you.</p>
+            <p class="text-slate-600 leading-relaxed"><strong>You get paid as sales settle</strong> — a share of every purchase they make, sent when the sale clears rather than held for a monthly run, with zero effort from you.</p>
           </li>
         </ol>
 
@@ -109,8 +109,10 @@ const FAQS: Faq[] = [
           Be a Founding Nonprofit
         </h2>
         <p class="text-slate-600 leading-relaxed" style="font-family:'Fira Sans',sans-serif">
-          Only the <strong>first 50 nonprofits</strong> become Founding Nonprofits — a permanent
-          badge and homepage feature. After that, the founding spots are gone.
+          Organizations that join before launch are <strong>founding nonprofits</strong> — on the
+          platform from the first day neighbors can choose a cause, rather than arriving after
+          supporters have already picked. There is no cap and no deadline: joining early simply
+          means being there when the first purchases happen.
         </p>
       </div>
     </section>
@@ -118,9 +120,9 @@ const FAQS: Faq[] = [
     <FaqList faqs={FAQS} heading="Nonprofit FAQ" />
 
     <CtaBand
-      heading="Claim your Founding Nonprofit spot"
-      text="Free to join, no fee on distributions. Only the first 50 nonprofits get founding status."
-      label="Claim your spot (free) →"
+      heading="Join as a founding nonprofit"
+      text="Free to join, no fee on distributions, and nothing to sell."
+      label="Join free →"
       href="/#mirror-section"
       audience="NONPROFIT"
       secondaryLabel="How it works"

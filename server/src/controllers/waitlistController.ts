@@ -3,9 +3,14 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import { prisma } from '../lib/prisma';
 import { z } from 'zod';
 import crypto from 'crypto';
-import { sendWaitlistConfirmEmail, sendWaitlistOverflowEmail, sendWaitlistInviteEmail } from '../services/waitlistEmailService';
+import { sendWaitlistConfirmEmail, sendWaitlistOverflowEmail, sendWaitlistInviteEmail, sendWaitlistExpansionEmail } from '../services/waitlistEmailService';
 import { logger } from '../utils/logger';
 
+// RETIRED 30 December 2026. This padded every displayed waitlist position and
+// the public count by 2,847, so a member told they were 2,852nd was in fact
+// 5th. Nothing live reads it now; it remains only inside the closed legacy
+// submit path below. Do not reintroduce it -- a fabricated number is the one
+// thing this platform cannot afford to be caught publishing.
 const COUNT_FLOOR  = 2847;
 const WAITLIST_CAP = parseInt(process.env.WAITLIST_CAP ?? '10000', 10);
 
@@ -61,7 +66,28 @@ const BaseSchema = z.object({
   requestBriefing:   z.boolean().optional(),
 });
 
-export const submitWaitlist = async (req: Request, res: Response) => {
+/**
+ * CLOSED 30 December 2026. The waitlist served its purpose: it is replaced by
+ * live enrollment, which opens on 1 January.
+ *
+ * The handler below is left whole rather than deleted, because the stored
+ * entries, their invite codes and the Meridian election records all still hang
+ * off this table. Reopening is a matter of removing this one gate.
+ *
+ * Note this closes the PUBLIC waitlist form only. electionController still
+ * creates entries when a Meridian resident votes, which is intended -- that is
+ * how demand is recorded, and it has nothing to do with joining a queue.
+ */
+export const submitWaitlist = async (_req: Request, res: Response) => {
+  return res.status(410).json({
+    error: 'The waitlist is closed.',
+    message: 'The waitlist has closed because enrollment is open. You can create an account directly.',
+    closed: true,
+    enrollUrl: (process.env.APP_URL ?? 'https://app.goodcircles.org').replace(/\/+$/, ''),
+  });
+};
+
+export const submitWaitlistLegacy = async (req: Request, res: Response) => {
   const parsed = BaseSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: 'Invalid request', details: parsed.error.flatten() });
@@ -155,16 +181,16 @@ export const submitWaitlist = async (req: Request, res: Response) => {
 export const getCount = async (_req: Request, res: Response) => {
   const now = Date.now();
   if (cachedCount !== null && now < cacheExpiresAt) {
-    return res.json({ count: Math.max(cachedCount, COUNT_FLOOR) });
+    return res.json({ count: cachedCount });
   }
 
   try {
     const count = await prisma.waitlistEntry.count();
     cachedCount = count;
     cacheExpiresAt = now + 60_000; // 60s cache
-    return res.json({ count: Math.max(count, COUNT_FLOOR) });
+    return res.json({ count });
   } catch {
-    return res.json({ count: COUNT_FLOOR });
+    return res.json({ count: 0 });
   }
 };
 
@@ -287,7 +313,7 @@ export const resendConfirmEmail = async (req: Request, res: Response) => {
   const sent = await sendWaitlistConfirmEmail({
     email:      entry.email,
     role:       entry.role,
-    position:   entry.position + COUNT_FLOOR,
+    position:   entry.position,
     inviteCode: entry.inviteCode,
   });
 
@@ -337,16 +363,22 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
     resend:      z.boolean().optional(),
     dryRun:      z.boolean().optional(),
     launchLabel: z.string().max(60).optional(),
+    // Which side of the state line to write to. The launch covers the Meridian
+    // corridor only, so a Mississippi member gets an invite and everyone else
+    // gets an honest note instead of an account with nothing behind it.
+    scope:       z.enum(['MISSISSIPPI', 'OUT_OF_STATE']).optional(),
   });
 
   const parsed = schema.safeParse(req.body ?? {});
   if (!parsed.success) {
     return res.status(400).json({ error: 'Invalid request.', detail: parsed.error.flatten() });
   }
-  const { ids, role, resend, dryRun, launchLabel } = parsed.data;
+  const { ids, role, resend, dryRun, launchLabel, scope } = parsed.data;
 
   const appUrl = process.env.APP_URL;
-  if (!appUrl) {
+  // Only the invite carries a link. The out-of-state notice deliberately has
+  // none, so a missing APP_URL must not block it.
+  if (!appUrl && scope !== 'OUT_OF_STATE') {
     // The whole point of the email is the link. Refuse rather than send 23
     // people an invite pointing at nowhere.
     return res.status(503).json({ error: 'APP_URL is not set, so the invite link cannot be built. Nothing was sent.' });
@@ -361,32 +393,99 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
     const entries = await prisma.waitlistEntry.findMany({
       where,
       orderBy: { position: 'asc' },
-      select: { id: true, email: true, role: true, inviteCode: true, firstName: true, position: true, invitedAt: true },
+      select: { id: true, email: true, role: true, inviteCode: true, firstName: true, position: true, invitedAt: true, state: true, zipCode: true },
     });
+
+    // ── Which side of the state line is each person on? ──────────────────────
+    // Two signals, because neither alone is reliable: `state` is free text the
+    // member typed, and `zipCode` may be the only thing they gave. Mississippi
+    // ZIPs occupy the 386xx-397xx prefixes.
+    //
+    // Anyone with NEITHER signal is put in `unknown` and emailed nothing. The
+    // two messages say opposite things -- "your spot is ready" and "we cannot
+    // enroll you" -- so a wrong guess here reaches a real person with the wrong
+    // one. An unresolved row is reported for a human to place by hand instead.
+    const isMsState = (v: string | null) =>
+      !!v && /^(ms|mississippi)$/i.test(v.trim());
+    const isMsZip = (v: string | null) => {
+      const digits = (v ?? '').trim().slice(0, 5);
+      if (!/^\d{5}$/.test(digits)) return false;
+      const prefix = Number(digits.slice(0, 3));
+      return prefix >= 386 && prefix <= 397;
+    };
+
+    const mississippi: typeof entries = [];
+    const outOfState:  typeof entries = [];
+    const unknown:     typeof entries = [];
+
+    for (const e of entries) {
+      const hasState = !!(e.state && e.state.trim());
+      const hasZip   = !!(e.zipCode && e.zipCode.trim());
+      if (isMsState(e.state) || isMsZip(e.zipCode)) mississippi.push(e);
+      else if (hasState || hasZip) outOfState.push(e);
+      else unknown.push(e);
+    }
+
+    const bucket =
+      scope === 'MISSISSIPPI'  ? mississippi :
+      scope === 'OUT_OF_STATE' ? outOfState  :
+      entries;
 
     if (dryRun) {
       return res.json({
         dryRun: true,
-        total: entries.length,
-        recipients: entries.map((e) => ({
+        scope: scope ?? 'ALL',
+        counts: {
+          mississippi: mississippi.length,
+          outOfState:  outOfState.length,
+          unknown:     unknown.length,
+          willSend:    scope ? bucket.length : entries.length,
+        },
+        // Surfaced so nobody is silently skipped: these need a state or ZIP
+        // filled in before they can be written to either way.
+        unresolved: unknown.map((e) => ({
           id: e.id, position: e.position, email: e.email, role: e.role,
+        })),
+        recipients: bucket.map((e) => ({
+          id: e.id, position: e.position, email: e.email, role: e.role,
+          state: e.state, zipCode: e.zipCode,
           alreadyInvited: e.invitedAt !== null,
         })),
       });
     }
 
+    if (!scope) {
+      return res.status(400).json({
+        error: 'Pick who this run is for: scope must be MISSISSIPPI or OUT_OF_STATE.',
+        counts: { mississippi: mississippi.length, outOfState: outOfState.length, unknown: unknown.length },
+      });
+    }
+
     const results: { id: string; email: string; status: 'SENT' | 'FAILED'; error?: string }[] = [];
 
-    for (const entry of entries) {
+    for (const entry of bucket) {
       try {
-        const ok = await sendWaitlistInviteEmail({
-          email: entry.email,
-          role: entry.role,
-          inviteCode: entry.inviteCode,
-          firstName: entry.firstName ?? undefined,
-          appUrl,
-          launchLabel,
-        });
+        // An out-of-state member gets no invite code and no signup link: the
+        // marketplace has nothing in their state yet, and handing them a live
+        // account would be the dishonest version of this message.
+        const ok = scope === 'OUT_OF_STATE'
+          ? await sendWaitlistExpansionEmail({
+              email: entry.email,
+              role: entry.role,
+              firstName: entry.firstName ?? undefined,
+              stateLabel: entry.state?.trim() || undefined,
+            })
+          : await sendWaitlistInviteEmail({
+              email: entry.email,
+              role: entry.role,
+              inviteCode: entry.inviteCode,
+              firstName: entry.firstName ?? undefined,
+              // Non-null is safe: the guard above returns 503 when APP_URL is
+              // unset for any scope other than OUT_OF_STATE, and that scope is
+              // handled by the other branch.
+              appUrl: appUrl!,
+              launchLabel,
+            });
         if (ok) {
           await prisma.waitlistEntry.update({ where: { id: entry.id }, data: { invitedAt: new Date() } });
           results.push({ id: entry.id, email: entry.email, status: 'SENT' });
@@ -401,11 +500,144 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
 
     const sent   = results.filter((r) => r.status === 'SENT').length;
     const failed = results.length - sent;
-    logger.info('[Waitlist] invite run finished', { requestId: (req as any).id, actor: req.user?.id, sent, failed, resend: !!resend });
+    logger.info('[Waitlist] invite run finished', { requestId: (req as any).id, actor: req.user?.id, scope, sent, failed, resend: !!resend });
 
-    return res.json({ total: entries.length, sent, failed, results });
+    return res.json({
+      scope,
+      total: bucket.length,
+      sent,
+      failed,
+      skippedUnresolved: unknown.length,
+      results,
+    });
   } catch (err: any) {
     logger.error('[Waitlist] invite run failed', { requestId: (req as any).id, detail: err?.stack ?? String(err?.message ?? err) });
     return res.status(500).json({ error: 'The invite run could not be completed.' });
+  }
+};
+
+/**
+ * POST /api/waitlist/briefing-request   (public)
+ *
+ * CDFI and municipal partners are not self-serve. They are activated by an
+ * admin after a meeting, so this records a request to meet -- it is not a
+ * queue position and it issues no invite code. The admin picks these up in
+ * the briefings panel.
+ *
+ * It writes a WaitlistEntry because that is where the briefing workflow lives
+ * (requestBriefing / briefingStatus / briefingNotes). Closing the public
+ * waitlist closed the queue, not this: a partner asking for a conversation is
+ * not somebody joining a line.
+ */
+export const requestBriefing = async (req: Request, res: Response) => {
+  const schema = z.object({
+    email:        z.string().email(),
+    role:         z.enum(['CDFI', 'MUNICIPAL']),
+    orgName:      z.string().max(160).optional(),
+    businessName: z.string().max(160).optional(),
+    city:         z.string().max(80).optional(),
+    state:        z.string().max(40).optional(),
+    firstName:    z.string().max(80).optional(),
+    // CDFI
+    cdfiCertNumber: z.string().max(60).optional(),
+    lendingRegions: z.array(z.string().max(60)).max(20).optional(),
+    // MUNICIPAL
+    jurisdiction:      z.string().max(120).optional(),
+    decisionMakerRole: z.string().max(120).optional(),
+    interestArea:      z.string().max(200).optional(),
+  });
+
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Invalid request', details: parsed.error.flatten() });
+  }
+  const d = parsed.data;
+
+  try {
+    const existing = await prisma.waitlistEntry.findUnique({ where: { email: d.email } });
+
+    if (existing) {
+      // Asking twice is not an error, and must not reset a briefing an admin
+      // has already scheduled or completed.
+      await prisma.waitlistEntry.update({
+        where: { email: d.email },
+        data: {
+          requestBriefing: true,
+          ...(existing.briefingStatus ? {} : { briefingStatus: null }),
+          orgName:      d.orgName      ?? existing.orgName,
+          businessName: d.businessName ?? existing.businessName,
+          city:         d.city         ?? existing.city,
+          state:        d.state        ?? existing.state,
+          firstName:    d.firstName    ?? existing.firstName,
+          cdfiCertNumber:    d.cdfiCertNumber    ?? existing.cdfiCertNumber,
+          lendingRegions:    d.lendingRegions    ?? undefined,
+          jurisdiction:      d.jurisdiction      ?? existing.jurisdiction,
+          decisionMakerRole: d.decisionMakerRole ?? existing.decisionMakerRole,
+          interestArea:      d.interestArea      ?? existing.interestArea,
+        },
+      });
+      return res.json({ requested: true, alreadyRequested: true });
+    }
+
+    await prisma.waitlistEntry.create({
+      data: {
+        email:           d.email,
+        role:            d.role,
+        inviteCode:      generateInviteCode(d.role),
+        requestBriefing: true,
+        orgName:         d.orgName,
+        businessName:    d.businessName,
+        city:            d.city,
+        state:           d.state,
+        firstName:       d.firstName,
+        cdfiCertNumber:    d.cdfiCertNumber,
+        lendingRegions:    d.lendingRegions ?? [],
+        jurisdiction:      d.jurisdiction,
+        decisionMakerRole: d.decisionMakerRole,
+        interestArea:      d.interestArea,
+      },
+    });
+
+    return res.json({ requested: true, alreadyRequested: false });
+  } catch (err: any) {
+    logger.error('[Waitlist] briefing request failed', { detail: err?.message });
+    return res.status(500).json({ error: 'The request could not be recorded.' });
+  }
+};
+
+/**
+ * POST /api/waitlist/interest   (public)
+ *
+ * For people outside the launch area. They cannot be enrolled -- the model
+ * needs local businesses and local nonprofits, and we do not have them in
+ * their state yet -- so this records where the demand is instead of handing
+ * somebody an account with an empty storefront behind it.
+ *
+ * Writes to WaitlistOverflow, which is the interest list, not the queue.
+ */
+export const recordInterest = async (req: Request, res: Response) => {
+  const schema = z.object({
+    email: z.string().email(),
+    role:  z.string().max(24).optional(),
+    city:  z.string().max(80).optional(),
+    state: z.string().max(40).optional(),
+  });
+
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Invalid request', details: parsed.error.flatten() });
+  }
+  const d = parsed.data;
+
+  try {
+    await prisma.waitlistOverflow.upsert({
+      where:  { email: d.email },
+      update: { city: d.city, state: d.state },
+      create: { email: d.email, role: d.role ?? 'NEIGHBOR', city: d.city, state: d.state },
+    });
+    return res.json({ recorded: true });
+  } catch (err: any) {
+    logger.error('[Waitlist] interest capture failed', { detail: err?.message });
+    return res.status(500).json({ error: 'The request could not be recorded.' });
   }
 };

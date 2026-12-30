@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, MapPin, Building2 } from 'lucide-react';
 import { BRAND, fadeUp } from '../../../lib/brand';
-import { submitWaitlist, type WaitlistResponse } from '../../../lib/api';
+import { requestBriefing } from '../../../lib/api';
 import type { ConfirmationData } from '../types';
 
 interface Props {
@@ -29,15 +29,16 @@ export default function MunicipalStory({ onConfirm, onBack }: Props) {
     setLoading(true);
     setError('');
     try {
-      const res: WaitlistResponse = await submitWaitlist({
+      // A municipal partnership is activated by an admin after a meeting, so
+      // this asks for the meeting. No account, no queue position.
+      const res = await requestBriefing({
         role:              'MUNICIPAL',
         email,
         jurisdiction:      jurisdiction      || undefined,
         decisionMakerRole: decisionMakerRole || undefined,
         interestArea:      interestArea      || undefined,
-        requestBriefing:   true,
       });
-      onConfirm({ position: res.position, inviteCode: res.inviteCode, overflow: res.overflow, alreadyRegistered: res.alreadyRegistered, role: 'MUNICIPAL', email });
+      onConfirm({ briefingRequested: true, alreadyRequested: res.alreadyRequested, role: 'MUNICIPAL', email });
     } catch (err: any) {
       setError(err.message ?? 'Something went wrong. Please try again.');
     } finally {

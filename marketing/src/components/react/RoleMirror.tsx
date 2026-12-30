@@ -89,8 +89,7 @@ export default function RoleMirror({ onSelect }: Props) {
           {...fadeUp(0.6)}
           className="text-center mt-10 text-xs text-slate-400"
           style={{ fontFamily: "'Fira Sans', sans-serif" }}
-        >
-          Founding spots are limited.{' '}
+        >{' '}
           <span style={{ color: BRAND.purple }}>One email at launch. Unsubscribe anytime.</span>
         </motion.p>
       </div>

@@ -13,8 +13,17 @@ const submitLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Closed 30 Dec 2026 — answers 410 and points at enrollment. Kept mounted so
+// an older cached page gets a clear reply instead of a 404.
 router.post('/', submitLimiter, waitlistController.submitWaitlist);
 router.get('/count', waitlistController.getCount);
+
+// CDFI and municipal partners are activated by an admin after a meeting, so
+// these record a request to meet rather than a place in a queue.
+router.post('/briefing-request', submitLimiter, waitlistController.requestBriefing);
+
+// Outside the launch area: record where the demand is, enroll nobody.
+router.post('/interest', submitLimiter, waitlistController.recordInterest);
 router.get('/invite/:code', waitlistController.lookupInviteCode);
 router.get('/admin/briefings', authenticateToken, authorizeRole(['PLATFORM', 'PLATFORM_VIEWER']), waitlistController.listBriefings);
 router.patch('/admin/briefings/:id', authenticateToken, authorizeRole(['PLATFORM']), waitlistController.updateBriefing);

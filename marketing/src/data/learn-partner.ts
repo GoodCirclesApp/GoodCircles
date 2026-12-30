@@ -140,7 +140,7 @@ const DEFS: PartnerDef[] = [
         h2: 'Stage 4 — Join the Good Circles Founding Circle',
         html:
           `<p>Once you have an offer and your first customers, where you sell decides how much you keep. National platforms and delivery apps commonly take 15–30% of every sale. Good Circles is built the opposite way: a 1% fee on profit, so you keep <b>89% of your profit</b> — and your customers save about 10% and fund a local nonprofit when they buy from you.</p>` +
-          `<p>The first 200 Mississippi businesses become permanent Founding Merchants ahead of the upcoming launch. ${gc('Become a Founding Merchant (free)', '/for-business/')}</p>`,
+          `<p>Businesses that join before launch are listed from the first day neighbors can buy. ${gc('Become a Founding Merchant (free)', '/for-business/')}</p>`,
       },
       {
         h2: 'Stage 5 — Sell locally and earn repeat customers',
@@ -200,7 +200,7 @@ const DEFS: PartnerDef[] = [
       {
         h2: 'Then sell where you keep your margin',
         html:
-          `<p>Training gets you to your first customers; the marketplace you choose decides how much you keep. Good Circles charges a 1% fee on profit — you keep about 89% — while your customers save about 10% and fund a nonprofit they choose. The first 50 nonprofits and 200 businesses in Mississippi become founding members.</p>` +
+          `<p>Training gets you to your first customers; the marketplace you choose decides how much you keep. Good Circles charges a 1% fee on profit — you keep about 89% — while your customers save about 10% and fund a nonprofit they choose. Nonprofits and businesses in Mississippi that join before launch become founding members.</p>` +
           `<p>${gc('Become a Founding Merchant (free)', '/for-business/')}</p>`,
       },
     ],

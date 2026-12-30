@@ -53,7 +53,7 @@ export async function sendWaitlistConfirmEmail(params: WaitlistConfirmParams): P
     ${heading("You're in the founding circle.")}
     ${paragraph(`${greeting} Your founding spot as a <strong style="color:${BRAND.ink};">${roleLabel}</strong> is confirmed. When Good Circles launches, you'll be among the first through the door — with founding status that's yours permanently.`)}
     ${highlightCard(
-      'Your Founding Invite Code',
+      'Your Invite Code',
       inviteCode,
       "Keep this safe — it's your key to the marketplace at launch.<br/>Share it to bring others into the founding circle.",
       accent,
@@ -117,10 +117,10 @@ export async function sendWaitlistInviteEmail(params: WaitlistInviteParams): Pro
   const body = `
     ${heading('Your early access is ready.')}
     ${paragraph(`${greeting} Good Circles opens on <strong style="color:${BRAND.ink};">${opensOn}</strong>, and you are on the list ahead of it. Thank you for waiting through a build that took longer than we first planned — we took the extra time because the people who will depend on this deserve something that works properly on day one.`)}
-    ${paragraph(`Your spot as a <strong style="color:${BRAND.ink};">${roleLabel}</strong> is held. The link below carries your founding invite code, so your role and founding status are applied the moment you create your account — nothing to copy, nothing to remember.`)}
-    ${button('Claim your founding account →', inviteUrl)}
+    ${paragraph(`Your spot as a <strong style="color:${BRAND.ink};">${roleLabel}</strong> is held. The link below carries your invite code, so your role is applied the moment you create your account — nothing to copy, nothing to remember.`)}
+    ${button('Create your account →', inviteUrl)}
     ${highlightCard(
-      'Your Founding Invite Code',
+      'Your Invite Code',
       inviteCode,
       'If the button above does not work, enter this code when you sign up.<br/>It can only be used once, and it is tied to you.',
       accent,
@@ -189,5 +189,56 @@ export async function sendWelcomeEmail(params: WelcomeParams): Promise<boolean> 
     from: FROM_ADDRESSES.transactional,
     html: wrap({ body, footerVariant: 'TRANSACTIONAL' }),
     meta: { triggerSource: 'WELCOME', layoutVariant: 'TRANSACTIONAL' },
+  });
+}
+
+export interface WaitlistExpansionParams {
+  email:      string;
+  role:       string;
+  firstName?: string;
+  stateLabel?: string;
+}
+
+/**
+ * For people who joined the waitlist from outside Mississippi.
+ *
+ * The waitlist never said it was Mississippi-only, so this is the first time
+ * these people are hearing it. It has to carry that honestly: say what we got
+ * wrong, say plainly that we cannot enroll them, and leave the door open
+ * without inventing a date we would then have to keep.
+ *
+ * Deliberately offers no invite code and no signup link. Sending one would
+ * invite them into a marketplace with nothing in their state to buy, and a
+ * dead storefront is worse than an honest wait.
+ */
+export async function sendWaitlistExpansionEmail(params: WaitlistExpansionParams): Promise<boolean> {
+  const { email, role, firstName, stateLabel } = params;
+  const roleLabel = ROLE_LABELS[role] ?? role;
+  const greeting  = firstName ? `Hi ${firstName},` : 'Hello,';
+  const where     = stateLabel ? ` in ${stateLabel}` : ' outside Mississippi';
+
+  const body = `
+    ${heading('About your spot on the list')}
+    ${paragraph(`${greeting} Good Circles opens on <strong style="color:${BRAND.ink};">January 1</strong>, and I owe you a straight answer before that happens.`)}
+    ${paragraph(`This first launch covers the Meridian corridor of central Mississippi only. When you joined the list we did not make that clear, and I am sorry — you signed up in good faith expecting to be included.`)}
+    ${paragraph(`Because every purchase on Good Circles routes money to a local nonprofit through a local business, the model only works where we have both. We do not have them${where} yet, so I cannot enroll you as a <strong style="color:${BRAND.ink};">${roleLabel}</strong> today. I would rather tell you that than hand you an account with an empty storefront behind it.`)}
+    ${callout(
+      'What happens with your details',
+      'Your note stays on file and nothing is shared with anyone. When Good Circles opens in your state you will hear from us, and you are welcome to enroll then. If you would rather we delete your details now, reply to this email and we will remove them.',
+    )}
+    ${paragraph(`We are starting in one corridor and earning the right to the next one. Mississippi first, then outward through the neighbouring states as the local businesses and nonprofits are actually in place to serve people properly.`)}
+    ${paragraph(`Thank you for the early vote of confidence. Reply to this email any time — a person reads it.`)}
+    ${paragraph(`— Timothy Franklin, Founder`)}
+  `;
+
+  // Transactional: a correction to the expectation set when they joined, sent
+  // to the address they gave for exactly this subject. Not a marketing send.
+  return sendEmail({
+    to: email,
+    toName: firstName || roleLabel,
+    subject: 'Good Circles opens January 1 — but not yet in your state',
+    from: FROM_ADDRESSES.founder,
+    html: wrap({ body, footerVariant: 'TRANSACTIONAL', footerExtra: WAITLIST_FOOTER }),
+    meta: { triggerSource: 'WAITLIST_EXPANSION_NOTICE', layoutVariant: 'TRANSACTIONAL' },
   });
 }

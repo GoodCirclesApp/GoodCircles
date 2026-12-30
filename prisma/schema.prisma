@@ -2007,10 +2007,16 @@ model WaitlistOverflow {
   id        String   @id @default(uuid())
   email     String   @unique
   role      String
+  // Added 2026-12-30. The interest list now also carries "bring Good Circles
+  // to my city" requests from outside the launch area, and the whole point of
+  // those is knowing WHICH city. Both nullable: existing rows have neither.
+  city      String?
+  state     String?
   createdAt DateTime @default(now())
 
   @@index([role])
   @@index([createdAt])
+  @@index([state])
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, TrendingUp, Users, Award } from 'lucide-react';
+import { ArrowLeft, TrendingUp, Users, Award, ArrowRight } from 'lucide-react';
 import { BRAND, fadeUp } from '../../../lib/brand';
-import { submitWaitlist, type WaitlistResponse } from '../../../lib/api';
+import { ENROLL_URL } from '../../../lib/api';
 import type { ConfirmationData } from '../types';
 
 interface Props {
@@ -22,32 +21,7 @@ const COMPARISON = [
   { platform: 'Good Circles',  youKeep: '89%',   note: 'Of net profit + tax benefit', highlight: true },
 ];
 
-export default function MerchantStory({ onConfirm, onBack }: Props) {
-  const [email,        setEmail]        = useState('');
-  const [businessName, setBusinessName] = useState('');
-  const [city,         setCity]         = useState('');
-  const [category,     setCategory]     = useState('');
-  const [loading,      setLoading]      = useState(false);
-  const [error,        setError]        = useState('');
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email || !businessName) { setError('Please fill in your email and business name.'); return; }
-    setLoading(true);
-    setError('');
-    try {
-      const res: WaitlistResponse = await submitWaitlist({
-        role: 'MERCHANT', email, businessName,
-        city: city || undefined,
-        category: category || undefined,
-      });
-      onConfirm({ position: res.position, inviteCode: res.inviteCode, overflow: res.overflow, alreadyRegistered: res.alreadyRegistered, role: 'MERCHANT', email });
-    } catch (err: any) {
-      setError(err.message ?? 'Something went wrong. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  }
+export default function MerchantStory({ onBack }: Props) {
 
   return (
     <section className="py-20 px-6" style={{ background: '#fdfbf5' }}>
@@ -114,7 +88,7 @@ export default function MerchantStory({ onConfirm, onBack }: Props) {
           {[
             { icon: <Users size={22} />,      title: 'Community-loyal buyers',    body: 'Neighbors save about 10% by shopping Good Circles — so they\'re actively looking for businesses like yours.' },
             { icon: <TrendingUp size={22} />, title: 'Your discovery is built-in', body: 'When neighbors elect their nonprofit and shop in your category, you show up. No paid ads required.' },
-            { icon: <Award size={22} />,      title: 'Founding Merchant status',   body: 'Early merchants earn a permanent Founding Merchant badge visible to every customer who visits your profile.' },
+            { icon: <Award size={22} />,      title: 'Listed from day one',        body: 'Set your shop up now and it is on the storefront the first day neighbors can buy, rather than arriving after they have found somewhere else.' },
           ].map((card, i) => (
             <motion.div
               key={i}
@@ -131,39 +105,29 @@ export default function MerchantStory({ onConfirm, onBack }: Props) {
           ))}
         </motion.div>
 
-        {/* Screen C — The form */}
-        <motion.div {...fadeUp(0.5)}>
-          <div className="p-8 rounded-3xl" style={{ background: '#fff', boxShadow: `0 4px 40px ${COLOR}20` }}>
-            <h3 className="text-2xl font-black text-slate-900 mb-2">Claim your Founding Merchant spot.</h3>
+        {/* Screen C — Enrollment. The waitlist closed on 30 December 2026;
+            accounts are created in the app itself, so this is a door rather
+            than another form. No email is collected here any more. */}
+        <motion.div {...fadeUp(0.4)}>
+          <div className="p-8 rounded-3xl" style={{ background: '#fff', boxShadow: `0 4px 40px ${COLOR}12` }}>
+            <h3 className="text-2xl font-black text-slate-900 mb-2">List your business.</h3>
             <p className="text-slate-500 mb-8" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
-              Founding Merchant status is permanent — early merchants earn it once.
-              Priority catalog access and placement at launch. Spots are limited.
+              Set up your shop, add what you sell, and start reaching neighbors who are choosing where to spend based on who it helps.
             </p>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <input type="email" aria-label="Your email address" placeholder="Your email address" value={email} onChange={e => setEmail(e.target.value)} required
-                className={`w-full px-8 py-5 rounded-2xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 ${RING} text-base font-medium placeholder-slate-400 transition-all`} />
-              <input type="text" aria-label="Business name" placeholder="Business name" value={businessName} onChange={e => setBusinessName(e.target.value)} required
-                className={`w-full px-8 py-5 rounded-2xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 ${RING} text-base font-medium placeholder-slate-400 transition-all`} />
-              <div className="grid sm:grid-cols-2 gap-4">
-                <input type="text" aria-label="City" placeholder="City" value={city} onChange={e => setCity(e.target.value)}
-                  className={`w-full px-8 py-5 rounded-2xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 ${RING} text-base font-medium placeholder-slate-400 transition-all`} />
-                <input type="text" aria-label="Business type (e.g. Food, Retail)" placeholder="Business type (e.g. Food, Retail)" value={category} onChange={e => setCategory(e.target.value)}
-                  className={`w-full px-8 py-5 rounded-2xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 ${RING} text-base font-medium placeholder-slate-400 transition-all`} />
-              </div>
+            <motion.a
+              href={ENROLL_URL}
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.98 }}
+              className="w-full py-5 rounded-2xl font-black text-sm uppercase tracking-wider text-white transition-all flex items-center justify-center gap-2"
+              style={{ background: `linear-gradient(135deg, ${COLOR}, #9a7d3a)` }}
+            >
+              List my business <ArrowRight size={16} strokeWidth={3} />
+            </motion.a>
 
-              {error && <p className="text-sm text-red-500 font-medium">{error}</p>}
-
-              <motion.button type="submit" disabled={loading} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}
-                className="w-full py-5 rounded-2xl font-black text-sm uppercase tracking-wider text-white transition-all disabled:opacity-60"
-                style={{ background: `linear-gradient(135deg, ${COLOR}, #9a7d3a)` }}>
-                {loading ? 'Claiming your spot…' : 'Claim my Founding Merchant spot →'}
-              </motion.button>
-
-              <p className="text-center text-xs text-slate-400">
-                Founding Merchant status. One email at launch. Unsubscribe anytime.
-              </p>
-            </form>
+            <p className="text-center text-xs text-slate-400 mt-4">
+              Free to list. You set your prices, and your margin stays yours.
+            </p>
           </div>
         </motion.div>
       </div>

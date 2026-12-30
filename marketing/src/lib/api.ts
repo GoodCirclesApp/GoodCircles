@@ -61,14 +61,68 @@ export async function submitWaitlist(payload: WaitlistPayload): Promise<Waitlist
   return res.json();
 }
 
+/** Where people now create a real account. */
+export const ENROLL_URL = 'https://app.goodcircles.org';
+
+export interface BriefingRequestPayload {
+  email:         string;
+  role:          'CDFI' | 'MUNICIPAL';
+  orgName?:      string;
+  businessName?: string;
+  city?:         string;
+  state?:        string;
+  firstName?:    string;
+}
+
+/**
+ * CDFI and municipal partners are activated by an admin after a meeting, so
+ * this asks for a conversation. It returns no account and no invite code.
+ */
+export async function requestBriefing(payload: BriefingRequestPayload): Promise<{ requested: boolean; alreadyRequested?: boolean }> {
+  const res = await fetch(`${BASE}/api/waitlist/briefing-request`, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error((body as any).error ?? 'We could not record that request. Please try again.');
+  }
+  return res.json();
+}
+
+export interface InterestPayload {
+  email:  string;
+  role?:  string;
+  city?:  string;
+  state?: string;
+}
+
+/**
+ * For people outside the launch area. Records where the demand is; enrolls
+ * nobody, because there is nothing in their state to buy yet.
+ */
+export async function recordInterest(payload: InterestPayload): Promise<{ recorded: boolean }> {
+  const res = await fetch(`${BASE}/api/waitlist/interest`, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error((body as any).error ?? 'We could not record that. Please try again.');
+  }
+  return res.json();
+}
+
 export async function getWaitlistCount(): Promise<number> {
   try {
     const res = await fetch(`${BASE}/api/waitlist/count`);
-    if (!res.ok) return 2847;
+    if (!res.ok) return 0;
     const data: { count: number } = await res.json();
     return data.count;
   } catch {
-    return 2847;
+    return 0;
   }
 }
 

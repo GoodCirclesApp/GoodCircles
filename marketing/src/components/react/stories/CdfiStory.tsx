@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Database, MapPin, FileText, Building2 } from 'lucide-react';
 import { BRAND, fadeUp } from '../../../lib/brand';
-import { submitWaitlist, type WaitlistResponse } from '../../../lib/api';
+import { requestBriefing } from '../../../lib/api';
 import type { ConfirmationData } from '../types';
 
 interface Props {
@@ -29,15 +29,16 @@ export default function CdfiStory({ onConfirm, onBack }: Props) {
     setLoading(true);
     setError('');
     try {
-      const res: WaitlistResponse = await submitWaitlist({
+      // CDFI participation is activated by an admin after a meeting, so this
+      // asks for the meeting. No account, no queue position.
+      const res = await requestBriefing({
         role:           'CDFI',
         email,
         orgName:        orgName        || undefined,
         cdfiCertNumber: cdfiCertNumber || undefined,
         lendingRegions: lendingRegion  ? [lendingRegion] : undefined,
-        requestBriefing: true,
       });
-      onConfirm({ position: res.position, inviteCode: res.inviteCode, overflow: res.overflow, alreadyRegistered: res.alreadyRegistered, role: 'CDFI', email });
+      onConfirm({ briefingRequested: true, alreadyRequested: res.alreadyRequested, role: 'CDFI', email });
     } catch (err: any) {
       setError(err.message ?? 'Something went wrong. Please try again.');
     } finally {
