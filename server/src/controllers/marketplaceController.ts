@@ -113,6 +113,14 @@ export const searchMarketplace = async (req: Request, res: Response) => {
         category: listing.category,
         isActive: listing.isActive,
         createdAt: listing.createdAt,
+        // The product's tax class travels with the product everywhere it is listed.
+        // getListingDetail spreads the whole row so it has always carried this; the
+        // search grid builds its object field by field and left it out, so a cart
+        // assembled from search results had no class to show tax against while the
+        // server charged one -- 7% displayed on a grocery item the server bills at
+        // 5%. That is the display-versus-charge gap, and the only reason it has not
+        // bitten is that nothing has built a cart from this endpoint yet.
+        taxClass: listing.taxClass,
         merchantId: listing.merchantId,
         merchantName: listing.merchant?.businessName || 'Local Merchant',
         // The merchant's own photograph, or null -> the client renders a

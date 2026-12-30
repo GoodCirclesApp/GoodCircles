@@ -13,7 +13,6 @@ import { CreditService } from '../services/creditService';
 import { CogsSentinelService } from '../services/cogsSentinelService';
 import { PriceSentinelService } from '../services/priceSentinelService';
 import { TransactionService } from '../services/transactionService';
-import { QrCheckoutService } from '../services/qrCheckoutService';
 import { MarginCopilotService } from '../services/marginCopilotService';
 import { logger } from '../utils/logger';
 import { GC_DISCOUNT_RATE } from '../lib/splitRates';
@@ -946,60 +945,35 @@ export const placeB2BOrder = async (req: AuthRequest, res: Response) => {
 
 // ── QR Checkout (merchant scans consumer token) ────────────────────────────────
 
-const qrCheckoutSchema = z.object({
-  qrToken: z.string(),
-  productServiceId: z.string().uuid(),
-  nonprofitId: z.string().uuid().optional(),
-});
 
 export const processQrCheckout = async (req: AuthRequest, res: Response) => {
   if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
-  try {
-    const { qrToken, productServiceId, nonprofitId } = qrCheckoutSchema.parse(req.body);
-    const { QrCheckoutService } = await import('../services/qrCheckoutService');
-
-    // Validate the consumer's QR token and retrieve their userId
-    const neighborId = await QrCheckoutService.consumeToken(qrToken);
-
-    // Resolve nonprofitId from consumer's elected nonprofit if not explicitly provided
-    let resolvedNonprofitId = nonprofitId;
-    if (!resolvedNonprofitId) {
-      const consumer = await prisma.user.findUnique({
-        where: { id: neighborId },
-        select: { electedNonprofitId: true },
-      });
-      if (!consumer?.electedNonprofitId) {
-        return res.status(400).json({ error: 'Consumer has not elected a nonprofit. Ask them to set one in the app.' });
-      }
-      resolvedNonprofitId = consumer.electedNonprofitId;
-    }
-
-    const product = await prisma.productService.findUnique({
-      where: { id: productServiceId },
-      include: { merchant: true },
-    });
-    if (!product || !product.isActive) return res.status(404).json({ error: 'Product not available' });
-
-    const merchant = await prisma.merchant.findUnique({ where: { userId: req.user.id } });
-    if (!merchant || merchant.id !== product.merchantId) {
-      return res.status(403).json({ error: 'This product does not belong to your account' });
-    }
-
-    const result = await TransactionService.processTransaction({
-      neighborId,
-      merchantId: product.merchantId,
-      productServiceId,
-      nonprofitId: resolvedNonprofitId,
-      paymentMethod: 'INTERNAL',
-      discountWaived: false,
-    });
-
-    res.status(201).json(result);
-  } catch (err: any) {
-    if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues });
-    res.status(500).json({ error: err.message });
-  }
+  // In-person checkout is not available, and this refuses before the shopper's token
+  // is spent.
+  //
+  // It settled from the neighbour's custodial balance until 22 December, when the
+  // balance was removed as a money-transmitter trigger. Nothing replaced it, so the
+  // handler went on passing paymentMethod 'INTERNAL' to processTransaction, where
+  // normalizePaymentMethod refuses it with "Paying from a Good Circles balance is no
+  // longer available. Please pay by card." A merchant scanning a customer at a market
+  // stall was shown a message about a feature that no longer exists, for a payment
+  // they were trying to take in person, and the scanner reported it as "Settlement
+  // failed". The route is reachable: MerchantPortalView renders HandshakeScanner and
+  // merchantService.processQrCheckout posts here.
+  //
+  // It also consumed the QR token first, and those are single-use -- so a failed
+  // attempt burned the shopper's code and they had to generate another to try again.
+  //
+  // The implementation is in git history (the commit that added this comment) for
+  // whoever builds the Stripe-settled version. Restoring it means settling through
+  // Stripe Connect, not reinstating a balance.
+  const unavailable: any = new Error(
+    'In-person checkout is not available yet. It will settle through Stripe once that ' +
+    'path is built. Please take payment your own way for now.'
+  );
+  unavailable.statusCode = 503;
+  return res.status(503).json({ error: unavailable.message });
 };
 
 // ── COGS Suggestions from supply chain matches ────────────────────────────────

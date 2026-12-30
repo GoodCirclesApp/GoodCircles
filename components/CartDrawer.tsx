@@ -323,14 +323,17 @@ export const CartDrawer: React.FC<Props> = ({
                 <div className="space-y-6">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest border-b pb-4">Payment Method</p>
                   <div className="grid grid-cols-1 gap-4">
-                    <PaymentCard 
-                      active={paymentMethod === 'CASH'} 
-                      onClick={() => setPaymentMethod('CASH')}
-                      label="Cash In-Person" 
-                      desc="Zero processing fees."
-                      tag="0% Surcharge"
-                      tagColor="bg-emerald-500"
-                    />
+                    {/* "Cash In-Person" was offered here and could not complete. It
+                        issued the shopper a single-use QR code for a merchant to scan,
+                        and the scan settled from the neighbour's custodial balance --
+                        removed on 22 December as a money-transmitter trigger. Nothing
+                        replaced it, so the merchant's end refused the scan and the
+                        shopper was left holding a code nobody could take. Offering a
+                        tender that cannot settle is worse than offering one fewer.
+
+                        It comes back when in-person settles through Stripe Connect.
+                        The default is already CARD (useCartStore), so removing the
+                        card leaves the cart on the one method that works. */}
                     <PaymentCard 
                       active={paymentMethod === 'CARD'} 
                       onClick={() => setPaymentMethod('CARD')}
