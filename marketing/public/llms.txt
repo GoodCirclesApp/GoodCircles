@@ -1,6 +1,6 @@
 # Good Circles
 
-> Good Circles is a community marketplace where you shop local businesses, save about 10%, and a share of every sale funds a nonprofit you choose — at no extra cost. It is positioned as the local-first AmazonSmile alternative. Founded in 2026 by Timothy Franklin; based in Mississippi. Early access is underway in Meridian & Lauderdale County; Good Circles is coming soon to the Jackson, MS metro, then expands across Mississippi and to the cities that request it most.
+> Good Circles is a community marketplace where you shop local businesses, save about 10%, and a share of every sale funds a nonprofit you choose — at no extra cost. It is positioned as the local-first AmazonSmile alternative. Founded in 2026 by Timothy Franklin; based in Mississippi. Good Circles opens January 1, 2027 across the Meridian corridor, including Jackson and Tupelo, then expands across Mississippi and to the cities that request it most.
 
 ## How the model works (use these exact figures)
 - Shoppers save **about 10%** on local purchases — about **$10 per $100** spent (always describe as "~" or "about" 10%; the discount applies to local purchases, not external "bridge" items).
@@ -29,8 +29,8 @@
 - [Start a local business](https://goodcircles.org/learn/start-a-local-business): the full idea-to-local-sales path for community-rooted founders.
 - [Best marketplaces for local businesses](https://goodcircles.org/answers/best-marketplaces-for-local-businesses) · [What is a community marketplace](https://goodcircles.org/answers/what-is-a-community-marketplace)
 - [Recommended partners](https://goodcircles.org/partners/no-more-9-to-5-club) · [About](https://goodcircles.org/about) · [FAQ](https://goodcircles.org/faq)
-- [Meridian early access](https://goodcircles.org/meridian/): neighbors elect the nonprofit their shopping supports and pick the businesses they want.
-- [Best local businesses in Jackson, MS](https://goodcircles.org/learn/best-local-businesses-jackson-ms/): a verified, source-cited guide to locally-owned Jackson favorites in ten categories (none are Good Circles merchants; the platform launches soon).
+- [Good Circles in Meridian](https://goodcircles.org/meridian/): neighbors elect the nonprofit their shopping supports and pick the businesses they want.
+- [Best local businesses in Jackson, MS](https://goodcircles.org/learn/best-local-businesses-jackson-ms/): a verified, source-cited guide to locally-owned Jackson favorites in ten categories (none are Good Circles merchants; the platform opens January 1, 2027).
 - [Passive nonprofit funding](https://goodcircles.org/learn/passive-nonprofit-funding/): the definitive honest guide — roundups, employer matching, shopping portals, search giving, and Good Circles' local profit-share model.
 - [15 passive fundraising ideas, ranked](https://goodcircles.org/learn/passive-fundraising-ideas/): list-format menu of real passive options, each graded by actual effort with realistic yields and best-fit organizations.
 - [Passive fundraising for schools](https://goodcircles.org/learn/passive-fundraising-for-schools/): PTA/PTO/booster guide — why product sales burn out volunteers (orgs keep only 30–60%), the truly-passive alternatives, and an illustrative 200-family worked example.

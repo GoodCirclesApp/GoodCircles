@@ -87,6 +87,10 @@ including a size mismatch between the local file and the uploaded object.
 
 ## Verify — this is not optional
 
+**Last proven: 2026-12-30.** The 09:19 UTC dump restored into a clean Postgres 18.7
+with `ON_ERROR_STOP=1`, no errors, 11 seconds: 115 tables, 1,694,827 IRS records and
+23 waitlist entries, matching production. The one newer migration then applied cleanly.
+
 **A backup nobody has restored is a hypothesis, not a backup.** Do this once,
 now, and again after any change to the database or the schedule:
 

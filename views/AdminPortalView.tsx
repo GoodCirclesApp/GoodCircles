@@ -1958,10 +1958,14 @@ const BriefingRequests = ({ isViewer }: { isViewer?: boolean }) => {
     setDeleting(null);
   }
 
-  const visible = entries.filter(e => e.role === tab);
-  const pending   = entries.filter(e => e.role === tab && !e.briefingStatus).length;
-  const scheduled = entries.filter(e => e.role === tab && e.briefingStatus === 'scheduled').length;
-  const completed = entries.filter(e => e.role === tab && e.briefingStatus === 'completed').length;
+  // Someone who joined earlier as a neighbor, merchant or nonprofit keeps that
+  // role, so file their request by what the partner form asked them for.
+  const kindOf = (e: any) => ['CDFI', 'MUNICIPAL'].includes(e.role) ? e.role
+    : (e.cdfiCertNumber || e.lendingRegions?.length) ? 'CDFI' : 'MUNICIPAL';
+  const visible = entries.filter(e => kindOf(e) === tab);
+  const pending   = entries.filter(e => kindOf(e) === tab && !e.briefingStatus).length;
+  const scheduled = entries.filter(e => kindOf(e) === tab && e.briefingStatus === 'scheduled').length;
+  const completed = entries.filter(e => kindOf(e) === tab && e.briefingStatus === 'completed').length;
 
   return (
     <div className="space-y-6">
@@ -1973,7 +1977,7 @@ const BriefingRequests = ({ isViewer }: { isViewer?: boolean }) => {
               className={`px-5 py-2 rounded-xl text-xs font-bold transition-all ${tab === r ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-500 hover:bg-slate-50'}`}>
               {r === 'CDFI' ? 'CDFI Partners' : 'Municipal Partners'}
               <span className={`ml-2 px-1.5 py-0.5 rounded-full text-[10px] ${tab === r ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}>
-                {entries.filter(e => e.role === r).length}
+                {entries.filter(e => kindOf(e) === r).length}
               </span>
             </button>
           ))}

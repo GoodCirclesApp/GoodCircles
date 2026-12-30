@@ -19,12 +19,14 @@ import { prisma } from '../lib/prisma';
 
 const sendMock = vi.fn();
 const expansionMock = vi.fn();
+const alertMock = vi.fn();
 vi.mock('../services/waitlistEmailService', async (importOriginal) => {
   const actual = await importOriginal<any>();
   return {
     ...actual,
     sendWaitlistInviteEmail: (...args: any[]) => sendMock(...args),
     sendWaitlistExpansionEmail: (...args: any[]) => expansionMock(...args),
+    sendBriefingAlertEmail: (...args: any[]) => alertMock(...args),
   };
 });
 
@@ -244,6 +246,24 @@ describe('waitlist invite send', () => {
     // The clock in a test may be before the closing date, so pin it.
     await prisma.waitlistEntry.update({ where: { email }, data: { createdAt: new Date('2027-01-05') } });
     expect((await run({ scope: 'OUT_OF_STATE', ids: [row!.id] })).payload.total).toBe(0);
+  });
+
+  it('tells the admin once when a city or CDFI asks to meet, even if the alert fails', async () => {
+    const { requestBriefing } = await import('../controllers/waitlistController');
+    const email = `${uniq}-cdfi-ask@example.com`;
+    const ask = async (body: any) => { const res = mkRes(); await requestBriefing({ body } as any, res); return res; };
+    alertMock.mockReset();
+    alertMock.mockRejectedValue(new Error('mail is down'));
+
+    expect((await ask({ email, role: 'CDFI', orgName: 'Delta Fund' })).payload.requested).toBe(true);
+    expect((await ask({ email, role: 'CDFI', orgName: 'Delta Fund' })).payload.requested).toBe(true);
+    expect(alertMock).toHaveBeenCalledTimes(1);
+    expect(alertMock.mock.calls[0][0]).toMatchObject({ email, role: 'CDFI', orgName: 'Delta Fund' });
+
+    // Already on the list under another role: say so in the alert.
+    await mkEntry('asks-later', { role: 'NONPROFIT' });
+    await ask({ email: `${uniq}-asks-later@example.com`, role: 'MUNICIPAL' });
+    expect(alertMock.mock.calls[1][0]).toMatchObject({ role: 'MUNICIPAL', listedAs: 'NONPROFIT' });
   });
 
   it('an admin decides where someone belongs, whatever is on record', async () => {

@@ -246,3 +246,61 @@ export async function sendWaitlistExpansionEmail(params: WaitlistExpansionParams
     meta: { triggerSource: 'WAITLIST_EXPANSION_NOTICE', layoutVariant: 'TRANSACTIONAL' },
   });
 }
+
+export interface BriefingAlertParams {
+  email: string;
+  role:  'CDFI' | 'MUNICIPAL';
+  firstName?: string;
+  orgName?: string;
+  businessName?: string;
+  jurisdiction?: string;
+  city?: string;
+  state?: string;
+  decisionMakerRole?: string;
+  interestArea?: string;
+  cdfiCertNumber?: string;
+  lendingRegions?: string[];
+  /** The role they already hold on the waitlist, when they were on it before. */
+  listedAs?: string;
+}
+
+/**
+ * Tells the admin that a city or CDFI has asked to meet. Goes to the same
+ * address as the platform's other alerts. Everything in it was typed by a
+ * stranger into a public form, so every value is escaped.
+ */
+export async function sendBriefingAlertEmail(p: BriefingAlertParams): Promise<boolean> {
+  const kind = p.role === 'CDFI' ? 'CDFI' : 'city or municipal office';
+  const who  = p.orgName || p.jurisdiction || p.businessName || p.firstName || p.email;
+  const rows: [string, string | undefined][] = [
+    ['Email', p.email],
+    ['Name', p.firstName],
+    ['Organization', p.orgName || p.businessName],
+    ['Jurisdiction', p.jurisdiction],
+    ['Their role', p.decisionMakerRole],
+    ['Location', [p.city, p.state].filter(Boolean).join(', ')],
+    ['Interested in', p.interestArea],
+    ['CDFI certification', p.cdfiCertNumber],
+    ['Lending regions', p.lendingRegions?.join(', ')],
+  ];
+  const details = rows.filter(([, v]) => v).map(([k, v]) => `<strong>${k}:</strong> ${esc(v!)}`).join('<br/>');
+  const listedElsewhere = p.listedAs && p.listedAs !== p.role;
+
+  const body = `
+    ${heading('Someone asked to meet.')}
+    ${paragraph(`A ${kind} has requested a briefing through the website.`)}
+    ${callout('Their details', details)}
+    ${listedElsewhere ? paragraph(`They had already joined as a ${esc(ROLE_LABELS[p.listedAs!] ?? p.listedAs!)}.`) : ''}
+    ${paragraph('To track it, open the admin portal and choose Briefing Requests in the left sidebar.')}
+    ${button('Open Good Circles →', process.env.APP_URL || 'https://app.goodcircles.org')}
+    ${paragraph('To answer them, write to their address above. A reply to this email will not reach them.')}
+  `;
+
+  return sendEmail({
+    to: process.env.CRITICAL_ALERT_TO || process.env.ELECTION_DIGEST_TO || 'founder@goodcircles.org',
+    toName: 'Good Circles admin',
+    subject: `Meeting request: ${who.replace(/[\r\n]+/g, ' ').slice(0, 80)} (${p.role === 'CDFI' ? 'CDFI' : 'municipal'})`,
+    from: FROM_ADDRESSES.transactional,
+    html: wrap({ body, footerVariant: 'TRANSACTIONAL' }),
+  });
+}

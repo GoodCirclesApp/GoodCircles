@@ -4,8 +4,8 @@
 //   a nonprofit gets 10% of the merchant's NET PROFIT per sale;
 //   merchants keep 89% of profit (1% platform fee on profit);
 //   bridge items carry no discount (~50% of commission → shared DAF pool);
-//   early access underway in Meridian & Lauderdale County;
-//   launch date not announced publicly ("Coming Soon"), Jackson MS metro first, then expansion by request;
+//   launch date is public: January 1, 2027;
+//   opening area is the Meridian corridor, which includes Jackson and Tupelo, then expansion by request;
 //   no founding caps: nothing in the app stores founding status or limits how many join.
 
 export const SITE_URL = 'https://goodcircles.org';

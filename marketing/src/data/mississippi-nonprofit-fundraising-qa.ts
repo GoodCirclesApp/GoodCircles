@@ -260,7 +260,7 @@ export const MS_FUNDRAISING_QA: QACategory[] = [
       },
       {
         q: "When does Good Circles launch in Mississippi?",
-        a: `Early access is underway in Meridian and Lauderdale County, and Good Circles is coming soon to the Jackson, Mississippi metro. Accounts are open now. Local businesses that join before launch are listed from the first day neighbors can buy. Joining early lets your supporters direct their everyday local spending to your organization from the start. See ${forNp} to claim a spot.`,
+        a: `Good Circles opens January 1, 2027 across the Meridian corridor, including Jackson and Tupelo. Accounts are open now. Local businesses that join before launch are listed from the first day neighbors can buy. Joining early lets your supporters direct their everyday local spending to your organization from the start. See ${forNp} to claim a spot.`,
       },
       {
         q: "Where can I find free Mississippi nonprofit guides?",

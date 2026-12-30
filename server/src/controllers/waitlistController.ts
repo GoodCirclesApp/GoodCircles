@@ -4,7 +4,7 @@ import { prisma } from '../lib/prisma';
 import { z } from 'zod';
 import crypto from 'crypto';
 import { waitlistAudience } from '../utils/waitlistAudience';
-import { sendWaitlistConfirmEmail, sendWaitlistOverflowEmail, sendWaitlistInviteEmail, sendWaitlistExpansionEmail } from '../services/waitlistEmailService';
+import { sendWaitlistConfirmEmail, sendWaitlistOverflowEmail, sendWaitlistInviteEmail, sendWaitlistExpansionEmail, sendBriefingAlertEmail } from '../services/waitlistEmailService';
 import { isSuppressed } from '../services/emailCampaignService';
 import { logger } from '../utils/logger';
 
@@ -555,6 +555,14 @@ export const requestBriefing = async (req: Request, res: Response) => {
   }
   const d = parsed.data;
 
+  // Nobody watches the briefings panel all day, so tell the admin by email. The
+  // request is already saved by then: a failed alert is logged, never returned.
+  const alertAdmin = (listedAs?: string) => {
+    void sendBriefingAlertEmail({ ...d, listedAs })
+      .then((ok) => { if (!ok) logger.error('[Waitlist] briefing alert was not sent', { role: d.role }); })
+      .catch((err) => logger.error('[Waitlist] briefing alert failed', { role: d.role, detail: err?.message }));
+  };
+
   try {
     const existing = await prisma.waitlistEntry.findUnique({ where: { email: d.email } });
 
@@ -578,6 +586,8 @@ export const requestBriefing = async (req: Request, res: Response) => {
           interestArea:      d.interestArea      ?? existing.interestArea,
         },
       });
+      // Once per request, not once per click of the button.
+      if (!existing.requestBriefing) alertAdmin(existing.role);
       return res.json({ requested: true, alreadyRequested: true });
     }
 
@@ -600,6 +610,7 @@ export const requestBriefing = async (req: Request, res: Response) => {
       },
     });
 
+    alertAdmin();
     return res.json({ requested: true, alreadyRequested: false });
   } catch (err: any) {
     logger.error('[Waitlist] briefing request failed', { detail: err?.message });
