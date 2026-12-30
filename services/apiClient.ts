@@ -13,23 +13,19 @@ interface RequestOptions extends RequestInit {
 let isRefreshing = false;
 let refreshQueue: Array<(token: string | null) => void> = [];
 
+// Earlier versions kept the long-lived pass here, where page scripts could read
+// it. It is an HttpOnly cookie now; clear any copy left on this device.
+try { localStorage.removeItem('gc_refresh_token'); } catch { /* storage blocked */ }
+
 async function tryRefreshToken(): Promise<string | null> {
-  const refreshToken = localStorage.getItem('gc_refresh_token');
-  if (!refreshToken) return null;
   try {
-    const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-    });
+    // The browser attaches the cookie itself; there is nothing to send.
+    const res = await fetch(`${API_BASE_URL}/auth/refresh`, { method: 'POST', credentials: 'same-origin' });
     if (!res.ok) return null;
     const data = await res.json();
-    if (data.accessToken) {
-      localStorage.setItem('gc_auth_token', data.accessToken);
-      if (data.refreshToken) localStorage.setItem('gc_refresh_token', data.refreshToken);
-      return data.accessToken;
-    }
-    return null;
+    if (!data.accessToken) return null;
+    localStorage.setItem('gc_auth_token', data.accessToken);
+    return data.accessToken;
   } catch {
     return null;
   }
@@ -98,7 +94,6 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
 
     // Refresh failed — clear auth and redirect to login
     localStorage.removeItem('gc_auth_token');
-    localStorage.removeItem('gc_refresh_token');
     window.location.href = '/login';
     throw new Error('Session expired. Please log in again.');
   }

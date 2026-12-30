@@ -19,10 +19,13 @@ export async function receiveWebhook(req: Request, res: Response) {
     // req.body is a Buffer from express.raw()
     const rawBody = Buffer.isBuffer(req.body) ? req.body.toString() : JSON.stringify(req.body);
 
-    // Verify Svix signature. When RESEND_WEBHOOK_SECRET is configured we HARD-REJECT
-    // unsigned/forged requests (401) so the inbound store cannot be poisoned. When the
-    // secret is unset we preserve prior behavior so a not-yet-provisioned prod inbox
-    // keeps working (verification activates as soon as the secret is set).
+    // Verify the Svix signature. In production a missing secret refuses the mail
+    // rather than accepting it unchecked, so clearing the variable cannot
+    // silently open the inbox to forgeries.
+    if (!WEBHOOK_SECRET && process.env.NODE_ENV === 'production') {
+      console.error('[InboundEmail] rejected: RESEND_WEBHOOK_SECRET is not set');
+      return res.status(503).json({ error: 'Webhook not configured' });
+    }
     if (WEBHOOK_SECRET) {
       const svixId        = req.headers['svix-id'] as string;
       const svixTimestamp = req.headers['svix-timestamp'] as string;

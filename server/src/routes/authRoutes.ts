@@ -9,6 +9,7 @@ const router = Router();
 router.post('/register', authController.register);
 router.post('/login', authController.login);
 router.post('/refresh', authController.refresh);
+router.post('/logout', authController.logout);
 
 // Self-service recovery. All three are unauthenticated by necessity — the
 // member cannot sign in, which is the whole problem — so server.ts puts the

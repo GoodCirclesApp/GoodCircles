@@ -31,6 +31,9 @@ const mkRes = () => {
     statusCode: 200,
     payload: null,
     status(c: number) { this.statusCode = c; return this; },
+    cookies: {} as Record<string, any>,
+    cookie(n: string, v: string, o: any) { this.cookies[n] = { value: v, ...o }; return this; },
+    clearCookie(n: string) { delete this.cookies[n]; return this; },
     json(p: any) { this.payload = p; return this; },
   };
   return r;
@@ -188,14 +191,14 @@ describe('deactivating an account actually removes access', () => {
 
     // Works while the account is active.
     const before = mkRes();
-    await refresh({ body: { refreshToken } } as any, before);
+    await refresh({ body: {}, headers: { cookie: `gc_refresh=${refreshToken}` } } as any, before);
     expect(before.statusCode).toBe(200);
 
     await prisma.user.update({ where: { id: userId }, data: { isActive: false } });
 
     // And stops the moment it is not — this is what made Deactivate inert.
     const after = mkRes();
-    await refresh({ body: { refreshToken } } as any, after);
+    await refresh({ body: {}, headers: { cookie: `gc_refresh=${refreshToken}` } } as any, after);
     expect(after.statusCode).toBe(401);
     await reset();
   });

@@ -35,6 +35,7 @@ import benefitRoutes from './server/src/routes/benefitRoutes';
 import supplyChainRoutes from './server/src/routes/supplyChainRoutes';
 import adminImpactRoutes from './server/src/routes/adminImpactRoutes';
 import municipalRoutes from './server/src/routes/municipalRoutes';
+import { corsOptions, cspDirectives } from './server/src/utils/browserPolicy';
 import betaRoutes from './server/src/routes/betaRoutes';
 import catalogRoutes from './server/src/routes/catalogRoutes';
 import affiliateRoutes from './server/src/routes/affiliateRoutes';
@@ -115,52 +116,14 @@ async function startServer() {
   app.use(requestId);
 
   // ── Security headers ───────────────────────────────────────────
-  // CSP baseline (compliance audit D10). This origin also serves the compiled SPA
-  // in production, so script/style/connect stay intentionally permissive
-  // ('unsafe-inline'/'unsafe-eval'/https:) to avoid breaking the app or Stripe
-  // Elements. The high-value, zero-breakage lock-downs — frame-ancestors 'none'
-  // (anti-clickjacking, stricter than the default X-Frame-Options), object-src
-  // 'none', and base-uri 'self' — are enforced. Tighten script-src to nonces in a
-  // later hardening pass once the SPA's inline-script inventory is pinned.
+  // What scripts may run and who may call this API: see browserPolicy.
   app.use(helmet({
-    contentSecurityPolicy: {
-      useDefaults: true,
-      directives: {
-        'script-src': ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https:'],
-        'style-src': ["'self'", "'unsafe-inline'", 'https:'],
-        'img-src': ["'self'", 'data:', 'https:'],
-        'font-src': ["'self'", 'data:', 'https:'],
-        'connect-src': ["'self'", 'https:'],
-        'frame-src': ["'self'", 'https://js.stripe.com', 'https://hooks.stripe.com'],
-        'frame-ancestors': ["'none'"],
-        'base-uri': ["'self'"],
-        'object-src': ["'none'"],
-      },
-    },
+    contentSecurityPolicy: { useDefaults: true, directives: cspDirectives(isProd) },
     crossOriginEmbedderPolicy: false,
   }));
 
   // ── CORS ───────────────────────────────────────────────────────
-  const allowedOrigins = process.env.ALLOWED_ORIGINS
-    ? process.env.ALLOWED_ORIGINS.split(',').map(s => s.trim())
-    : ['http://localhost:3000', 'http://localhost:5173', 'http://localhost:3001'];
-
-  // Allow the separately-deployed landing page (Netlify / Vercel etc.)
-  if (process.env.LANDING_URL) {
-    allowedOrigins.push(process.env.LANDING_URL.trim());
-  }
-
-  app.use(cors({
-    origin: (origin, callback) => {
-      if (!origin) return callback(null, true); // server-to-server
-      if (allowedOrigins.includes(origin)) return callback(null, true);
-      // Allow any HTTPS origin — sensitive endpoints are protected by JWT Bearer
-      // tokens (not cookies), so CSRF via CORS bypass is not a threat vector.
-      if (origin.startsWith('https://')) return callback(null, true);
-      callback(new Error('Not allowed by CORS'));
-    },
-    credentials: true,
-  }));
+  app.use(cors(corsOptions()));
 
   // ── Rate limiting ──────────────────────────────────────────────
   // One page load of the SPA fires roughly 25 API calls — profile, wallet,

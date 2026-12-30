@@ -28,6 +28,9 @@ const mkRes = () => {
     statusCode: 200,
     payload: null,
     status(c: number) { this.statusCode = c; return this; },
+    cookies: {} as Record<string, any>,
+    cookie(n: string, v: string, o: any) { this.cookies[n] = { value: v, ...o }; return this; },
+    clearCookie(n: string) { delete this.cookies[n]; return this; },
     json(p: any) { this.payload = p; return this; },
   };
   return r;

@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyAccessToken } from '../utils/tokenUtils';
+import { verifyAccessToken, isPlatformRole } from '../utils/tokenUtils';
 
 export interface AuthRequest extends Request {
   user?: {
@@ -21,6 +21,13 @@ export interface AuthRequest extends Request {
   };
 }
 
+/**
+ * The only places an admin without a second factor may go: setting one up, and
+ * the sign-in routes themselves.
+ */
+const openWithoutSecondFactor = (url: string) =>
+  /^\/api\/(admin\/totp|auth)\//.test(url.split('?')[0]);
+
 export const authenticateToken = (req: AuthRequest, res: Response, next: NextFunction) => {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
@@ -29,17 +36,27 @@ export const authenticateToken = (req: AuthRequest, res: Response, next: NextFun
     return res.status(401).json({ error: 'Access token required' });
   }
 
+  let secondFactor = false;
   try {
     const decoded = verifyAccessToken(token) as any;
+    secondFactor = decoded.mfa === true;
     req.user = {
       id: decoded.sub,
       role: decoded.role,
       email: decoded.email
     };
-    next();
   } catch (err) {
     return res.status(403).json({ error: 'Invalid or expired token' });
   }
+
+  // Every admin account needs a second factor, not just the ones that chose to.
+  if (isPlatformRole(req.user!.role) && !secondFactor && !openWithoutSecondFactor(req.originalUrl ?? '')) {
+    return res.status(403).json({
+      error: 'Set up two-factor sign-in on this admin account to continue.',
+      secondFactorRequired: true,
+    });
+  }
+  next();
 };
 
 /** Optional authentication: attaches req.user when a VALID Bearer token is

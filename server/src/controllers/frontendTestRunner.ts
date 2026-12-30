@@ -283,7 +283,7 @@ async function roleSuite(
   navClicks: string[],
 ): Promise<FrontendSuiteResult> {
   const t0 = Date.now();
-  const { accessToken: token } = generateTokens(actor);
+  const { accessToken: token } = generateTokens({ ...actor, totpEnabledAt: new Date() });
   const errors: string[] = [];
 
   const steps = await withPage(browser, token, async page => {
@@ -315,7 +315,7 @@ async function adminSuite(
   actor: Actor,
 ): Promise<FrontendSuiteResult> {
   const t0 = Date.now();
-  const { accessToken: token } = generateTokens(actor);
+  const { accessToken: token } = generateTokens({ ...actor, totpEnabledAt: new Date() });
   const errors: string[] = [];
 
   const steps = await withPage(browser, token, async page => {

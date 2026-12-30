@@ -24,6 +24,9 @@ const mkRes = () => {
     statusCode: 200,
     payload: null,
     status(c: number) { this.statusCode = c; return this; },
+    cookies: {} as Record<string, any>,
+    cookie(n: string, v: string, o: any) { this.cookies[n] = { value: v, ...o }; return this; },
+    clearCookie(n: string) { delete this.cookies[n]; return this; },
     json(p: any) { this.payload = p; return this; },
   };
   return r;
@@ -44,7 +47,7 @@ describe('Password change evicts other sessions', () => {
   it('lets a session refresh normally when the password has never changed', async () => {
     const { refreshToken } = generateTokens({ id: userId, role: 'NEIGHBOR' });
     const res = mkRes();
-    await refresh({ body: { refreshToken } } as any, res);
+    await refresh({ body: {}, headers: { cookie: `gc_refresh=${refreshToken}` } } as any, res);
 
     expect(res.statusCode).toBe(200);
     expect(res.payload?.accessToken).toBeTruthy();
@@ -61,7 +64,7 @@ describe('Password change evicts other sessions', () => {
     });
 
     const res = mkRes();
-    await refresh({ body: { refreshToken } } as any, res);
+    await refresh({ body: {}, headers: { cookie: `gc_refresh=${refreshToken}` } } as any, res);
 
     expect(res.statusCode).toBe(401);
     expect(res.payload?.error).toMatch(/password was changed/i);
@@ -76,7 +79,7 @@ describe('Password change evicts other sessions', () => {
 
     const { refreshToken } = generateTokens({ id: userId, role: 'NEIGHBOR' });
     const res = mkRes();
-    await refresh({ body: { refreshToken } } as any, res);
+    await refresh({ body: {}, headers: { cookie: `gc_refresh=${refreshToken}` } } as any, res);
 
     expect(res.statusCode).toBe(200);
     expect(res.payload?.accessToken).toBeTruthy();
@@ -85,7 +88,7 @@ describe('Password change evicts other sessions', () => {
   it('still refuses a token for a user that no longer exists', async () => {
     const { refreshToken } = generateTokens({ id: 'does-not-exist', role: 'NEIGHBOR' });
     const res = mkRes();
-    await refresh({ body: { refreshToken } } as any, res);
+    await refresh({ body: {}, headers: { cookie: `gc_refresh=${refreshToken}` } } as any, res);
     expect(res.statusCode).toBe(401);
   });
 });

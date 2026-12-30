@@ -126,7 +126,7 @@ async function workflow(
   user: { id: string; email: string; role: string },
   steps: (token: string) => Promise<StepResult[]>,
 ): Promise<WorkflowResult> {
-  const { accessToken: token } = generateTokens(user);
+  const { accessToken: token } = generateTokens({ ...user, totpEnabledAt: new Date() });
   const t0 = Date.now();
   let stepResults: StepResult[] = [];
 

@@ -3,7 +3,8 @@ import { logger } from '../utils/logger';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../lib/prisma';
 import { z } from 'zod';
-import { generateTokens, verifyRefreshToken } from '../utils/tokenUtils';
+import { generateTokens, verifyRefreshToken, isPlatformRole, SessionExpired } from '../utils/tokenUtils';
+import { setRefreshCookie, clearRefreshCookie, readRefreshCookie } from '../utils/refreshCookie';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { IrsVerificationService } from '../services/irsVerificationService';
 import { ReferralService } from '../services/referralService';
@@ -309,10 +310,10 @@ export const register = async (req: Request, res: Response) => {
     }
 
     const tokens = generateTokens(result);
+    setRefreshCookie(res, tokens.refreshToken, tokens.refreshMaxAgeSeconds);
     const response: Record<string, any> = {
       user: (await fullUserForResponse(result.id)) ?? { id: result.id, email: result.email, role: result.role },
       token: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
     };
     if (data.role === 'NONPROFIT') {
       response.irsVerified = irsVerified;
@@ -501,10 +502,10 @@ export const login = async (req: Request, res: Response) => {
     await recordAuthEvent({ event: 'SIGN_IN', userId: user.id, email, req });
 
     const tokens = generateTokens(user);
+    setRefreshCookie(res, tokens.refreshToken, tokens.refreshMaxAgeSeconds);
     res.json({
       user: (await fullUserForResponse(user.id)) ?? { id: user.id, email: user.email, role: user.role },
       token: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
     });
   } catch (err: any) {
     logger.error('[Auth] login failed internally', { detail: String(err?.message ?? err) });
@@ -513,7 +514,9 @@ export const login = async (req: Request, res: Response) => {
 };
 
 export const refresh = async (req: Request, res: Response) => {
-  const { refreshToken } = req.body;
+  // Only ever from the cookie. Accepting one in the body as well would leave
+  // the old, copyable route open.
+  const refreshToken = readRefreshCookie(req);
 
   if (!refreshToken) {
     return res.status(401).json({ error: 'Refresh token required' });
@@ -558,11 +561,27 @@ export const refresh = async (req: Request, res: Response) => {
       }
     }
 
-    const tokens = generateTokens(user);
-    res.json(tokens);
+    // An admin pass with no start time predates the four-hour limit.
+    if (isPlatformRole(user.role) && typeof decoded.sst !== 'number') {
+      throw new SessionExpired('Admin session has no start time');
+    }
+
+    const tokens = generateTokens(user, isPlatformRole(user.role) ? decoded.sst : undefined);
+    setRefreshCookie(res, tokens.refreshToken, tokens.refreshMaxAgeSeconds);
+    res.json({ accessToken: tokens.accessToken });
   } catch (err) {
+    clearRefreshCookie(res);
+    if (err instanceof SessionExpired) {
+      return res.status(401).json({ error: 'Your admin session has ended. Please sign in again.' });
+    }
     res.status(403).json({ error: 'Invalid refresh token' });
   }
+};
+
+/** Signing out has to happen here too: page code cannot clear the cookie itself. */
+export const logout = (_req: Request, res: Response) => {
+  clearRefreshCookie(res);
+  res.json({ ok: true });
 };
 
 export const getProfile = async (req: AuthRequest, res: Response) => {
@@ -580,7 +599,7 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
     });
     if (!user) return res.status(404).json({ error: 'User not found' });
 
-    const { passwordHash, ...safeUser } = user;
+    const { passwordHash, totpSecret, ...safeUser } = user;
     res.json(safeUser);
   } catch (err: any) {
     logger.error('[Auth] profile read failed internally', {
@@ -606,7 +625,7 @@ async function fullUserForResponse(userId: string) {
     include: { merchant: true, nonprofit: true, electedNonprofit: true, cdfiPartner: true },
   });
   if (!full) return null;
-  const { passwordHash, ...safeUser } = full;
+  const { passwordHash, totpSecret, ...safeUser } = full;
   return safeUser;
 }
 
@@ -636,7 +655,7 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
       }
     });
 
-    const { passwordHash, ...safeUser } = user;
+    const { passwordHash, totpSecret, ...safeUser } = user;
     res.json(safeUser);
   } catch (err: any) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues });

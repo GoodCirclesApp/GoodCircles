@@ -17,6 +17,8 @@ import { anonymizeAccount, isAlreadyAnonymized } from '../services/accountErasur
 import { sendVerification } from '../services/emailVerificationService';
 import { recordAuthEvent } from '../services/authEventService';
 import bcrypt from 'bcryptjs';
+import { generateTokens } from '../utils/tokenUtils';
+import { setRefreshCookie } from '../utils/refreshCookie';
 import { z } from 'zod';
 
 /**
@@ -1095,7 +1097,14 @@ export const changeAdminPassword = async (req: AuthRequest, res: Response) => {
     const valid = await bcrypt.compare(currentPassword, admin.passwordHash);
     if (!valid) return res.status(400).json({ error: 'Current password is incorrect' });
     const hash = await bcrypt.hash(newPassword, 12);
-    await prisma.user.update({ where: { id: req.user.id }, data: { passwordHash: hash } });
+    // Stamping the change is what ends every other session (see refresh). This
+    // browser gets a new pass so the person who just changed it stays signed in.
+    const updated = await prisma.user.update({
+      where: { id: req.user.id },
+      data: { passwordHash: hash, passwordChangedAt: new Date() },
+    });
+    const tokens = generateTokens(updated);
+    setRefreshCookie(res, tokens.refreshToken, tokens.refreshMaxAgeSeconds);
     await writeAuditLog(req.user.id, 'CHANGE_PASSWORD', req.user.id);
     res.json({ success: true });
   } catch (err: any) {
@@ -1111,7 +1120,7 @@ export const resetUserPassword = async (req: AuthRequest, res: Response) => {
   try {
     const { newPassword } = schema.parse(req.body);
     const hash = await bcrypt.hash(newPassword, 12);
-    await prisma.user.update({ where: { id: userId }, data: { passwordHash: hash } });
+    await prisma.user.update({ where: { id: userId }, data: { passwordHash: hash, passwordChangedAt: new Date() } });
     await writeAuditLog(req.user.id, 'RESET_USER_PASSWORD', userId);
     res.json({ success: true });
   } catch (err: any) {

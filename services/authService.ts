@@ -4,7 +4,6 @@ import { User, UserRole } from '../types';
 export interface AuthResponse {
   user: User;
   token: string;
-  refreshToken?: string;
 }
 
 /**
@@ -156,7 +155,9 @@ export const authService = {
 
   logout() {
     localStorage.removeItem('gc_auth_token');
-    localStorage.removeItem('gc_refresh_token');
+    // The long-lived pass is a cookie this code cannot touch; the server ends it.
+    // keepalive lets it finish even if the page is navigating away.
+    fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(() => {});
     localStorage.removeItem('gc_session_user');
   },
 };

@@ -30,6 +30,9 @@ const mkRes = () => {
     statusCode: 200,
     payload: null,
     status(c: number) { this.statusCode = c; return this; },
+    cookies: {} as Record<string, any>,
+    cookie(n: string, v: string, o: any) { this.cookies[n] = { value: v, ...o }; return this; },
+    clearCookie(n: string) { delete this.cookies[n]; return this; },
     json(p: any) { this.payload = p; return this; },
   };
   return r;
@@ -218,7 +221,7 @@ describe('completing a reset signs out every other device', () => {
 
     // A session opened before the reset refreshes normally beforehand.
     const before = mkRes();
-    await refresh({ body: { refreshToken } } as any, before);
+    await refresh({ body: {}, headers: { cookie: `gc_refresh=${refreshToken}` } } as any, before);
     expect(before.statusCode).toBe(200);
 
     const raw = await freshToken();
@@ -227,7 +230,7 @@ describe('completing a reset signs out every other device', () => {
     expect(await consumeReset(raw, 'password-that-evicts-sessions')).toEqual({ ok: true });
 
     const after = mkRes();
-    await refresh({ body: { refreshToken } } as any, after);
+    await refresh({ body: {}, headers: { cookie: `gc_refresh=${refreshToken}` } } as any, after);
     expect(after.statusCode).toBeGreaterThanOrEqual(400);
   });
 });

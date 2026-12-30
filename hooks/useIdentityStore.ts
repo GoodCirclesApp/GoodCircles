@@ -43,10 +43,9 @@ export function useIdentityStore() {
 
   const login = async (email: string, password?: string, totpCode?: string) => {
     try {
-      const { user, token, refreshToken } = await authService.login(email, password, totpCode);
+      const { user, token } = await authService.login(email, password, totpCode);
       setCurrentUser(user);
       localStorage.setItem('gc_auth_token', token);
-      if (refreshToken) localStorage.setItem('gc_refresh_token', refreshToken);
       localStorage.setItem('gc_session_user', JSON.stringify(user));
       
       // The welcome email is sent by the server at registration now

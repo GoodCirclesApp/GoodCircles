@@ -32,6 +32,9 @@ const mkRes = () => {
     statusCode: 200,
     payload: null,
     status(c: number) { this.statusCode = c; return this; },
+    cookies: {} as Record<string, any>,
+    cookie(n: string, v: string, o: any) { this.cookies[n] = { value: v, ...o }; return this; },
+    clearCookie(n: string) { delete this.cookies[n]; return this; },
     json(p: any) { this.payload = p; return this; },
   };
   return r;
@@ -156,7 +159,10 @@ describe('sign-in with a second factor', () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.payload.token).toBeTruthy();
-    expect(res.payload.refreshToken).toBeTruthy();
+    // The long-lived pass goes in a cookie scripts cannot read, never the body.
+    expect(res.payload.refreshToken).toBeUndefined();
+    expect(res.cookies.gc_refresh.value).toBeTruthy();
+    expect(res.cookies.gc_refresh.httpOnly).toBe(true);
   });
 
   it('a wrong password is still refused, code or not', async () => {
