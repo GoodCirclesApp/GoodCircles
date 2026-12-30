@@ -5,6 +5,7 @@ import { z } from 'zod';
 import crypto from 'crypto';
 import { waitlistAudience } from '../utils/waitlistAudience';
 import { sendWaitlistConfirmEmail, sendWaitlistOverflowEmail, sendWaitlistInviteEmail, sendWaitlistExpansionEmail } from '../services/waitlistEmailService';
+import { isSuppressed } from '../services/emailCampaignService';
 import { logger } from '../utils/logger';
 
 // RETIRED 30 December 2026. This padded every displayed waitlist position and
@@ -419,6 +420,9 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
       entries;
 
     if (dryRun) {
+      const shown = [...new Set([...unknown, ...bucket])];
+      const checks = await Promise.all(shown.map((e) => isSuppressed(e.email)));
+      const blocked = new Set(shown.filter((_, i) => checks[i]).map((e) => e.id));
       return res.json({
         dryRun: true,
         scope: scope ?? 'ALL',
@@ -433,12 +437,12 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
         // filled in before they can be written to either way.
         unresolved: unknown.map((e) => ({
           id: e.id, position: e.position, email: e.email, role: e.role,
-          city: e.city, state: e.state, zipCode: e.zipCode,
+          city: e.city, state: e.state, zipCode: e.zipCode, blocked: blocked.has(e.id),
         })),
         recipients: bucket.map((e) => ({
           id: e.id, position: e.position, email: e.email, role: e.role,
           city: e.city, state: e.state, zipCode: e.zipCode,
-          alreadyInvited: e.invitedAt !== null,
+          alreadyInvited: e.invitedAt !== null, blocked: blocked.has(e.id),
         })),
       });
     }
@@ -450,10 +454,17 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    const results: { id: string; email: string; status: 'SENT' | 'FAILED'; error?: string }[] = [];
+    const results: { id: string; email: string; status: 'SENT' | 'FAILED' | 'BLOCKED'; error?: string }[] = [];
 
     for (const entry of bucket) {
       try {
+        // sendEmail skips a blocked address yet reports success, which once had
+        // a nonprofit counted as invited when nothing was sent. Leave them
+        // unstamped so they come back on the list when the block is cleared.
+        if (await isSuppressed(entry.email)) {
+          results.push({ id: entry.id, email: entry.email, status: 'BLOCKED', error: 'This address is blocked, so nothing was sent. See Email Delivery.' });
+          continue;
+        }
         // An out-of-state member gets no invite code and no signup link: the
         // marketplace has nothing in their state yet, and handing them a live
         // account would be the dishonest version of this message.
@@ -488,14 +499,16 @@ export const sendInvites = async (req: AuthRequest, res: Response) => {
     }
 
     const sent   = results.filter((r) => r.status === 'SENT').length;
-    const failed = results.length - sent;
-    logger.info('[Waitlist] invite run finished', { requestId: (req as any).id, actor: req.user?.id, scope, sent, failed, resend: !!resend });
+    const blocked = results.filter((r) => r.status === 'BLOCKED').length;
+    const failed = results.length - sent - blocked;
+    logger.info('[Waitlist] invite run finished', { requestId: (req as any).id, actor: req.user?.id, scope, sent, failed, blocked, resend: !!resend });
 
     return res.json({
       scope,
       total: bucket.length,
       sent,
       failed,
+      blocked,
       skippedUnresolved: unknown.filter((e) => !isPlaced(e)).length,
       results,
     });

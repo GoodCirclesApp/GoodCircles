@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { Resend } from 'resend';
 import { prisma } from '../lib/prisma';
 import { sendEmail } from '../services/emailService';
-import { linkInboundReply } from '../services/emailCampaignService';
+import { linkInboundReply, isSuppressed } from '../services/emailCampaignService';
 import { wrap, heading, paragraph, FROM_ADDRESSES } from '../services/emailLayoutService';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -189,6 +189,9 @@ export async function replyToEmail(req: Request, res: Response) {
 
     const email = await prisma.inboundEmail.findUnique({ where: { id } });
     if (!email) return res.status(404).json({ error: 'Not found.' });
+    if (await isSuppressed(email.fromAddress)) {
+      return res.status(409).json({ error: 'This address is blocked, so nothing was sent. Unblock it under Email Delivery first.' });
+    }
 
     const subject = email.subject.startsWith('Re:') ? email.subject : `Re: ${email.subject}`;
 

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { Resend } from 'resend';
 import { sendEmail } from '../services/emailService';
-import { handleDeliveryEvent } from '../services/emailCampaignService';
+import { handleDeliveryEvent, isSuppressed } from '../services/emailCampaignService';
 import { wrap, FROM_ADDRESSES } from '../services/emailLayoutService';
 import * as ec from '../controllers/emailCampaignController';
 import { authenticateToken, authorizeRole, blockViewOnly } from '../middleware/authMiddleware';
@@ -110,6 +110,10 @@ router.post('/send', blockViewOnly, async (req, res) => {
   const finalHtml = /<html[\s>]/i.test(html)
     ? html
     : wrap({ body: html, footerVariant: 'TRANSACTIONAL' });
+
+  if (await isSuppressed(to)) {
+    return res.status(409).json({ error: 'This address is blocked, so nothing was sent. Unblock it under Email Delivery first.' });
+  }
 
   const success = await sendEmail({
     to,

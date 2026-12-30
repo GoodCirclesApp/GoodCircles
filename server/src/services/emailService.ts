@@ -64,8 +64,9 @@ export async function sendEmail(options: {
   if (options.meta) {
     if (await isSuppressed(options.to)) {
       // A suppressed address is skipped and this function still returns true, so
-      // nothing upstream can tell that no mail was sent. One bounce or spam
-      // complaint suppresses an address permanently, with no expiry. Log it at
+      // nothing upstream can tell that no mail was sent. A caller that reports
+      // the outcome to a person must ask isSuppressed() itself first. A permanent
+      // bounce or spam complaint suppresses an address with no expiry. Log it at
       // WARN with the trigger so a silent stop is findable in the logs, and see
       // GET /api/admin/email/suppressions to inspect or clear the list.
       logger.warn('[Email] send SKIPPED — address is suppressed; no mail was sent', {

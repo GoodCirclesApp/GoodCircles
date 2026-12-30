@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma';
 import { transport, withLogo, type EmailAttachment } from './emailTransport';
 import { wrap, FROM_ADDRESSES } from './emailLayoutService';
 import { requireSecret } from '../utils/secrets';
+import { logger } from '../utils/logger';
 
 const APP_URL = process.env.APP_URL || 'https://goodcircles.org';
 const UNSUB_SECRET = requireSecret('JWT_SECRET', 'dev-unsub-secret');
@@ -194,8 +195,18 @@ export async function handleDeliveryEvent(parsed: any): Promise<void> {
   console.log(`[EmailWebhook] applied ${type} → recipient=${recipient.id} status=${newStatus}`);
 
   if (type === 'email.bounced') {
+    // A full mailbox or a busy or filtering server bounces mail too, and those
+    // clear up on their own. Blocking is permanent, so it is kept for addresses
+    // the provider says are dead. A bounce with no type given counts as dead.
+    const bounce = parsed?.data?.bounce ?? {};
+    const temporary = /^(transient|undetermined)$/i.test(String(bounce.type ?? '').trim());
+    logger.warn('[EmailWebhook] bounce', {
+      recipient: recipient.id, bounceType: bounce.type ?? 'not given', subType: bounce.subType ?? null,
+      reason: String(bounce.message ?? '').slice(0, 500), blocked: !temporary,
+    });
+    if (temporary) return;
     await prisma.emailSuppression.upsert({
-      where: { emailAddress: recipient.emailAddress },
+      where: { emailAddress: normaliseAddress(recipient.emailAddress) },
       create: { emailAddress: normaliseAddress(recipient.emailAddress), reason: 'HARD_BOUNCE' },
       update: {},
     });

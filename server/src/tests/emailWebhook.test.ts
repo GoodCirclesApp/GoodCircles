@@ -75,6 +75,18 @@ describe('Email delivery webhook handler', () => {
     expect(state.suppressions[0]).toMatchObject({ emailAddress: 'x@y.com', reason: 'HARD_BOUNCE' });
   });
 
+  it('blocks on a permanent bounce but not on a temporary one', async () => {
+    for (const type of ['Transient', 'Undetermined']) {
+      state.recipient.bouncedAt = null;
+      await handleDeliveryEvent({ type: 'email.bounced', data: { email_id: RID, bounce: { type, subType: 'MailboxFull', message: 'full' } } });
+    }
+    expect(state.campaign.bouncedCount).toBe(2);
+    expect(state.suppressions).toHaveLength(0);
+    state.recipient.bouncedAt = null;
+    await handleDeliveryEvent({ type: 'email.bounced', data: { email_id: RID, bounce: { type: 'Permanent' } } });
+    expect(state.suppressions).toHaveLength(1);
+  });
+
   it('counts a complaint and adds suppression + unsubscribe', async () => {
     await handleDeliveryEvent({ type: 'email.complained', data: { email_id: RID } });
     expect(state.campaign.complainedCount).toBe(1);

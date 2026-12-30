@@ -3,13 +3,13 @@ import { Mail, Send, Eye } from 'lucide-react';
 import { apiClient } from '../services/apiClient';
 
 type Scope = 'MISSISSIPPI' | 'OUT_OF_STATE';
-interface Person { id: string; email: string; role: string; city?: string | null; state?: string | null; zipCode?: string | null }
+interface Person { id: string; email: string; role: string; city?: string | null; state?: string | null; zipCode?: string | null; blocked?: boolean }
 interface Preview {
   counts: { mississippi: number; outOfState: number; unknown: number; partners: number };
   unresolved: Person[];
   recipients: Person[];
 }
-interface Outcome { sent: number; failed: number; results: { email: string; status: string; error?: string }[] }
+interface Outcome { sent: number; failed: number; blocked: number; results: { email: string; status: string; error?: string }[] }
 
 const LABEL: Record<Scope, { title: string; what: string }> = {
   MISSISSIPPI:  { title: 'Mississippi',   what: 'the invitation to create an account' },
@@ -17,6 +17,9 @@ const LABEL: Record<Scope, { title: string; what: string }> = {
 };
 
 const other = (s: Scope): Scope => (s === 'MISSISSIPPI' ? 'OUT_OF_STATE' : 'MISSISSIPPI');
+
+const BlockedNote = ({ p }: { p: Person }) => p.blocked
+  ? <span className="font-bold text-rose-700"> · blocked, will not be sent. See Email Delivery</span> : null;
 
 const where = (p: Person) => [p.city, p.state, p.zipCode].filter(Boolean).join(' ') || 'no location given';
 
@@ -111,6 +114,7 @@ export const WaitlistSendPanel: React.FC = () => {
                       <span className="min-w-0 break-words">
                         <span className="font-medium">{p.email}</span> · {p.role.toLowerCase()} · {where(p)}
                         {placed[p.id] && !unresolved.includes(p) && <span className="font-bold text-slate-900"> · moved by you</span>}
+                        <BlockedNote p={p} />
                       </span>
                       {!unresolved.includes(p) && (
                         <button disabled={locked} aria-label={`Move ${p.email} to ${LABEL[other(scope)].title}`}
@@ -124,8 +128,8 @@ export const WaitlistSendPanel: React.FC = () => {
                 </ul>
                 {done ? (
                   <div className="text-sm font-semibold text-slate-800" role="status">
-                    Sent {done.sent}. {done.failed > 0 && `Failed ${done.failed}:`}
-                    {done.results.filter((r) => r.status === 'FAILED').map((r) => (
+                    Sent {done.sent}.{done.blocked > 0 && ` Blocked, not sent: ${done.blocked}.`}{done.failed > 0 && ` Failed: ${done.failed}.`}
+                    {done.results.filter((r) => r.status !== 'SENT').map((r) => (
                       <div key={r.email} className="text-xs text-rose-700 font-normal">{r.email}: {r.error}</div>
                     ))}
                   </div>
@@ -161,7 +165,7 @@ export const WaitlistSendPanel: React.FC = () => {
             {unresolved.map((p) => {
               return (
                 <li key={p.id} className="flex flex-wrap items-center gap-2">
-                  <span className="flex-1 min-w-[16rem]"><span className="font-medium">{p.email}</span> · {p.role.toLowerCase()} · {where(p)}</span>
+                  <span className="flex-1 min-w-[16rem]"><span className="font-medium">{p.email}</span> · {p.role.toLowerCase()} · {where(p)}<BlockedNote p={p} /></span>
                   {(['MISSISSIPPI', 'OUT_OF_STATE'] as Scope[]).map((scope) => {
                     const on = placed[p.id] === scope;
                     return (

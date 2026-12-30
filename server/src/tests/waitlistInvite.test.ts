@@ -144,6 +144,23 @@ describe('waitlist invite send', () => {
     expect(row?.invitedAt).toBeNull();
   });
 
+  it('says a blocked address was not sent to, and keeps it on the list', async () => {
+    const id = await mkEntry('blocked');
+    const emailAddress = `${uniq}-blocked@example.com`;
+    await prisma.emailSuppression.create({ data: { emailAddress, reason: 'HARD_BOUNCE' } });
+    const dry = await run({ dryRun: true, ids: [id, ids.merchant] });
+    expect(Object.fromEntries(dry.payload.recipients.map((r: any) => [r.id, r.blocked]))).toEqual({ [id]: true, [ids.merchant]: false });
+
+    const res = await run({ ids: [id] });
+    expect(res.payload).toMatchObject({ sent: 0, failed: 0, blocked: 1 });
+    expect(res.payload.results[0].status).toBe('BLOCKED');
+    expect(sendMock).not.toHaveBeenCalled();
+    expect((await prisma.waitlistEntry.findUnique({ where: { id } }))?.invitedAt).toBeNull();
+
+    await prisma.emailSuppression.delete({ where: { emailAddress } });
+    expect((await run({ ids: [id] })).payload.sent).toBe(1);
+  });
+
   it('one bad address does not stop the rest of the run', async () => {
     const good = await mkEntry('good');
     sendMock.mockImplementation((p: any) =>

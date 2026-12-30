@@ -1554,8 +1554,8 @@ const SupportInbox = ({ isViewer }: { isViewer?: boolean }) => {
         replies: [...(prev.replies ?? []), newReply],
       } : prev);
       setEmails(prev => prev.map(e => e.id === selected.id ? { ...e, isReplied: true } : e));
-    } catch {
-      setSendMsg({ ok: false, text: 'Failed to send. Please try again.' });
+    } catch (err: any) {
+      setSendMsg({ ok: false, text: err?.status === 409 ? err.message : 'Failed to send. Please try again.' });
     } finally {
       setSending(false);
     }
@@ -1603,7 +1603,7 @@ const SupportInbox = ({ isViewer }: { isViewer?: boolean }) => {
       setComposeMsg({ ok: true, text: `Email sent to ${composeTo.trim()}.` });
       setComposeTo(''); setComposeToName(''); setComposeSubject(''); setComposeBody('');
     } catch (err: any) {
-      setComposeMsg({ ok: false, text: err.message?.includes('expired') ? 'Session expired — please log in again.' : 'Failed to send. Please try again.' });
+      setComposeMsg({ ok: false, text: err.message?.includes('expired') ? 'Session expired — please log in again.' : err.status === 409 ? err.message : 'Failed to send. Please try again.' });
     } finally {
       setComposeSending(false);
     }
