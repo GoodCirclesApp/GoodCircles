@@ -1,4 +1,5 @@
 
+import { NonprofitReview } from '../components/NonprofitReview';
 import React, { useState, useEffect } from 'react';
 import { showToast } from '../hooks/toast';
 import { MerchantReview } from '../components/MerchantReview';
@@ -2329,7 +2330,7 @@ export const AdminPortalView: React.FC = () => {
   const menuItems = [
     { id: 'DASHBOARD', label: 'System Dashboard', icon: LayoutDashboard },
     { id: 'USERS', label: 'User Management', icon: Users },
-    { id: 'MERCHANT_REVIEW', label: 'Merchant Review', icon: ShieldCheck },
+    { id: 'MERCHANT_REVIEW', label: 'Approvals', icon: ShieldCheck },
     { id: 'TRANSACTIONS', label: 'Transaction Monitoring', icon: History },
     { id: 'FINANCIALS', label: 'Financial Overview', icon: DollarSign },
     { id: 'RECONCILIATION', label: 'Reconciliation', icon: Scale },
@@ -2360,7 +2361,7 @@ export const AdminPortalView: React.FC = () => {
     switch (activeSubView) {
       case 'DASHBOARD': return <SystemDashboard isViewer={isViewer} />;
       case 'USERS': return <UserManagementEnhanced isViewer={isViewer} />;
-      case 'MERCHANT_REVIEW': return <MerchantReview isViewer={isViewer} />;
+      case 'MERCHANT_REVIEW': return <div className="space-y-12"><MerchantReview isViewer={isViewer} /><NonprofitReview isViewer={isViewer} /></div>;
       case 'TRANSACTIONS': return <TransactionMonitoring isViewer={isViewer} />;
       case 'FINANCIALS': return <FinancialOverview />;
       case 'RECONCILIATION': return <AdminReconciliation />;

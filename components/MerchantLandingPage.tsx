@@ -122,9 +122,9 @@ export const MerchantLandingPage: React.FC<MerchantLandingProps> = ({ onSignUp, 
                 <div className="space-y-4">
                   {[
                     { label: 'Customer Pays', amount: '$90.00', note: '(they save $10)', color: BRAND.gold, width: '90%' },
-                    { label: 'You Receive', amount: '$89.10', note: 'after 1% fee', color: BRAND.purple, width: '89%' },
-                    { label: 'Nonprofit Gets', amount: '$3.12', note: 'auto-donated from your profit', color: BRAND.crimson, width: '31%' },
-                    { label: 'Platform Fee', amount: '$0.90', note: 'that\'s it — just 1%', color: BRAND.lavender, width: '9%' },
+                    { label: 'You Receive', amount: '$86.70', note: 'on an item that costs you $60', color: BRAND.purple, width: '87%' },
+                    { label: 'Nonprofit Gets', amount: '$3.00', note: '10% of your $30 profit', color: BRAND.crimson, width: '3%' },
+                    { label: 'Platform Fee', amount: '$0.30', note: '1% of your $30 profit', color: BRAND.lavender, width: '1%' },
                   ].map((row, i) => (
                     <motion.div key={row.label} initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + i * 0.1 }} viewport={{ once: true }}>
                       <div className="flex justify-between items-center mb-1">

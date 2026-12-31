@@ -5,6 +5,7 @@ import { NonprofitThankYouModal, getNextMilestone } from './components/Nonprofit
 import { MarketplaceView } from './views/MarketplaceView';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutReturn } from './components/CheckoutReturn';
+import { MyBookings } from './components/MyBookings';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { BrandLogo } from './components/BrandAssets';
 import { ActivityTicker } from './components/CommunityActivityFeed';
@@ -76,7 +77,7 @@ const TimelineView = lazyView(() => import('./views/TimelineView').then(m => ({ 
 const CommunityNeedsView = lazyView(() => import('./views/CommunityNeedsView').then(m => ({ default: m.CommunityNeedsView })));
 const PublicLedgerView = lazyView(() => import('./views/PublicLedgerView').then(m => ({ default: m.PublicLedgerView })));
 const GovernanceView = lazyView(() => import('./views/GovernanceView').then(m => ({ default: m.GovernanceView })));
-const MerchantScheduleView = lazyView(() => import('./views/MerchantScheduleView').then(m => ({ default: m.MerchantScheduleView })));
+const MerchantBookings = lazyView(() => import('./components/MerchantBookings').then(m => ({ default: m.MerchantBookings })));
 const ProfileView = lazyView(() => import('./views/ProfileView').then(m => ({ default: m.ProfileView })));
 const NonprofitSelectionView = lazyView(() => import('./views/NonprofitSelectionView').then(m => ({ default: m.NonprofitSelectionView })));
 const OrderHistoryView = lazyView(() => import('./views/OrderHistoryView').then(m => ({ default: m.OrderHistoryView })));
@@ -511,7 +512,7 @@ const App: React.FC = () => {
     REFERRALS: 'Refer a Merchant',
     COMMUNITY_NEEDS: 'Community Needs',
     COMMUNITY_INITIATIVES: 'Initiatives',
-    ORDER_HISTORY: 'Order History',
+    ORDER_HISTORY: 'Orders & Bookings',
     NONPROFIT_SELECTION: 'Choose a Cause',
     GOVERNANCE: 'Governance',
     LEADERBOARD: 'Leaderboard',
@@ -596,7 +597,7 @@ const App: React.FC = () => {
               <MenuBtn active={store.activeView === 'IMPACT'} onClick={() => { store.setActiveView('IMPACT'); setIsMenuOpen(false); }} label="Impact" />
               <MenuBtn active={store.activeView === 'COMMUNITY_NEEDS'} onClick={() => { store.setActiveView('COMMUNITY_NEEDS'); setIsMenuOpen(false); }} label="Community Needs" />
               <MenuBtn active={store.activeView === 'COMMUNITY_INITIATIVES'} onClick={() => { store.setActiveView('COMMUNITY_INITIATIVES'); setIsMenuOpen(false); }} label="Initiatives" />
-              <MenuBtn active={store.activeView === 'ORDER_HISTORY'} onClick={() => { store.setActiveView('ORDER_HISTORY'); setIsMenuOpen(false); }} label="Orders" />
+              <MenuBtn active={store.activeView === 'ORDER_HISTORY'} onClick={() => { store.setActiveView('ORDER_HISTORY'); setIsMenuOpen(false); }} label="Orders & Bookings" />
               <MenuBtn active={store.activeView === 'NONPROFIT_SELECTION'} onClick={() => { store.setActiveView('NONPROFIT_SELECTION'); setIsMenuOpen(false); }} label="Causes" />
               <MenuBtn active={store.activeView === 'GOVERNANCE'} onClick={() => { store.setActiveView('GOVERNANCE'); setIsMenuOpen(false); }} label="Governance" />
               <MenuBtn active={store.activeView === 'LEADERBOARD'} onClick={() => { store.setActiveView('LEADERBOARD'); setIsMenuOpen(false); }} label="Leaderboard" />
@@ -695,7 +696,7 @@ const App: React.FC = () => {
                 onSelect={(id) => store.patchUser({ electedNonprofitId: id })}
               />
             )}
-            {store.activeView === 'ORDER_HISTORY' && <OrderHistoryView />}
+            {store.activeView === 'ORDER_HISTORY' && <div className="space-y-16"><MyBookings /><OrderHistoryView /></div>}
             {store.activeView === 'IMPACT' && <ImpactDashboardView />}
             {store.activeView === 'COMMUNITY_INITIATIVES' && <CommunityInitiativesView />}
             {store.activeView === 'COMMUNITY_NEEDS' && <CommunityNeedsView nonprofits={nonprofits} allProducts={store.products} cart={store.cart} onFulfill={(product) => store.addToCart(product)} />}
@@ -705,14 +706,9 @@ const App: React.FC = () => {
             {store.activeView === 'TIMELINE' && (
               <TimelineView
                 orders={store.orders}
-                bookings={store.bookings}
                 selectedNonprofit={selectedNonprofit}
                 onInvoiceClick={store.setSelectedInvoiceOrder}
-                onCancelBooking={(id, reason, method) =>
-                  store.cancelBooking(id, reason, method).catch((e: any) =>
-                    showToast(e?.message || 'Could not cancel that booking.', 'error'),
-                  )
-                }
+                
                 currentUser={store.currentUser}
                 onNavigate={(v) => store.setActiveView(v as any)}
               />
@@ -733,31 +729,7 @@ const App: React.FC = () => {
             {store.activeView === 'BENEFITS' && <BenefitsView />}
             {store.activeView === 'TAX_CENTER' && <TaxCenter orders={store.orders} user={store.currentUser!} />}
             {store.activeView === 'SCHEDULE' && store.effectiveRole === 'MERCHANT' && (
-              <MerchantScheduleView
-                bookings={store.bookings}
-                availability={store.availability}
-                onConfirm={(id) =>
-                  store.confirmBooking(id).catch((e: any) =>
-                    showToast(e?.message || 'Could not confirm that booking.', 'error'),
-                  )
-                }
-                onComplete={(id, method) =>
-                  store.completeBooking(id, method).catch((e: any) => {
-                    showToast(e?.message || 'Could not complete that booking. Nothing was charged.', 'error');
-                    return undefined;
-                  })
-                }
-                onCancel={(id, reason, method) =>
-                  store.cancelBooking(id, reason, method).catch((e: any) =>
-                    showToast(e?.message || 'Could not cancel that booking.', 'error'),
-                  )
-                }
-                onUpdateAvailability={(avail) =>
-                  store.updateAvailability(avail).catch((e: any) =>
-                    showToast(e?.message || 'Could not save your availability.', 'error'),
-                  )
-                }
-              />
+              <MerchantBookings />
             )}
             {store.activeView === 'NETTING' && <NettingDashboard merchantId={store.currentUser?.merchantId || ''} />}
             {store.activeView === 'IMPACT_MAP' && (

@@ -74,7 +74,7 @@ export const ProductDetailModal: React.FC<Props> = ({
         scheduledTime: selectedSlot,
         durationMinutes: 60, // Default duration
       });
-      onToast?.('Booking request sent! The merchant will confirm shortly.', 'success');
+      onToast?.('Request sent. The merchant will confirm it, and you can follow it under Orders & Bookings.', 'success');
       onClose();
     } catch (error: any) {
       console.error('Booking error:', error);

@@ -2,6 +2,8 @@ import { Decimal } from '@prisma/client/runtime/library';
 import { prisma } from '../lib/prisma';
 import { getStripe } from './stripeService';
 import { logger } from '../utils/logger';
+import { FeatureFlagService } from './featureFlagService';
+import { addDaysTo, localDay, localInstant, weekdayOf } from '../utils/localTime';
 
 /**
  * Connect payout orchestration — Blocker #1, the money-OUT path.
@@ -95,11 +97,9 @@ export const PAYOUT_CYCLES_ENABLED =
 
 /** Midnight at the start of the cycle containing `d`. */
 export const cycleStartFor = (d: Date): Date => {
-  const start = new Date(d);
-  start.setHours(0, 0, 0, 0);
-  const shift = (start.getDay() - PAYOUT_CYCLE_START_DAY + 7) % 7;
-  start.setDate(start.getDate() - shift);
-  return start;
+  const day = localDay(d);
+  const shift = (weekdayOf(day) - PAYOUT_CYCLE_START_DAY + 7) % 7;
+  return localInstant(addDaysTo(day, -shift), '00:00');
 };
 
 /**
@@ -111,10 +111,14 @@ export const merchantPayoutDueAt = (saleAt: Date): Date => {
   if (!PAYOUT_CYCLES_ENABLED) {
     return new Date(saleAt.getTime() + MERCHANT_TRANSFER_HOLD_DAYS * 86400_000);
   }
-  const due = cycleStartFor(saleAt);
-  due.setDate(due.getDate() + 14);
-  return due;
+  return localInstant(addDaysTo(localDay(cycleStartFor(saleAt)), 14), '00:00');
 };
+
+/**
+ * Recorded in place of a transfer id when a merchant's whole share went to a
+ * debt from an earlier refund. Nothing was sent, so there is nothing to reverse.
+ */
+export const WITHHELD_PREFIX = 'withheld_';
 
 const toCents = (d: Decimal | number | string): number =>
   Math.round(new Decimal(d as any).toNumber() * 100);
@@ -154,7 +158,10 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
 
   // Only a settled sale pays out. A PENDING row has not been paid for, and an
   // abandoned checkout must never move money.
-  if (tx.status !== 'COMPLETED') {
+  // A refunded sale still owes the nonprofit: the buyer's refund left that part
+  // out, so keeping it would mean the platform pocketed a donation.
+  const refunded = tx.status === 'REFUNDED';
+  if (tx.status !== 'COMPLETED' && !refunded) {
     out.status = 'SKIPPED';
     out.skippedReason = `transaction is ${tx.status}, not COMPLETED`;
     return out;
@@ -177,10 +184,12 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
   if (!merchantAccount || !nonprofitAccount) {
     out.status = 'SKIPPED';
     out.skippedReason = 'a payee has no Stripe account; cannot transfer';
+    // Moves it to the back of the queue, so one unpayable sale cannot hold up others.
+    await prisma.transaction.update({ where: { id: tx.id }, data: { transferAttemptedAt: new Date() } });
     return out;
   }
 
-  const merchantCents = toCents(tx.merchantNet);
+  const merchantCents = refunded ? 0 : toCents(tx.merchantNet);
   const nonprofitCents = toCents(tx.nonprofitShare);
 
   // Credits are platform-funded: the neighbor paid the obligation MINUS credits,
@@ -215,6 +224,24 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
 
   const stripe = getStripe();
   const transferGroup = tx.id;
+
+  // Draw on THIS charge, not on the general balance. Stripe holds new card money
+  // for a couple of days, so an ordinary transfer straight after a sale is
+  // refused for lack of available funds; tied to its charge it goes through and
+  // simply becomes available when the charge does. Not possible when payouts
+  // exceed the charge (platform-funded credits), so those use the balance.
+  let sourceCharge: string | null = tx.stripeChargeId ?? null;
+  if (!sourceCharge && tx.stripePaymentIntentId) {
+    try {
+      const pi: any = await stripe.paymentIntents.retrieve(tx.stripePaymentIntentId);
+      sourceCharge = typeof pi?.latest_charge === 'string' ? pi.latest_charge : pi?.latest_charge?.id ?? null;
+    } catch (err: any) {
+      logger.warn('[Transfer] could not look up the charge; using the platform balance', { transactionId: tx.id, message: err?.message });
+    }
+  }
+  const fromCharge = sourceCharge && merchantCents + nonprofitCents <= grossChargedCents
+    ? { source_transaction: sourceCharge }
+    : {};
 
   await prisma.transaction.update({
     where: { id: tx.id },
@@ -291,15 +318,24 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
     });
   } else if (recoveredCents > 0 && merchantPayoutCents === 0 && !tx.merchantTransferId) {
     try {
-      await prisma.merchant.update({
-        where: { id: tx.merchantId as string },
-        data: { owedToPlatform: { decrement: recoveredCents / 100 } },
+      // Mark the sale as dealt with in the same step that reduces the debt.
+      // Unmarked, the next run found it unpaid and withheld it again, writing
+      // off more debt each time against one sale.
+      const marker = `${WITHHELD_PREFIX}${tx.id}`;
+      await prisma.$transaction(async (db) => {
+        const claimed = await db.transaction.updateMany({
+          where: { id: tx.id, merchantTransferId: null },
+          data: { merchantTransferId: marker },
+        });
+        if (claimed.count === 0) return;
+        await db.merchant.update({
+          where: { id: tx.merchantId as string },
+          data: { owedToPlatform: { decrement: recoveredCents / 100 } },
+        });
       });
-      out.errors.push({
-        leg: 'merchant',
-        message:
-          `Payout of $${(merchantCents / 100).toFixed(2)} withheld in full against ` +
-          `$${(recoveredCents / 100).toFixed(2)} owed from an earlier refund.`,
+      out.merchantTransferId = marker;
+      logger.warn('[Transfer] payout withheld in full against an earlier refund', {
+        transactionId: tx.id, merchantId: tx.merchantId, withheld: (recoveredCents / 100).toFixed(2),
       });
     } catch (err: any) {
       logger.error('[Transfer] debt decrement failed after withholding a payout', {
@@ -314,6 +350,7 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
           currency: 'usd',
           destination: merchantAccount,
           transfer_group: transferGroup,
+          ...fromCharge,
           metadata: {
             transactionId: tx.id,
             leg: 'merchant',
@@ -359,6 +396,7 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
           currency: 'usd',
           destination: nonprofitAccount,
           transfer_group: transferGroup,
+          ...fromCharge,
           metadata: { transactionId: tx.id, leg: 'nonprofit' },
         },
         { idempotencyKey: `gc_transfer_${tx.id}_nonprofit` }
@@ -442,8 +480,11 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
 export async function payoutPending(limit = 50): Promise<TransferOutcome[]> {
   const candidates = await prisma.transaction.findMany({
     where: {
-      status: 'COMPLETED',
+      status: { in: ['COMPLETED', 'REFUNDED'] },
       paymentMethod: { not: 'INTERNAL' },
+      // A share of zero never gets a transfer id. Finished is finished. Never
+      // tried is spelled out: in SQL an empty status is not "not COMPLETE".
+      AND: [{ OR: [{ transferStatus: null }, { transferStatus: { not: 'COMPLETE' } }] }],
       OR: [
         // A merchant leg is a candidate only once its hold has expired. Without
         // this the sweep would re-read every held sale on every run and log a
@@ -458,7 +499,8 @@ export async function payoutPending(limit = 50): Promise<TransferOutcome[]> {
         { nonprofitTransferId: null },
       ],
     },
-    orderBy: { createdAt: 'asc' },
+    // Least recently tried first, so a stuck one cannot block the rest.
+    orderBy: [{ transferAttemptedAt: { sort: 'asc', nulls: 'first' } }, { createdAt: 'asc' }],
     take: limit,
     select: { id: true },
   });
@@ -478,4 +520,29 @@ export async function payoutPending(limit = 50): Promise<TransferOutcome[]> {
     }
   }
   return results;
+}
+
+let sweeping = false;
+
+/**
+ * Pay everyone who is due. Called on a timer by server.ts.
+ *
+ * Until 31 December 2026 nothing called payoutPending at all, so the weekly
+ * merchant payout never happened and a nonprofit payment that failed once was
+ * never tried again.
+ */
+export async function runPayoutSweep(): Promise<{ attempted: number; sent: number; failed: number }> {
+  const none = { attempted: 0, sent: 0, failed: 0 };
+  if (sweeping || !FeatureFlagService.isEnabled('enable_connect_payouts')) return none;
+  sweeping = true;
+  try {
+    const results = await payoutPending(200);
+    return {
+      attempted: results.length,
+      sent: results.filter(r => r.status === 'COMPLETE').length,
+      failed: results.filter(r => r.status === 'FAILED' || r.status === 'PARTIAL').length,
+    };
+  } finally {
+    sweeping = false;
+  }
 }

@@ -1,3 +1,4 @@
+import { sendReviewNeededEmail } from '../services/emailService';
 import { Request, Response } from 'express';
 import { logger } from '../utils/logger';
 import bcrypt from 'bcryptjs';
@@ -32,6 +33,9 @@ const LOCK_DURATION_MS = 15 * 60 * 1000;
 function normaliseEmail(email: string): string {
   return email.trim().toLowerCase();
 }
+
+/** A refusal the applicant can act on. */
+const refuse = (message: string) => Object.assign(new Error(message), { statusCode: 400 });
 
 const registerSchema = z.object({
   email: z.string().trim().email(),
@@ -162,7 +166,7 @@ export const register = async (req: Request, res: Response) => {
 
       if (data.role === 'MERCHANT') {
         if (!data.businessName || !data.businessType) {
-          throw new Error('Business name and type are required for merchants');
+          throw refuse('Business name and type are required for merchants');
         }
         const merchant = await tx.merchant.create({
           data: {
@@ -206,7 +210,7 @@ export const register = async (req: Request, res: Response) => {
           });
 
           if (!nonprofit) {
-            throw new Error(
+            throw refuse(
               'That referral code was not recognized. Check it with the organization that gave it to you, or clear the field to continue without one.'
             );
           }
@@ -221,7 +225,7 @@ export const register = async (req: Request, res: Response) => {
         }
       } else if (data.role === 'NONPROFIT') {
         if (!data.orgName || !data.ein) {
-          throw new Error('Organization name and EIN are required for nonprofits');
+          throw refuse('Organization name and EIN are required for nonprofits');
         }
         await tx.nonprofit.create({
           data: {
@@ -238,7 +242,7 @@ export const register = async (req: Request, res: Response) => {
         });
       } else if (data.role === 'CDFI') {
         if (!data.cdfiOrgName || !data.cdfiCertificationNumber) {
-          throw new Error('CDFI organization name and certification number are required');
+          throw refuse('CDFI organization name and certification number are required');
         }
         await tx.cDFIPartner.create({
           data: {
@@ -290,6 +294,12 @@ export const register = async (req: Request, res: Response) => {
       });
     });
 
+    // Someone has to approve them, and should not have to keep looking.
+    if (data.role === 'MERCHANT' || (data.role === 'NONPROFIT' && !irsVerified)) {
+      sendReviewNeededEmail(data.role === 'MERCHANT' ? 'merchant' : 'nonprofit', data.businessName ?? data.orgName ?? data.email, data.email)
+        .catch((err) => logger.error('[Auth] review alert failed', { userId: result.id, detail: err?.message ?? String(err) }));
+    }
+
     // Send welcome email based on role
     if (data.role === 'MERCHANT' && data.businessName) {
       sendMerchantWelcomeEmail({
@@ -327,8 +337,16 @@ export const register = async (req: Request, res: Response) => {
       return res.status(400).json({ error: err.issues });
     }
     if (err.code === 'P2002') {
-      return res.status(400).json({ error: 'Email already exists' });
+      const what = String(err?.meta?.target ?? '');
+      return res.status(400).json({
+        error: /ein/i.test(what)
+          ? 'An organization with this EIN is already registered. If it is yours, please sign in or email support@goodcircles.org.'
+          : 'An account with this email already exists. Please sign in instead.',
+      });
     }
+    // Something the applicant can put right, so they are told what it is. It used
+    // to fall through to "something went wrong", with no clue it was the code.
+    if (err?.statusCode === 400) return res.status(400).json({ error: err.message });
     // Was res.json({ error: err.message }), which handed the client whatever the
     // database or an upstream threw.
     logger.error('[Auth] registration failed internally', {

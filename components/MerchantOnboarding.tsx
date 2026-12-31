@@ -1,6 +1,5 @@
 import React, { useState, useId } from 'react';
 import { User } from '../types';
-import { screenEntity, type EntityScreen } from '../services/entityScreening';
 
 const AGREEMENT_VERSION = '1.0';
 
@@ -50,9 +49,12 @@ interface Props {
    * again -- the first thing a new merchant saw was their own work discarded.
    */
   prefill?: MerchantPrefill;
+  /** Why the account could not be created, and whether it is being created now. */
+  error?: string | null;
+  busy?: boolean;
 }
 
-export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel, prefill }) => {
+export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel, prefill, error, busy }) => {
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     ownerName: prefill?.ownerName ?? '',
@@ -69,23 +71,14 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel, pref
     physicalZip: '',
   });
   const [agreementAccepted, setAgreementAccepted] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [kybResult, setKybResult] = useState<EntityScreen | null>(null);
 
   const update = (field: string, value: string) =>
     setFormData(prev => ({ ...prev, [field]: value }));
 
-  const handleNext = async () => {
-    if (step === 1) {
-      setStep(2);
-    } else if (step === 2) {
-      setIsLoading(true);
-      const result = await screenEntity(formData.businessName, formData.taxId, 'MERCHANT', formData.website);
-      setKybResult(result);
-      setIsLoading(false);
-      setStep(3);
-    }
-  };
+  // This used to send the tax ID, which for a sole proprietor is a Social Security
+  // number, to an automated screening service that never answered, and then showed
+  // every merchant a warning about it. A person reviews each merchant instead.
+  const handleNext = () => setStep(s => s + 1);
 
   const handleFinish = () => {
     onComplete({
@@ -184,7 +177,11 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel, pref
               value={formData.taxId}
               onChange={v => update('taxId', v)}
               placeholder="XX-XXXXXXX"
+              autoComplete="off"
             />
+            <p className="text-sm text-slate-600 ml-2">
+              Trade as yourself and have no EIN? Use your Social Security number, or get a free EIN from irs.gov first. It is encrypted when we store it and used only for tax reporting.
+            </p>
             <InputField
               label="Business Street Address"
               value={formData.physicalAddress}
@@ -272,74 +269,24 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel, pref
         </div>
       )}
 
-      {/* Step 3: KYB Result */}
+      {/* Step 3: what happens next */}
       {step === 3 && (
-        <div className="space-y-8 animate-in zoom-in duration-500">
-          <header className="text-center">
-            <div className={`w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-6 shadow-2xl ${
-              kybResult?.verified ? 'bg-emerald-500' : 'bg-amber-500'
-            } text-white`}>
-              <svg className="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="3"
-                  d={kybResult?.verified
-                    ? 'M5 13l4 4L19 7'
-                    : 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z'}
-                />
-              </svg>
-            </div>
+        <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">
+          <header>
             <p className="text-[10px] font-black text-[#7851A9] uppercase tracking-widest mb-1">Step 3 of 3</p>
-            <h3 className="text-3xl font-black italic uppercase tracking-tighter">Details Received</h3>
-            <p className="text-slate-400 text-sm mt-2 font-medium">
-              Here is what our automated screening returned. It is a signal, not a
-              verdict on your business, and a human reviews anything it flags.
-            </p>
+            <h3 className="text-3xl font-black italic uppercase tracking-tighter">What happens next</h3>
           </header>
-
-          <div className="p-8 bg-slate-50 rounded-[2rem] border border-slate-100 space-y-5">
-            <div className="flex justify-between items-center border-b border-slate-200 pb-4">
-              <p className="text-[10px] font-black uppercase text-slate-400">Screening Confidence</p>
-              <p className={`text-2xl font-black italic ${
-                !kybResult?.available ? 'text-slate-400'
-                  : kybResult.confidence >= 0.8 ? 'text-emerald-500'
-                  : 'text-amber-500'
-              }`}>
-                {kybResult?.available
-                  ? `${Math.round((kybResult.confidence ?? 0) * 100)}%`
-                  : 'Not checked'}
-              </p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-[10px] font-black uppercase text-slate-400">Screening Note</p>
-              <p className="text-sm font-medium text-slate-700 italic">
-                {kybResult?.note
-                  ? `"${kybResult.note}"`
-                  : 'The screening service could not be reached, so nothing was checked automatically.'}
-              </p>
-            </div>
-            {kybResult?.riskFactors && kybResult.riskFactors.length > 0 && (
-              <div className="pt-2 space-y-3">
-                <p className="text-[10px] font-black uppercase text-red-400">Risk Markers</p>
-                <div className="flex flex-wrap gap-2">
-                  {kybResult.riskFactors.map((r, i) => (
-                    <span key={i} className="px-3 py-1 bg-red-50 text-red-500 text-[10px] font-black uppercase rounded-lg border border-red-100">
-                      {r}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="bg-emerald-50 p-6 rounded-3xl border border-emerald-100">
-            <p className="text-[10px] font-bold text-emerald-700 uppercase leading-relaxed text-center">
-              ✓ Beta accounts are approved automatically. Click below to finish setting up your store.
-            </p>
-          </div>
+          <ol className="list-decimal pl-6 space-y-4 text-base text-slate-600">
+            <li><strong className="text-black">Confirm your email.</strong> We send a link to {formData.email}.</li>
+            <li><strong className="text-black">We review your business.</strong> A person at Good Circles checks every merchant before they can sell.</li>
+            <li><strong className="text-black">Set up your payouts.</strong> Stripe needs to know who you are and which bank account to pay.</li>
+            <li><strong className="text-black">Add what you sell.</strong> Shoppers can buy once the first three are done.</li>
+          </ol>
+          <p className="text-sm text-slate-600">Creating an account for <strong className="text-black">{formData.businessName}</strong> in {formData.physicalCity}. Go back if anything needs changing.</p>
         </div>
       )}
+
+      {error && <p role="alert" className="text-sm font-bold text-red-700 bg-red-50 border border-red-200 rounded-2xl px-5 py-4">{error}</p>}
 
       {/* Action Buttons */}
       <div className="flex gap-4 pt-2">
@@ -355,20 +302,30 @@ export const MerchantOnboarding: React.FC<Props> = ({ onComplete, onCancel, pref
             <button
               type="button"
               onClick={handleNext}
-              disabled={isLoading || (step === 1 && !step1Valid) || (step === 2 && !step2Valid)}
+              disabled={(step === 1 && !step1Valid) || (step === 2 && !step2Valid)}
               className="flex-[2] bg-black text-white py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all shadow-xl disabled:opacity-50"
             >
-              {isLoading ? 'Running Verification...' : step === 2 ? 'Run KYB Verification' : 'Continue →'}
+              Continue →
             </button>
           </>
         ) : (
-          <button
-            type="button"
-            onClick={handleFinish}
-            className="w-full bg-black text-white py-6 rounded-3xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all shadow-xl"
-          >
-            Complete Setup & Access My Account
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => setStep(2)}
+              className="flex-1 py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-black transition-all"
+            >
+              ← Back
+            </button>
+            <button
+              type="button"
+              onClick={handleFinish}
+              disabled={busy}
+              className="disabled:opacity-50 flex-[2] bg-black text-white py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all shadow-xl"
+            >
+              {busy ? 'Creating your account…' : 'Create my account'}
+            </button>
+          </>
         )}
       </div>
     </div>

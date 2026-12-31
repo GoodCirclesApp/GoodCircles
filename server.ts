@@ -15,6 +15,7 @@ import { createServer as createViteServer } from 'vite';
 import authRoutes from './server/src/routes/authRoutes';
 import emailRoutes from './server/src/routes/emailRoutes';
 import neighborRoutes from './server/src/routes/neighborRoutes';
+import { runPayoutSweep } from './server/src/services/transferService';
 import inventoryLinkRoutes from './server/src/routes/inventoryLinkRoutes';
 import { sweepExpiredHolds } from './server/src/services/inventoryService';
 import merchantRoutes from './server/src/routes/merchantRoutes';
@@ -646,6 +647,13 @@ async function startServer() {
         console.error('[Server] Error in regional metrics aggregation:', err);
       }
     }, 24 * 60 * 60 * 1000);
+
+    // Pay merchants whose week has closed, and retry anything that failed.
+    const payouts = () => runPayoutSweep()
+      .then((r) => { if (r.attempted > 0) console.log(`[Server] Payouts: ${r.sent} complete, ${r.failed} need attention, of ${r.attempted}.`); })
+      .catch((err) => console.error('[Server] Payout sweep error:', err));
+    setTimeout(payouts, 60_000);
+    setInterval(payouts, 60 * 60 * 1000);
 
     // Stock set aside for shoppers who closed the payment page without paying.
     const sweepHolds = () => sweepExpiredHolds()

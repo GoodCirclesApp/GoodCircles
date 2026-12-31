@@ -81,7 +81,7 @@ const ADMIN_VIEWS = [
   // Added 24 December: the merchant review queue is the only route by which a
   // business can begin trading, and until that day the governance hub rendered
   // a localStorage mock of it. It belongs in a sweep that checks for crashes.
-  'Merchant Review',
+  'Approvals',
   'Error Monitor',
 ];
 

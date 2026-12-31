@@ -76,7 +76,7 @@ export const handleWebhook = async (req: Request, res: Response) => {
     if (bookingId) {
       await prisma.booking.update({
         where: { id: bookingId },
-        data: { status: 'COMPLETED' }
+        data: { status: 'COMPLETED', transactionId }
       });
       logger.info('[Payment] booking marked COMPLETED via Stripe', {
         requestId: (req as any).id, eventId: event.id, bookingId,
@@ -176,6 +176,9 @@ export const handleWebhook = async (req: Request, res: Response) => {
           const pi = await stripe.paymentIntents.retrieve(piId, {
             expand: ['latest_charge.balance_transaction'],
           });
+          // Payouts are drawn on this charge, so record it now.
+          const chargeId = (pi as any)?.latest_charge?.id;
+          if (chargeId) await prisma.transaction.update({ where: { id: transaction.id }, data: { stripeChargeId: chargeId } });
           const bt = (pi as any)?.latest_charge?.balance_transaction;
           if (bt && typeof bt.fee === 'number') {
             const actualFee = bt.fee / 100; // Stripe reports fees in cents
@@ -330,6 +333,10 @@ export const handleWebhook = async (req: Request, res: Response) => {
             nonprofitShare: Number(fullTx.nonprofitShare),
             nonprofitName: fullTx.nonprofit.orgName,
             platformFee: Number(fullTx.platformFee),
+            amountCharged: fullTx.amountCharged === null ? undefined : Number(fullTx.amountCharged),
+            salesTax: Number(fullTx.taxCollected ?? 0),
+            cardCost: Number(fullTx.cardCostUplift ?? 0),
+            discountGiven: fullTx.discountWaived,
             transactionId: fullTx.id,
           });
         }

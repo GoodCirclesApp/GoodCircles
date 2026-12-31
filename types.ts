@@ -82,6 +82,7 @@ export interface Product {
 }
 
 export interface Booking {
+  merchantName?: string;
   id: string;
   listingId: string;
   consumerId: string;

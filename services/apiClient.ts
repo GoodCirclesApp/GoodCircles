@@ -1,4 +1,8 @@
 
+
+/** The server sometimes lists several problems. Shown raw that read "[object Object]". */
+const readable = (e: unknown): string =>
+  Array.isArray(e) ? e.map((x: any) => x?.message).filter(Boolean).join(' ') : typeof e === 'string' ? e : '';
 /**
  * Good Circles API Client
  * Handles authenticated requests to the Express backend.
@@ -89,7 +93,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
         const errorData = await retryResponse.json().catch(() => ({}));
         // Same shape as below, so a screen can tell WHY it was refused.
         throw Object.assign(
-          new Error(errorData.error || `API Request failed with status ${retryResponse.status}`),
+          new Error(readable(errorData.error) || `API Request failed with status ${retryResponse.status}`),
           { status: retryResponse.status, details: errorData },
         );
       }

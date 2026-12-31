@@ -1,4 +1,5 @@
 
+import { sendMerchantDecisionEmail, sendNonprofitApprovedEmail } from '../services/emailService';
 import { Response } from 'express';
 import { RefundService } from '../services/refundService';
 import { logger } from '../utils/logger';
@@ -673,6 +674,7 @@ export const declineMerchant = async (req: AuthRequest, res: Response) => {
 
   const updated = await prisma.merchant.update({
     where: { id: merchantId },
+    include: { user: { select: { email: true } } },
     data: {
       isVerified: false,          // revokes trading if they had been approved
       verificationStatus: 'DECLINED',
@@ -681,6 +683,9 @@ export const declineMerchant = async (req: AuthRequest, res: Response) => {
     },
   });
 
+  void sendMerchantDecisionEmail(updated.user.email, updated.businessName, false, note)
+    .catch((err) => logger.error('[Admin] decline email failed', { merchantId, detail: err?.message ?? String(err) }));
+
   logger.warn('[Admin] merchant declined — cannot list publicly or accept payment', {
     merchantId,
     businessName: updated.businessName,
@@ -688,9 +693,11 @@ export const declineMerchant = async (req: AuthRequest, res: Response) => {
     by: req.user.id,
   });
 
+  // Never the tax number, encrypted or not.
+  const { taxId: _tax, ...shown } = updated;
   res.json({
     success: true,
-    merchant: updated,
+    merchant: shown,
     note: merchant.isVerified
       ? 'This merchant was previously approved. Their listings are no longer public and they can no longer take payment.'
       : 'Application declined. Nothing was public and no payment was possible.',
@@ -794,11 +801,13 @@ export const approveMerchant = async (req: AuthRequest, res: Response) => {
   const merchant = await prisma.merchant.findUnique({ where: { id: merchantId } });
   if (!merchant) return res.status(404).json({ error: 'Merchant not found' });
   if (merchant.isVerified) {
-    return res.json({ success: true, alreadyApproved: true, merchant });
+    const { taxId: _t, ...shown } = merchant;
+    return res.json({ success: true, alreadyApproved: true, merchant: shown });
   }
 
   const updated = await prisma.merchant.update({
     where: { id: merchantId },
+    include: { user: { select: { email: true } } },
     data: {
       isVerified: true,
       verificationStatus: 'APPROVED',
@@ -808,13 +817,17 @@ export const approveMerchant = async (req: AuthRequest, res: Response) => {
     },
   });
 
+  void sendMerchantDecisionEmail(updated.user.email, updated.businessName, true)
+    .catch((err) => logger.error('[Admin] approval email failed', { merchantId, detail: err?.message ?? String(err) }));
+
   logger.warn('[Admin] merchant approved — may now list publicly and accept payment', {
     merchantId,
     businessName: updated.businessName,
     by: req.user.id,
   });
 
-  res.json({ success: true, merchant: updated });
+  const { taxId: _tax, ...shown } = updated;
+  res.json({ success: true, merchant: shown });
 };
 
 export const verifyNonprofitOverride = async (req: AuthRequest, res: Response) => {
@@ -828,7 +841,12 @@ export const verifyNonprofitOverride = async (req: AuthRequest, res: Response) =
   const updated = await prisma.nonprofit.update({
     where: { id: nonprofitId },
     data: { isVerified: true, verifiedAt: new Date() },
+    include: { user: { select: { email: true } } },
   });
+  if (!nonprofit.isVerified) {
+    void sendNonprofitApprovedEmail(updated.user.email, updated.orgName)
+      .catch((err) => logger.error('[Admin] nonprofit approval email failed', { nonprofitId, detail: err?.message ?? String(err) }));
+  }
   console.log(`[Admin] Manual IRS override: ${updated.orgName} (EIN ${updated.ein}) verified by admin ${req.user.id}`);
   res.json({ success: true, nonprofit: updated });
 };

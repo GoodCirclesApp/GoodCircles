@@ -1,4 +1,6 @@
 
+import { showToast } from '../hooks/toast';
+import { formatBookingDay, formatSlot } from '../utils/bookingDate';
 import React, { useState, useMemo, useEffect } from 'react';
 import { apiClient } from '../services/apiClient';
 import { Package, Search, AlertCircle, Calendar } from 'lucide-react';
@@ -62,6 +64,21 @@ export const MerchantOrders: React.FC = () => {
       });
     return () => { cancelled = true; };
   }, []);
+
+  // Returns come to the merchant directly, so they need a way to act on one.
+  // The server decides whether it is allowed: their own sale, within 14 days.
+  const [refunding, setRefunding] = useState<string | null>(null);
+  const refund = async (o: MerchantTransaction) => {
+    if (!window.confirm(`Refund ${o.productService?.name ?? 'this sale'} to ${buyerName(o)}?\n\nThe money goes back to their card, less the nonprofit's share and the card cost. Your ${money(o.merchantNet)} for this sale comes back out of your earnings. This cannot be undone.`)) return;
+    setRefunding(o.id);
+    try {
+      await apiClient.post(`/transactions/${o.id}/refund`, { reason: 'Refunded by the merchant' });
+      setOrders(prev => prev.filter(x => x.id !== o.id));
+      showToast('Refunded. Your customer has been emailed. If the item is back with you, return it to stock under Inventory.', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'The refund did not go through. Nothing was changed.', 'error');
+    } finally { setRefunding(null); }
+  };
 
   const filtered = useMemo(() => orders.filter(o => {
     const haystack = `${o.id} ${o.productService?.name ?? ''} ${buyerName(o)}`.toLowerCase();
@@ -150,7 +167,7 @@ export const MerchantOrders: React.FC = () => {
                       {isService && o.booking && (
                         <p className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-[#7851A9] mt-1">
                           <Calendar size={11} />
-                          {format(new Date(o.booking.scheduledDate), 'd MMM')} at {o.booking.scheduledTime}
+                          {formatBookingDay(o.booking.scheduledDate, 'MMM d')} at {formatSlot(o.booking.scheduledTime)}
                         </p>
                       )}
                     </div>
@@ -160,6 +177,9 @@ export const MerchantOrders: React.FC = () => {
                       <p className="text-[10px] font-bold text-[#7851A9] mt-1">
                         {money(o.nonprofitShare)} to {o.nonprofit?.orgName ?? 'their cause'}
                       </p>
+                      <button type="button" onClick={() => refund(o)} disabled={refunding !== null} className="mt-3 border border-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold hover:border-black disabled:opacity-40">
+                        {refunding === o.id ? 'Refunding…' : 'Refund'}
+                      </button>
                     </div>
                   </div>
                 </div>

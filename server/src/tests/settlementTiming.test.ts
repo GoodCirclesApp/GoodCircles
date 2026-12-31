@@ -69,7 +69,8 @@ describe('a sale counts when it is paid, not when it is started', () => {
   it('paying counts it once, even if Stripe sends the notice twice', async () => {
     const t = await start(id.m2User);
     await paid(t);
-    const once = { project: 20, reported: 200, edges: 1, owed: 1 };
+    // owed 0: the card already paid for it, so one merchant owes the other nothing.
+    const once = { project: 20, reported: 200, edges: 1, owed: 0 };
     expect(await totals(t)).toEqual(once);
     await paid(t);
     expect(await totals(t)).toEqual(once);

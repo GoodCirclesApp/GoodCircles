@@ -188,11 +188,13 @@ export const listOrders = async (req: AuthRequest, res: Response) => {
 
   try {
     const orders = await prisma.transaction.findMany({
-      where: { status: 'COMPLETED', neighborId: req.user.id },
+      // Refunded orders stay visible, marked as refunded. They used to vanish.
+      where: { status: { in: ['COMPLETED', 'REFUNDED'] }, neighborId: req.user.id },
       orderBy: { createdAt: 'desc' },
       skip: (page - 1) * limit,
       take: limit,
       include: {
+        refund: { select: { neighborRefund: true, createdAt: true } },
         // Narrowed to drop merchant PII (taxId/EIN, stripeAccountId) and product COGS,
         // which were being leaked to the buyer. The client (Order type / OrderHistoryView)
         // reads none of these; nonprofit.orgName is the only related field consumed.
@@ -228,7 +230,7 @@ export const listOrders = async (req: AuthRequest, res: Response) => {
         },
       }
     });
-    const total = await prisma.transaction.count({ where: { status: 'COMPLETED', neighborId: req.user.id } });
+    const total = await prisma.transaction.count({ where: { status: { in: ['COMPLETED', 'REFUNDED'] }, neighborId: req.user.id } });
 
     // What the neighbor actually paid is NOT persisted on Transaction, and the
     // receipt was deriving it as `grossAmount * 0.9` -- correct only in
@@ -240,6 +242,11 @@ export const listOrders = async (req: AuthRequest, res: Response) => {
     const withTotals = orders.map((o) => ({
       ...o,
       neighborPays: neighborPaysFromTransaction(o).toNumber(),
+      // What the card was actually charged, and the parts that make it up.
+      charged: Number(o.amountCharged ?? neighborPaysFromTransaction(o)),
+      salesTax: Number(o.taxCollected ?? 0),
+      cardCost: Number(o.cardCostUplift ?? 0),
+      refunded: o.refund ? Number(o.refund.neighborRefund) : null,
       discountApplied:
         !o.discountWaived && o.discountMode === 'PRICE_REDUCTION' ? Number(o.discountAmount) : 0,
     }));

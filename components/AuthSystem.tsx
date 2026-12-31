@@ -172,6 +172,9 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, 
                     businessName: d.name,
                     businessType: d.businessType as 'GOODS' | 'SERVICES' | 'BOTH',
                     referralCode: d.referralCode,
+                    // The invitation they arrived with. It was dropped here, so an
+                    // invited merchant never showed as having joined.
+                    ...(inviteCode ? { inviteCode } : {}),
                     // MerchantOnboarding collects all of these and step 2 will
                     // not advance without them; this call used to forward eight
                     // fields and silently drop the rest.
@@ -193,6 +196,8 @@ export const AuthSystem: React.FC<Props> = ({ onLogin, onShowLegal, resetToken, 
                 }
               }}
               prefill={merchantPrefill}
+              error={error}
+              busy={isLoading}
               onCancel={() => setView('SIGNUP')}
             />
           )}

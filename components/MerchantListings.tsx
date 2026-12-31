@@ -398,7 +398,7 @@ export const MerchantListings: React.FC = () => {
                         className="hidden"
                         onChange={handleImageFile}
                       />
-                      <div className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl flex items-center gap-4">
+                      <div className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl flex flex-wrap items-center gap-4">
                         {formData.imageUrl ? (
                           <img src={formData.imageUrl} alt="" className="w-12 h-12 rounded-xl object-cover" />
                         ) : (
@@ -406,7 +406,7 @@ export const MerchantListings: React.FC = () => {
                             <Upload size={16} className="text-slate-300" />
                           </div>
                         )}
-                        <div className="flex-1 min-w-0">
+                        <div className="flex-1 min-w-[9rem]">
                           <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
                             {uploadingImage
                               ? 'Uploading…'
@@ -414,7 +414,7 @@ export const MerchantListings: React.FC = () => {
                                 ? 'Photo attached'
                                 : 'No photo yet'}
                           </p>
-                          <p className="text-[10px] font-medium text-slate-400 truncate">
+                          <p className="text-[10px] font-medium text-slate-400">
                             JPEG, PNG, WebP or GIF, up to 5 MB
                           </p>
                         </div>

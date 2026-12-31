@@ -13,6 +13,6 @@ router.post('/', requireConfirmedEmail, bookingController.createBooking);
 router.put('/:id/confirm', bookingController.confirmBooking);
 router.post('/:id/complete', bookingController.completeBooking);
 router.put('/:id/cancel', bookingController.cancelBooking);
-router.post('/process-reminders', bookingController.processReminders);
+router.post('/:id/pay', requireConfirmedEmail, bookingController.payBooking);
 
 export default router;

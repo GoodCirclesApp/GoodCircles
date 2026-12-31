@@ -233,11 +233,11 @@ describe('payoutPending', () => {
     expect(results[1].status).toBe('COMPLETE');
   });
 
-  it('asks for the oldest outstanding obligations first', async () => {
+  it('asks for the least recently tried first, then the oldest, so one stuck sale cannot block others', async () => {
     findMany.mockResolvedValue([]);
     await payoutPending(5);
     expect(findMany.mock.calls[0][0]).toMatchObject({
-      orderBy: { createdAt: 'asc' },
+      orderBy: [{ transferAttemptedAt: { sort: 'asc', nulls: 'first' } }, { createdAt: 'asc' }],
       take: 5,
     });
   });

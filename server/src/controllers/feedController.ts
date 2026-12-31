@@ -13,9 +13,6 @@ export const getFeed = async (req: AuthRequest, res: Response) => {
       take: limit,
       orderBy: { createdAt: 'desc' },
       include: {
-        neighbor: {
-          select: { firstName: true, donorProfile: { select: { shareNameWithNonprofits: true } } },
-        },
         merchant: { select: { businessName: true, physicalCity: true, physicalState: true } },
         nonprofit: { select: { orgName: true } },
         productService: { select: { name: true, category: true } },
@@ -23,10 +20,10 @@ export const getFeed = async (req: AuthRequest, res: Response) => {
     });
 
     const feed = transactions.map(tx => {
-      const shareIdentity = tx.neighbor.donorProfile?.shareNameWithNonprofits ?? true;
-      const neighborLabel = shareIdentity && tx.neighbor.firstName
-        ? tx.neighbor.firstName
-        : 'A community member';
+      // Never a name. Every signed-in member sees this feed, and the only consent
+      // on file covers sharing a name with a nonprofit, not telling the town what
+      // somebody bought and what they paid.
+      const neighborLabel = 'A neighbor';
       const location = tx.merchant.physicalCity
         ? `${tx.merchant.physicalCity}${tx.merchant.physicalState ? ', ' + tx.merchant.physicalState : ''}`
         : null;

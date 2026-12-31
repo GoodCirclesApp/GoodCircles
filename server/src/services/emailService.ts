@@ -190,16 +190,27 @@ export async function sendCustomerReceiptEmail(opts: {
   nonprofitShare: number;
   nonprofitName: string;
   platformFee: number;
+  /** What the card was charged, and the two parts of it that are not the item. */
+  amountCharged?: number;
+  salesTax?: number;
+  cardCost?: number;
+  /** The shopper gave their discount away and paid full price. */
+  discountGiven?: boolean;
   transactionId: string;
 }): Promise<boolean> {
+  const charged = opts.amountCharged ?? opts.customerPaid;
   const rows: [string, string, string?][] = [
     ['Merchant',            opts.merchantName],
     ['Item',                `${opts.productName} × ${opts.quantity}`],
     ['List Price',          `$${opts.grossAmount.toFixed(2)}`],
-    ['Your 10% Discount',   `−$${opts.discountAmount.toFixed(2)}`, B.green],
-    ['You Paid',            `$${opts.customerPaid.toFixed(2)}`],
+    opts.discountGiven
+      ? ['Your 10% discount, given to a community project', `$${opts.discountAmount.toFixed(2)}`, B.green]
+      : ['Your 10% Discount', `−$${opts.discountAmount.toFixed(2)}`, B.green],
+    ['Price',               `$${opts.customerPaid.toFixed(2)}`],
+    ...(opts.salesTax ? [['Mississippi sales tax', `$${opts.salesTax.toFixed(2)}`] as [string, string]] : []),
+    ...(opts.cardCost ? [['Card processing', `$${opts.cardCost.toFixed(2)}`] as [string, string]] : []),
+    ['Total charged to your card', `$${charged.toFixed(2)}`],
     [`Donated to ${opts.nonprofitName}`, `$${opts.nonprofitShare.toFixed(2)}`, B.purple],
-    ['Platform Fee',        `$${opts.platformFee.toFixed(2)}`, B.gray],
   ];
 
   const body = `
@@ -219,6 +230,79 @@ export async function sendCustomerReceiptEmail(opts: {
     subject: `Receipt: ${opts.productName} from ${opts.merchantName}`,
     html: wrap(emailHeader('Your Purchase Receipt'), body, emailFooter()),
     meta: { triggerSource: 'PURCHASE_RECEIPT', layoutVariant: 'TRANSACTIONAL' },
+  });
+}
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// ── Bookings and refunds ─────────────────────────────────────────────────────
+
+/** One short notice about a booking. Names typed by members are made safe here. */
+export async function sendBookingEmail(opts: {
+  to: string; toName: string; subject: string; title: string; lines: string[]; button: string;
+}): Promise<boolean> {
+  const body = [`Hi <strong>${esc(opts.toName)}</strong>,`, ...opts.lines.map(esc)]
+    .map(l => `<p style="font-size:15px;color:#374151;line-height:1.6;">${l}</p>`).join('') + emailButton(opts.button, APP_URL);
+  return sendEmail({
+    to: opts.to, toName: opts.toName, subject: opts.subject,
+    html: wrap(emailHeader(opts.title), body, emailFooter()),
+    meta: { triggerSource: 'BOOKING', layoutVariant: 'TRANSACTIONAL' },
+  });
+}
+
+const notice = (to: string, toName: string, subject: string, title: string, lines: string[], button: [string, string], trigger: string) =>
+  sendEmail({
+    to, toName, subject,
+    html: wrap(emailHeader(title), [`Hi <strong>${esc(toName)}</strong>,`, ...lines.map(esc)]
+      .map(l => `<p style="font-size:15px;color:#374151;line-height:1.6;">${l}</p>`).join('') + emailButton(button[0], button[1]), emailFooter()),
+    meta: { triggerSource: trigger, layoutVariant: 'TRANSACTIONAL' },
+  });
+
+/** The answer to an application. Applicants used to have to keep checking back. */
+export const sendMerchantDecisionEmail = (to: string, businessName: string, approved: boolean, reason?: string) => approved
+  ? notice(to, businessName, `${businessName} is approved on Good Circles`, 'You are approved', [
+      'Welcome to the marketplace. We have reviewed your business and you can now sell on Good Circles.',
+      'Two things to finish, if you have not already: set up your payouts so we can pay you, and add what you sell. Shoppers can buy as soon as both are done.',
+    ], ['Go to my store', APP_URL], 'MERCHANT_DECISION')
+  : notice(to, businessName, `About your Good Circles application`, 'We could not approve your application', [
+      'Thank you for applying to sell on Good Circles. We were not able to approve it as it stands.',
+      `The reason: ${reason ?? ''}`,
+      'If something needs correcting or we have misunderstood, please reply to this email. A person will read it.',
+    ], ['Sign in', APP_URL], 'MERCHANT_DECISION');
+
+export const sendNonprofitApprovedEmail = (to: string, orgName: string) =>
+  notice(to, orgName, `${orgName} is approved on Good Circles`, 'Your organization is approved', [
+    'We have confirmed your organization, and neighbors can now choose it as the cause their shopping supports.',
+    'Please set up your payouts, if you have not already, so your share can reach your bank account.',
+  ], ['Go to my organization', APP_URL], 'NONPROFIT_DECISION');
+
+/** Tells the team someone is waiting. Never includes a tax number. */
+export const sendReviewNeededEmail = (kind: 'merchant' | 'nonprofit', name: string, applicantEmail: string) =>
+  notice(process.env.CRITICAL_ALERT_TO || 'founder@goodcircles.org', 'Good Circles', `Waiting for your review: ${name}`, `A ${kind} is waiting for your review`, [
+    `${name} (${applicantEmail}) has signed up as a ${kind} and cannot go live until you approve them.`,
+    'Sign in, open the Admin Portal and choose Approvals.',
+  ], ['Open Good Circles', APP_URL], 'REVIEW_NEEDED');
+
+/** Tells the buyer what is coming back, what is not, and when to expect it. */
+export async function sendRefundEmail(opts: {
+  to: string; toName: string; productName: string; merchantName: string;
+  refunded: number; charged: number; contribution: number; nonprofitName: string; transactionId: string;
+}): Promise<boolean> {
+  const cardCost = Math.max(0, opts.charged - opts.refunded - opts.contribution);
+  const body = `
+    <p style="font-size:15px;color:#374151;">Hi <strong>${esc(opts.toName)}</strong>, your refund for ${esc(opts.productName)} from ${esc(opts.merchantName)} is on its way to the card you paid with.</p>
+    ${emailTable([
+      ['You paid', `$${opts.charged.toFixed(2)}`],
+      [`Stays with ${esc(opts.nonprofitName)}`, `$${opts.contribution.toFixed(2)}`, B.purple],
+      ...(cardCost >= 0.01 ? [['Card processing, not returned', `$${cardCost.toFixed(2)}`, B.gray] as [string, string, string]] : []),
+      ['Refunded to your card', `$${opts.refunded.toFixed(2)}`, B.green],
+    ])}
+    <p style="font-size:15px;color:#374151;line-height:1.6;">Banks usually take five to ten business days to show it. If you have not seen it by then, reply to this email and we will help you trace it.</p>
+    <p style="font-size:12px;color:${B.gray};margin:0;">Transaction ID: ${opts.transactionId}</p>`;
+  return sendEmail({
+    to: opts.to, toName: opts.toName, subject: `Your refund: ${opts.productName}`,
+    html: wrap(emailHeader('Your refund is on its way'), body, emailFooter()),
+    meta: { triggerSource: 'REFUND', layoutVariant: 'TRANSACTIONAL' },
   });
 }
 
@@ -256,7 +340,7 @@ export async function sendMerchantOrderEmail(opts: {
   const paymentLabel =
     // Kept for historical rows only; no new sale can be INTERNAL since
     // custodial balances were removed on 22 December 2026.
-    opts.paymentMethod === 'INTERNAL' ? 'Circle Wallet (internal)' :
+    opts.paymentMethod === 'INTERNAL' ? 'Platform balance' :
     opts.paymentMethod === 'STRIPE'   ? 'Card (Stripe)' :
     opts.paymentMethod;
 

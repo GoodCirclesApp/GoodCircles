@@ -9,6 +9,7 @@ export const OrderHistoryView: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -17,6 +18,7 @@ export const OrderHistoryView: React.FC = () => {
         setOrders(data.orders);
       } catch (err) {
         console.error('Failed to fetch orders:', err);
+        setFailed(true);
       } finally {
         setIsLoading(false);
       }
@@ -38,6 +40,8 @@ export const OrderHistoryView: React.FC = () => {
             Array(3).fill(0).map((_, i) => (
               <div key={i} className="h-32 bg-slate-100 animate-pulse rounded-[2.5rem]"></div>
             ))
+          ) : failed ? (
+            <p role="alert" className="text-sm font-bold text-red-700 bg-red-50 border border-red-200 rounded-2xl p-5">Your orders could not be loaded. This does not mean you have none. Please reload the page.</p>
           ) : orders.length === 0 ? (
             <div className="py-24 text-center border-2 border-dashed border-slate-100 rounded-[4rem]">
               <p className="text-slate-400 font-bold italic">You haven't placed any orders yet.</p>
@@ -55,12 +59,13 @@ export const OrderHistoryView: React.FC = () => {
                   </div>
                   <div>
                     <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${selectedOrder?.id === order.id ? 'text-[#C2A76F]' : 'text-[#7851A9]'}`}>GC-{order.id.slice(-6).toUpperCase()}</p>
-                    <h3 className="text-xl font-black italic uppercase tracking-tighter">{format(new Date(order.createdAt), 'MMMM dd, yyyy')}</h3>
+                    <h3 className="text-xl font-black italic uppercase tracking-tighter">{(order as any).productService?.name ?? 'Order'}{((order as any).quantity ?? 1) > 1 ? ` × ${(order as any).quantity}` : ''}</h3>
+                    <p className={`text-sm mt-1 ${selectedOrder?.id === order.id ? 'text-white/70' : 'text-slate-500'}`}>{(order as any).merchant?.businessName}, {format(new Date(order.createdAt), 'MMM d, yyyy')}</p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-2xl font-black italic tracking-tighter">${order.grossAmount.toLocaleString()}</p>
-                  <p className={`text-[10px] font-black uppercase tracking-widest ${selectedOrder?.id === order.id ? 'text-white/40' : 'text-slate-400'}`}>{order.status}</p>
+                  <p className="text-2xl font-black italic tracking-tighter">${Number((order as any).charged).toFixed(2)}</p>
+                  <p className={`text-[10px] font-black uppercase tracking-widest ${selectedOrder?.id === order.id ? 'text-white/40' : 'text-slate-400'}`}>{order.status === 'REFUNDED' ? 'Refunded' : 'Paid'}</p>
                 </div>
               </button>
             ))
@@ -81,8 +86,8 @@ export const OrderHistoryView: React.FC = () => {
 
               <div className="space-y-4">
                 <div className="flex justify-between text-sm font-medium">
-                  <span className="text-slate-400">Subtotal</span>
-                  <span className="font-black">${selectedOrder.grossAmount.toLocaleString()}</span>
+                  <span className="text-slate-400">List price</span>
+                  <span className="font-black">${Number(selectedOrder.grossAmount).toFixed(2)}</span>
                 </div>
                 {/* Was `grossAmount * 0.1` and `grossAmount * 0.9`, which is only
                     right in PRICE_REDUCTION mode with the discount not waived. The
@@ -94,12 +99,24 @@ export const OrderHistoryView: React.FC = () => {
                     <span className="font-black">-${Number((selectedOrder as any).discountApplied).toFixed(2)}</span>
                   </div>
                 )}
+                {([['Mississippi sales tax', (selectedOrder as any).salesTax], ['Card processing', (selectedOrder as any).cardCost]] as [string, number][]).filter(([, v]) => v > 0).map(([label, v]) => (
+                  <div key={label} className="flex justify-between text-sm font-medium">
+                    <span className="text-slate-400">{label}</span>
+                    <span className="font-black">${v.toFixed(2)}</span>
+                  </div>
+                ))}
                 <div className="pt-4 border-t border-slate-50 flex justify-between">
                   <span className="text-lg font-black italic uppercase tracking-tighter">Total Paid</span>
                   <span className="text-lg font-black italic tracking-tighter">
-                    ${Number((selectedOrder as any).neighborPays ?? selectedOrder.grossAmount).toFixed(2)}
+                    ${Number((selectedOrder as any).charged).toFixed(2)}
                   </span>
                 </div>
+                {(selectedOrder as any).refunded !== null && (
+                  <div className="flex justify-between text-sm font-medium text-emerald-700">
+                    <span>Refunded to your card</span>
+                    <span className="font-black">${Number((selectedOrder as any).refunded).toFixed(2)}</span>
+                  </div>
+                )}
               </div>
 
               <div className="pt-8 border-t border-slate-50 space-y-6">
@@ -108,7 +125,7 @@ export const OrderHistoryView: React.FC = () => {
                 <div className="p-6 bg-slate-50 rounded-3xl space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-bold text-[#7851A9] uppercase tracking-wider">Nonprofit Share</span>
-                    <span className="text-xl font-black italic tracking-tighter text-black">${selectedOrder.nonprofitShare.toLocaleString()}</span>
+                    <span className="text-xl font-black italic tracking-tighter text-black">${Number(selectedOrder.nonprofitShare).toFixed(2)}</span>
                   </div>
                   <p className="text-[10px] text-slate-400 font-medium italic">Sent to: {selectedOrder.nonprofit?.orgName || 'Elected Nonprofit'}</p>
                 </div>
@@ -116,7 +133,7 @@ export const OrderHistoryView: React.FC = () => {
                 <div className="p-6 bg-[#7851A9]/5 rounded-3xl space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-bold text-[#7851A9] uppercase tracking-wider">Platform Fee</span>
-                    <span className="text-xl font-black italic tracking-tighter text-black">${selectedOrder.platformFee.toLocaleString()}</span>
+                    <span className="text-xl font-black italic tracking-tighter text-black">${Number(selectedOrder.platformFee).toFixed(2)}</span>
                   </div>
                   <p className="text-[10px] text-slate-400 font-medium italic">Invested in Good Circles infrastructure.</p>
                 </div>

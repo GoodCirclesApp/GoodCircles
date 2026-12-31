@@ -2,6 +2,8 @@ import { prisma } from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
 import { getStripe, connectedAccountAvailable } from './stripeService';
 import { logger } from '../utils/logger';
+import { WITHHELD_PREFIX } from './transferService';
+import { sendRefundEmail } from './emailService';
 
 const toCents = (d: Decimal | number | string): number =>
   Math.round(new Decimal(d as any).toNumber() * 100);
@@ -219,7 +221,7 @@ export class RefundService {
     // this whole path -- far larger than the non-refundable donation it is
     // usually discussed alongside.
     let shortfallWarning: string | null = null;
-    if (tx.merchantTransferId && tx.merchantNet.gt(0) && tx.merchant?.stripeAccountId) {
+    if (tx.merchantTransferId && !tx.merchantTransferId.startsWith(WITHHELD_PREFIX) && tx.merchantNet.gt(0) && tx.merchant?.stripeAccountId) {
       try {
         const available = await connectedAccountAvailable(tx.merchant.stripeAccountId);
         if (new Decimal(available).lessThan(tx.merchantNet)) {
@@ -315,7 +317,14 @@ export class RefundService {
       });
     }
 
-    if (tx.merchantTransferId && tx.merchantNet.gt(0)) {
+    // This sale's share was never sent: it paid down an earlier debt. The sale is
+    // now undone, so the debt it paid down comes back.
+    const withheld = !!tx.merchantTransferId?.startsWith(WITHHELD_PREFIX);
+    if (withheld && tx.merchantId) {
+      await prisma.merchant.update({ where: { id: tx.merchantId }, data: { owedToPlatform: { increment: tx.merchantNet } } });
+    }
+
+    if (tx.merchantTransferId && !withheld && tx.merchantNet.gt(0)) {
       try {
         const reversal = await stripe.transfers.createReversal(
           tx.merchantTransferId,
@@ -401,6 +410,22 @@ export class RefundService {
 
       return created;
     });
+
+    // The buyer hears from us, not from their bank statement two weeks later.
+    // In its own shell: the refund is already done, and nothing about the email
+    // may make it look as if it failed.
+    void (async () => {
+     const s: any = await prisma.transaction.findUnique({
+      where: { id: tx.id },
+      select: { amountCharged: true, neighbor: { select: { email: true, firstName: true } }, productService: { select: { name: true } } },
+    });
+     if (s?.neighbor) await sendRefundEmail({
+      to: s.neighbor.email, toName: s.neighbor.firstName ?? 'Neighbor',
+      productName: s.productService?.name ?? 'your purchase', merchantName: tx.merchant?.businessName ?? 'the merchant',
+      refunded: Number(neighborRefundAmount), charged: Number(s.amountCharged ?? 0),
+      contribution: Number(tx.nonprofitShare), nonprofitName: tx.nonprofit?.orgName ?? 'your nonprofit', transactionId: tx.id,
+     });
+    })().catch((err: any) => logger.error('[Refund] email failed', { transactionId: tx.id, detail: err?.message ?? String(err) }));
 
     logger.warn('[Refund] card sale refunded', {
       transactionId: tx.id,

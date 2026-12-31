@@ -51,6 +51,8 @@ export const adminService = {
 
   // Merchant review. An unapproved merchant is invisible in the marketplace and
   // cannot take payment, so this queue is the only route to trading.
+  getPendingNonprofits: () => apiClient.get<any>('/admin/nonprofits/pending'),
+  approveNonprofit: (nonprofitId: string) => apiClient.post<any>(`/admin/nonprofits/${nonprofitId}/verify`, {}),
   getPendingMerchants: () => apiClient.get<any>('/admin/merchants/pending'),
   approveMerchant: (merchantId: string, note?: string) =>
     apiClient.post<any>(`/admin/merchants/${merchantId}/approve`, note ? { note } : {}),

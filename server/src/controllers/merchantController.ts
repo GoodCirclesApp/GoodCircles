@@ -1,3 +1,4 @@
+import { localInstant, storedDay } from '../utils/localTime';
 import { parseCount } from '../services/inventoryService';
 import { Response } from 'express';
 import { prisma } from '../lib/prisma';
@@ -455,27 +456,23 @@ export const getCalendarFeed = async (req: AuthRequest, res: Response) => {
       orderBy: { scheduledDate: 'asc' }
     });
 
-    const toIcalDate = (dateStr: Date, timeStr: string) => {
-      const d = new Date(dateStr);
-      const [h, m] = timeStr.split(':').map(Number);
-      d.setHours(h, m, 0, 0);
-      return d.toISOString().replace(/[-:]/g, '').replace('.000', '');
-    };
+    const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace('.000', '');
+    // Calendar text is comma, semicolon and line-break sensitive.
+    const text = (t: string) => t.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, ' ');
 
     const events = bookings.map(b => {
-      const dtStart = toIcalDate(b.scheduledDate, b.scheduledTime);
-      const endDate = new Date(b.scheduledDate);
-      const [h, m] = b.scheduledTime.split(':').map(Number);
-      endDate.setHours(h, m + b.durationMinutes, 0, 0);
-      const dtEnd = endDate.toISOString().replace(/[-:]/g, '').replace('.000', '');
+      const start = localInstant(storedDay(b.scheduledDate), b.scheduledTime);
+      const dtStart = stamp(start);
+      const dtEnd = stamp(new Date(start.getTime() + b.durationMinutes * 60_000));
       return [
         'BEGIN:VEVENT',
         `UID:${b.id}@goodcircles.com`,
         `DTSTART:${dtStart}`,
         `DTEND:${dtEnd}`,
-        `SUMMARY:${b.listing.name}`,
-        `DESCRIPTION:Customer: ${b.consumer.firstName} ${b.consumer.lastName} | Status: ${b.status}`,
-        `STATUS:${b.status === 'CONFIRMED' ? 'CONFIRMED' : b.status === 'COMPLETED' ? 'COMPLETED' : 'TENTATIVE'}`,
+        `DTSTAMP:${stamp(new Date(b.createdAt.setMilliseconds(0)))}`,
+        `SUMMARY:${text(b.listing.name)}`,
+        `DESCRIPTION:${text(`Customer: ${b.consumer.firstName ?? ''} ${b.consumer.lastName ?? ''}. Status: ${b.status}`)}`,
+        `STATUS:${b.status === 'CONFIRMED' ? 'CONFIRMED' : b.status === 'COMPLETED' ? 'CONFIRMED' : 'TENTATIVE'}`,
         'END:VEVENT'
       ].join('\r\n');
     }).join('\r\n');
@@ -709,13 +706,16 @@ export const updateBookingStatus = async (req: AuthRequest, res: Response) => {
     });
     if (!booking) return res.status(404).json({ error: 'Booking not found' });
 
-    const updated = await prisma.booking.update({
-      where: { id: id as string },
-      data: { status }
-    });
+    // Through the booking service, never straight to the row: writing COMPLETED
+    // here marked jobs paid that nobody had been asked to pay for.
+    const updated =
+      status === 'CONFIRMED' ? await BookingService.confirmBooking(booking.id, merchant.id)
+      : status === 'COMPLETED' ? await BookingService.completeBooking(booking.id, merchant.id)
+      : await BookingService.cancelBooking(booking.id, req.user.id, 'MERCHANT', 'Cancelled by the merchant');
 
     res.json(updated);
   } catch (err: any) {
+    if (err?.statusCode) return res.status(err.statusCode).json({ error: err.message });
     res.status(500).json({ error: err.message });
   }
 };

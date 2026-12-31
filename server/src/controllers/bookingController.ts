@@ -3,6 +3,14 @@ import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { BookingService } from '../services/bookingService';
 import { z } from 'zod';
+import { logger } from '../utils/logger';
+
+/** A reason the member can act on is passed through; anything else is ours, and is not shown. */
+const failed = (res: Response, err: any) => {
+  if (err?.statusCode) return res.status(err.statusCode).json({ error: String(err.message).replace(/^[A-Z_]+: /, '') });
+  logger.error('[Booking] request failed', { detail: err?.stack ?? String(err) });
+  res.status(500).json({ error: 'Something went wrong on our side. Nothing was changed or charged. Please try again.' });
+};
 
 const bookingSchema = z.object({
   listingId: z.string().uuid(),
@@ -32,7 +40,7 @@ export const listMyBookings = async (req: AuthRequest, res: Response) => {
       },
       orderBy: { scheduledDate: 'desc' },
     });
-    res.json(bookings);
+    res.json(bookings.map(b => ({ ...b, listingName: b.listing.name, merchantName: b.merchant.businessName })));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -47,7 +55,7 @@ export const createBooking = async (req: AuthRequest, res: Response) => {
     res.status(201).json(booking);
   } catch (err: any) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues });
-    res.status(400).json({ error: err.message });
+    failed(res, err);
   }
 };
 
@@ -67,7 +75,7 @@ export const confirmBooking = async (req: AuthRequest, res: Response) => {
     const booking = await BookingService.confirmBooking(bookingId, merchant.id);
     res.json(booking);
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    failed(res, err);
   }
 };
 
@@ -83,7 +91,7 @@ export const completeBooking = async (req: AuthRequest, res: Response) => {
     const booking = await BookingService.completeBooking(bookingId, merchant.id);
     res.json(booking);
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    failed(res, err);
   }
 };
 
@@ -93,22 +101,20 @@ export const cancelBooking = async (req: AuthRequest, res: Response) => {
   try {
     const bookingId = req.params.id as string;
     const { reason } = z.object({ reason: z.string() }).parse(req.body);
-    
-    // For merchant, we need to pass their merchant ID if they are a merchant
-    // But BookingService.cancelBooking takes userId and role, which works fine
     const booking = await BookingService.cancelBooking(bookingId, req.user.id, req.user.role, reason);
     res.json(booking);
   } catch (err: any) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues });
-    res.status(400).json({ error: err.message });
+    failed(res, err);
   }
 };
 
-export const processReminders = async (req: AuthRequest, res: Response) => {
+/** The shopper pays for finished work. Returns the address of the payment page. */
+export const payBooking = async (req: AuthRequest, res: Response) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
   try {
-    const count = await BookingService.processReminders();
-    res.json({ processed: count });
+    res.json({ checkoutUrl: await BookingService.payForBooking(req.params.id as string, req.user.id) });
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    failed(res, err);
   }
 };

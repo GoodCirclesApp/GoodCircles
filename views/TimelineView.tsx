@@ -1,17 +1,15 @@
 
 import React from 'react';
-import { Order, Nonprofit, User, Booking } from '../types';
+import { Order, Nonprofit, User } from '../types';
 import { ReferralCenter } from '../components/ReferralCenter';
 import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
-import { format, parseISO } from 'date-fns';
+import { MyBookings } from '../components/MyBookings';
 import { showToast } from '../hooks/toast';
 
 interface Props {
   orders: Order[];
-  bookings: Booking[];
   selectedNonprofit: Nonprofit | null;
   onInvoiceClick: (order: Order) => void;
-  onCancelBooking: (id: string, reason: string, paymentMethod: string) => void;
   currentUser?: User | null;
   onUpdateUser?: (user: User) => void;
   onNavigate?: (view: string) => void;
@@ -37,10 +35,8 @@ function getNextMilestoneMeta(totalOrders: number) {
 
 export const TimelineView: React.FC<Props> = ({
   orders,
-  bookings,
   selectedNonprofit,
   onInvoiceClick,
-  onCancelBooking,
   currentUser,
   onUpdateUser,
   onNavigate,
@@ -95,71 +91,7 @@ export const TimelineView: React.FC<Props> = ({
 
       {currentUser && <ReferralCenter user={currentUser} onReferralSubmit={handleReferral} />}
 
-      {/* Bookings */}
-      <section className="space-y-12">
-        <h3 className="text-3xl font-black italic uppercase tracking-tighter border-b border-slate-100 pb-6">My Bookings</h3>
-        {bookings.length === 0 ? (
-          <div className="py-20 text-center border-2 border-dashed border-slate-100 rounded-[4rem] space-y-4">
-            <div className="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center mx-auto">
-              <svg className="w-8 h-8 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-            </div>
-            <p className="text-slate-400 font-bold italic">No bookings scheduled yet.</p>
-            <p className="text-slate-300 text-sm font-medium">Browse services in the marketplace to book your first appointment.</p>
-            {onNavigate && (
-              <button
-                onClick={() => onNavigate('MAIN')}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-black text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all mt-2"
-              >
-                Browse Marketplace →
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {bookings.map(booking => (
-              <div key={booking.id} className="p-10 bg-white rounded-[3.5rem] border border-[#CA9CE1]/20 shadow-xl group hover:shadow-2xl transition-all relative overflow-hidden">
-                <div className="flex justify-between items-start mb-6">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest ${
-                        booking.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-700' :
-                        booking.status === 'PENDING' ? 'bg-amber-100 text-amber-700' :
-                        booking.status === 'PAYMENT_PENDING' ? 'bg-purple-100 text-purple-700' :
-                        booking.status === 'COMPLETED' ? 'bg-blue-100 text-blue-700' :
-                        'bg-slate-100 text-slate-700'
-                      }`}>
-                        {booking.status.replace('_', ' ')}
-                      </span>
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                        {format(parseISO(booking.scheduledDate), 'MMM d, yyyy')} @ {booking.scheduledTime}
-                      </span>
-                    </div>
-                    <h4 className="text-2xl font-black italic tracking-tighter uppercase">{booking.listingName}</h4>
-                  </div>
-                  {['PENDING', 'CONFIRMED'].includes(booking.status) && (
-                    <button
-                      onClick={() => {
-                        if (confirm('Are you sure you want to cancel this booking? A late cancellation fee may apply if cancelled within 24 hours.')) {
-                          onCancelBooking(booking.id, 'User cancellation', 'INTERNAL');
-                        }
-                      }}
-                      className="p-4 border border-red-100 text-[#A20021] rounded-2xl hover:bg-red-50 transition-all opacity-0 group-hover:opacity-100"
-                    >
-                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
-                    </button>
-                  )}
-                </div>
-                {booking.status === 'COMPLETED' && booking.transactionId && (
-                  <div className="pt-6 border-t border-slate-50 flex items-center justify-between">
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Service Completed</p>
-                    <span className="text-[10px] font-black text-[#7851A9] uppercase tracking-widest">Transaction: {booking.transactionId.slice(-8)}</span>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      <MyBookings />
 
       {/* Orders — timeline thread */}
       <section className="space-y-12">

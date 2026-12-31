@@ -5,8 +5,9 @@ import {
   Calendar as CalendarIcon, Clock, User, Check, X, ChevronLeft, ChevronRight,
   Settings, Download, Link, ExternalLink, Plus, Trash2
 } from 'lucide-react';
-import { format, startOfWeek, addDays, isSameDay, addWeeks, subWeeks, getDay, parseISO } from 'date-fns';
+import { format, startOfWeek, addDays, isSameDay, addWeeks, subWeeks, getDay } from 'date-fns';
 import { showToast } from '../hooks/toast';
+import { bookingDay, formatBookingDay, formatSlot } from '../utils/bookingDate';
 
 // 30-minute time slots from 07:00 to 20:30
 const TIME_SLOTS: string[] = Array.from({ length: 28 }, (_, i) => {
@@ -31,12 +32,14 @@ function getSlotStatus(
   if (!inWindow) return 'outside';
 
   const hit = bookings.find(b => {
-    if (!isSameDay(parseISO(b.scheduledDate), day)) return false;
-    if (!['PENDING', 'CONFIRMED'].includes(b.status)) return false;
-    return b.scheduledTime === slot;
+    if (!isSameDay(bookingDay(b.scheduledDate), day)) return false;
+    if (!['PENDING', 'CONFIRMED', 'PAYMENT_PENDING', 'COMPLETED'].includes(b.status)) return false;
+    // The whole appointment, not just the half hour it starts in.
+    const at = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+    return at(slot) >= at(b.scheduledTime) && at(slot) < at(b.scheduledTime) + (b.durationMinutes || 60);
   });
   if (!hit) return 'available';
-  return hit.status === 'CONFIRMED' ? 'booked' : 'pending';
+  return hit.status === 'PENDING' ? 'pending' : 'booked';
 }
 
 const slotClasses: Record<SlotStatus, string> = {
@@ -149,9 +152,11 @@ export const MerchantBookings: React.FC = () => {
   const handleStatusUpdate = async (id: string, status: string) => {
     try {
       await merchantService.updateBookingStatus(id, status);
+      showToast(status === 'COMPLETED' ? 'Done. We have asked your customer to pay.' : status === 'CONFIRMED' ? 'Confirmed. We have let your customer know.' : 'Cancelled. We have let your customer know.', 'success');
       load();
-    } catch {
-      showToast('Failed to update booking.', 'error');
+    } catch (err: any) {
+      showToast(err?.message || 'That did not save. Please try again.', 'error');
+      load();
     }
   };
 
@@ -164,7 +169,7 @@ export const MerchantBookings: React.FC = () => {
     }
   };
 
-  const upcoming = bookings.filter(b => ['PENDING', 'CONFIRMED'].includes(b.status));
+  const upcoming = bookings.filter(b => ['PENDING', 'CONFIRMED', 'PAYMENT_PENDING'].includes(b.status));
 
   if (loading) return (
     <div className="animate-pulse space-y-4">
@@ -392,7 +397,7 @@ export const MerchantBookings: React.FC = () => {
                 {weekDays.map((day, di) => {
                   const status = getSlotStatus(day, slot, availability, bookings);
                   const booking = status !== 'outside' && status !== 'available'
-                    ? bookings.find(b => isSameDay(parseISO(b.scheduledDate), day) && b.scheduledTime === slot)
+                    ? bookings.find(b => isSameDay(bookingDay(b.scheduledDate), day) && b.scheduledTime === slot)
                     : null;
                   return (
                     <div
@@ -431,12 +436,12 @@ export const MerchantBookings: React.FC = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest ${b.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{b.status}</span>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest ${b.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{b.status === 'PAYMENT_PENDING' ? 'Work done' : b.status}</span>
                     </div>
                     <h5 className="text-sm font-black uppercase tracking-tight">{b.listing?.name || b.listingName || 'Service'}</h5>
                     <p className="text-[10px] font-medium text-slate-400 mt-0.5 flex items-center gap-1">
                       <Clock size={10} />
-                      {format(parseISO(b.scheduledDate), 'EEE MMM d, yyyy')} @ {b.scheduledTime}
+                      {formatBookingDay(b.scheduledDate)} at {formatSlot(b.scheduledTime)}
                       {b.durationMinutes && ` · ${b.durationMinutes} min`}
                     </p>
                     <p className="text-[10px] font-black text-slate-500 mt-0.5 flex items-center gap-1">
@@ -455,10 +460,13 @@ export const MerchantBookings: React.FC = () => {
                   {b.status === 'CONFIRMED' && (
                     <button onClick={() => handleStatusUpdate(b.id, 'COMPLETED')}
                       className="flex-1 md:flex-none px-5 py-2.5 bg-black text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#7851A9] transition-all flex items-center justify-center gap-1.5">
-                      <Check size={12} /> Mark Complete
+                      <Check size={12} /> Work done, ask for payment
                     </button>
                   )}
-                  <button onClick={() => handleStatusUpdate(b.id, 'CANCELLED')}
+                  {b.status === 'PAYMENT_PENDING' && (
+                    <span className="px-5 py-2.5 bg-purple-50 text-purple-700 rounded-xl text-xs font-bold">Waiting for your customer to pay</span>
+                  )}
+                  <button onClick={() => { if (window.confirm(b.status === 'PAYMENT_PENDING' ? 'Cancel this bill? Your customer will not be asked to pay.' : 'Cancel this booking?')) handleStatusUpdate(b.id, 'CANCELLED'); }}
                     className="flex-1 md:flex-none px-5 py-2.5 bg-red-50 text-red-500 border border-red-100 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-500 hover:text-white transition-all flex items-center justify-center gap-1.5">
                     <X size={12} /> Cancel
                   </button>

@@ -65,7 +65,7 @@ const GROUPS: { heading: string; links: Link[] }[] = [
     links: [
       { label: 'Browse the marketplace', view: 'MAIN' },
       { label: 'Choose your cause', view: 'NONPROFIT_SELECTION' },
-      { label: 'Your orders', view: 'ORDER_HISTORY' },
+      { label: 'Your orders and bookings', view: 'ORDER_HISTORY' },
       { label: 'Community credits', view: 'CREDITS' },
     ],
   },
