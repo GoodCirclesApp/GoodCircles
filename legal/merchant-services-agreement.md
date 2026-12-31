@@ -1,31 +1,31 @@
 ## The agreement in short
 
-This summary is here to help. The numbered sections below are the agreement.
+This is a plain summary to help you. The numbered sections that follow are the agreement itself, and they control if anything here differs.
 
-- You list what you sell at your normal price. Shoppers pay 10% less than that.
-- From each sale, your cost comes back to you first. You keep 89% of the profit, the shopper's chosen nonprofit gets 10%, and Good Circles gets 1%.
-- Good Circles collects and pays the Mississippi sales tax. You pay your own income taxes.
-- You are paid every Monday, about one week behind.
-- You or Good Circles can refund a sale. The nonprofit keeps its share.
-- Joining is free, and you can leave at any time.
+- You list your items at your normal price. Shoppers get 10% off that price, and pay sales tax and the card processing cost on top.
+- From each sale, you first get back what the item cost you. The rest is net profit: you keep 89%, the nonprofit the shopper chose gets 10%, and Good Circles gets 1%.
+- Good Circles collects and pays the Mississippi sales tax. You are responsible for your own income taxes.
+- We send payouts every Monday. Each sale is paid 8 to 14 days after it is made.
+- You can refund a sale within 14 days, and Good Circles can refund one later when needed. The nonprofit keeps its share.
+- Joining is free, and you can close your account at any time.
 
 ## 1. Who this agreement is between
 
 1.1 This agreement is between you, the business or person who opens a merchant account ("you"), and Good Circles L3C, a Wyoming low-profit limited liability company registered in Mississippi as Good Circles L3C, LLC, 901 North State Street, Ste N, Jackson, MS 39202 ("Good Circles", "we" or "us").
 
-1.2 You accept it by ticking the agreement box when you sign up. We record the version you accepted and the time. That electronic acceptance counts the same as a signature. The person who ticks the box confirms they are at least 18 and allowed to bind the business.
+1.2 You accept it by checking the agreement box when you sign up. We record the version you accepted and the time. That electronic acceptance counts the same as a signature. The person who checks the box confirms that they are at least 18 and have authority to agree for the business.
 
-1.3 The Good Circles Terms of Service and Privacy Policy also apply. If they conflict with this agreement about selling, this agreement controls.
+1.3 The Good Circles Terms of Service and Privacy Policy also apply. If either one conflicts with this agreement on a matter about selling, this agreement controls.
 
 ## 2. Your account
 
 2.1 You will give us true and current information, including your legal name, business address, and tax identification number, and tell us promptly when any of it changes. Your city must be correct, because sales tax depends on it.
 
-2.2 A person at Good Circles reviews every merchant. You cannot publish listings or take payment until we approve you. We may decline an application and will tell you if we do.
+2.2 A person at Good Circles reviews every merchant. You cannot publish listings or take payment until we approve you. We may decline an application, and we will tell you if we do.
 
 2.3 Payments run through Stripe. You must complete Stripe's own identity check and accept Stripe's Connected Account Agreement. That is a separate agreement between you and Stripe, and it does not replace this one.
 
-2.4 Federal law makes online marketplaces collect and check extra details from high-volume sellers. If that applies to you, we will ask for them, and we must suspend your sales if you do not provide them on time.
+2.4 Federal law requires online marketplaces to collect and verify extra details from high-volume sellers. If that applies to you, we will ask for them, and we must suspend your sales if you do not provide them on time.
 
 2.5 Keep your password private. You are responsible for what is done through your account unless we caused the problem.
 
@@ -39,13 +39,13 @@ This summary is here to help. The numbered sections below are the agreement.
 
 3.4 Your cost is private. Only you and authorized Good Circles staff can see it. Staff cannot change it. We review costs that look unusual or that change more than twice in a month, and may ask you for records that support them.
 
-3.5 Keep your stock and calendar accurate. If you cannot fulfil an order, tell the shopper and refund it promptly.
+3.5 Keep your stock and calendar accurate. If you cannot fill an order, tell the shopper and refund it promptly.
 
 3.6 You give us permission to show your business name, listings, and photographs in order to run and promote the marketplace. You keep ownership of them. This permission ends when you remove them, except for copies we must keep as records.
 
 ## 4. How each sale is divided
 
-4.1 The shopper pays your normal price less 10%. Sales tax and the cost of card processing are added at checkout and are paid by the shopper, not by you.
+4.1 The shopper pays your normal price minus 10%. Sales tax and the cost of card processing are added at checkout and are paid by the shopper, not by you.
 
 4.2 The discounted price is then divided in this order:
 
@@ -56,7 +56,7 @@ This summary is here to help. The numbered sections below are the agreement.
 
 4.3 Example, for an item with a normal price of $100 that costs you $60:
 
-| | Amount |
+| Part of the sale | Amount |
 | --- | --- |
 | Shopper's price after 10% off | $90.00 |
 | Your cost, returned to you | $60.00 |
@@ -86,9 +86,9 @@ This summary is here to help. The numbered sections below are the agreement.
 
 6.1 A shopper's payment to Good Circles counts as payment to you. Once a shopper has paid us, you may not ask them to pay again.
 
-6.2 Sales are grouped by week, Monday through Sunday, Central time. We send your share for each week on the Monday after the following week ends. A sale therefore waits roughly 8 to 14 days. After we send it, Stripe and your bank may take a few more days.
+6.2 Sales are grouped by week, Monday through Sunday, Central time. We send your share for each week on the Monday after the following week ends. Each sale is therefore paid 8 to 14 days after it is made, depending on the day of the week. After we send it, Stripe and your bank may take a few more days.
 
-6.3 Until then your share is recorded as owed to you, and stays in the Good Circles Stripe account so that refunds can be made from it. It does not earn interest.
+6.3 Until then your share is recorded as owed to you, and stays in the Good Circles Stripe account, so that any refund can be made from it. It does not earn interest.
 
 6.4 We may hold a payment for longer if we reasonably suspect fraud, if a sale is disputed, if your refunds are unusually high, or if the law or Stripe requires it. We will tell you why, and release what is owed as soon as the reason is resolved.
 
@@ -106,15 +106,15 @@ This summary is here to help. The numbered sections below are the agreement.
 
 8.1 You are responsible for making, supplying, and delivering what you sell, and for performing your services with reasonable care.
 
-8.2 A shopper may ask to return goods within 14 days of purchase if they are unused and in their original condition. A shopper may cancel a booked service at no charge up to 24 hours before its start. Inside 24 hours, it is your decision.
+8.2 A shopper may ask to return goods within 14 days of purchase if they are unused and in their original condition. Services are paid for after the work is done, so a shopper who cancels a booking before then is not charged.
 
-8.3 You may refund your own sale through the app within 14 days of the sale. Good Circles may refund a sale at any time where an item was not delivered, was unsafe or not as described, was charged by mistake, is part of a card dispute, or where the law requires it. We will email you when we do, and give the reason.
+8.3 You may refund your own sale through the app within 14 days of the sale. Good Circles may refund a sale at any time if the item was not delivered, was unsafe, or was not as described, if the shopper was charged by mistake, if there is a card dispute, or if the law requires it. We will email you when we do, and give the reason.
 
-8.4 A refund returns the item price and the sales tax to the shopper, less the nonprofit's share. The nonprofit's share and the card processing cost are not returned, except where the law requires it.
+8.4 A refund returns what the shopper paid, including the sales tax, minus the nonprofit's share and the card processing cost. Those two amounts are not returned, except where the law requires it.
 
-8.5 When a sale is refunded, your share of it is cancelled. If we had already paid you, we may take it back from your Stripe balance or your later payouts. If your account closes with an amount still owing, you will pay it within 30 days of our written request.
+8.5 When a sale is refunded, your share of it is canceled. If we had already paid you, we may take it back from your Stripe balance or your later payouts. If your account closes with an amount still owing, you will pay it within 30 days of our written request.
 
-8.6 If a shopper disputes a charge with their bank, send us your records within 5 days of our request. If the dispute is lost because of something you did or failed to do, you owe us your share of the sale and the dispute fee.
+8.6 If a shopper disputes a charge with their bank, send us your records within 5 days of our request. If the dispute is lost because of something you did or failed to do, you must return your share of that sale and pay the dispute fee.
 
 ## 9. What you may not sell
 
@@ -122,13 +122,13 @@ This summary is here to help. The numbered sections below are the agreement.
 
 9.2 You may not sell anything illegal, stolen, counterfeit, recalled, or unsafe, or any of these: alcohol, tobacco or vaping products, cannabis or controlled substances, prescription medicine, firearms, ammunition or explosives, adult content or services, gambling, or anything Stripe does not allow.
 
-9.3 **Home-made food.** Mississippi law does not currently allow cottage food (food made in a home kitchen without a food permit) to be sold over the internet. You may not sell it through Good Circles. Food you sell here must be made under the permits the law requires, and be labeled correctly, including allergens.
+9.3 **Homemade food.** Mississippi law does not currently allow cottage food (food made in a home kitchen without a food permit) to be sold over the internet. You may not sell it through Good Circles. Food you sell here must be made under the permits the law requires, and be labeled correctly, including allergens.
 
 9.4 Sell only to shoppers and in places where you are allowed to. Good Circles currently operates in Mississippi only.
 
 ## 10. Treating people fairly
 
-10.1 Do not discriminate against any shopper in a way the law forbids. Do not harass anyone, post false information, or make fake purchases to move money or raise your totals.
+10.1 Do not discriminate against any shopper in violation of the law. Do not harass anyone, post false information, or make fake purchases to move money or raise your totals.
 
 10.2 Use a shopper's name and details only to complete their order or booking, or to answer them. Do not sell them, share them, or add them to a marketing list without the shopper's permission.
 
@@ -138,19 +138,19 @@ This summary is here to help. The numbered sections below are the agreement.
 
 ## 11. Suspending or ending your account
 
-11.1 You may close your account at any time by emailing hello@goodcircles.org. Fulfil or refund your open orders first.
+11.1 You may close your account at any time by emailing hello@goodcircles.org. Fill or refund your open orders first.
 
-11.2 We may end this agreement for any reason with 30 days' written notice. We may suspend or end it immediately if you break it in a serious way, put someone's safety or money at risk, or if the law or Stripe requires it. We will tell you why, unless the law prevents us, and you may ask us to look at the decision again.
+11.2 We may end this agreement for any reason with 30 days' written notice. We may suspend or end it immediately if you break it in a serious way, put someone's safety or money at risk, or if the law or Stripe requires it. We will tell you why, unless the law prevents us, and you may ask us to review the decision.
 
 11.3 When the agreement ends, we will pay what we owe you on the normal schedule, after refunds and disputes. We may hold back a reasonable amount for up to 120 days to cover disputes on past sales.
 
-11.4 Sections 6 to 8 and 12 to 14 continue for sales made before the end.
+11.4 Sections 6 to 8 and 12 to 14 continue to apply to sales made before the agreement ended.
 
 ## 12. Responsibility
 
 12.1 You are an independent business. You are not our employee, partner, or franchisee.
 
-12.2 You are responsible for your products and services. If someone makes a claim against Good Circles because of what you sold, what you said about it, or your breaking this agreement or the law, you will cover the resulting losses and reasonable legal costs, except to the extent we caused them.
+12.2 You are responsible for your products and services. If someone makes a claim against Good Circles because of what you sold, what you said about it, or because you broke this agreement or the law, you will cover the resulting losses and reasonable legal costs, except to the extent we caused them.
 
 12.3 We will run the marketplace with reasonable care, but we do not promise that it will never be interrupted, or that you will make any amount of sales.
 
@@ -166,6 +166,6 @@ This summary is here to help. The numbered sections below are the agreement.
 
 14.2 Mississippi law governs this agreement. Any lawsuit must be brought in the state or federal courts located in Mississippi.
 
-14.3 If one part of this agreement cannot be enforced, the rest still applies. Choosing not to enforce a part once does not give it up. You may not transfer this agreement without our written consent. We may transfer it to a successor that takes on all of our duties to you.
+14.3 If one part of this agreement cannot be enforced, the rest still applies. If either of us chooses not to enforce a part once, it can still be enforced later. You may not transfer this agreement without our written consent. We may transfer it to a successor that takes on all of our duties to you.
 
 14.4 We will send notices to the email on your account. Send yours to hello@goodcircles.org.

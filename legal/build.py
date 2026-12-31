@@ -8,7 +8,7 @@ import base64, glob, io, pathlib, subprocess, sys, markdown
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
-VERSION, EFFECTIVE = '2027-01-01', 'January 1, 2027'
+VERSION, EFFECTIVE = '2', 'January 1, 2027'
 root = pathlib.Path(__file__).resolve().parent.parent
 out = root / 'public/legal/merchant-services-agreement'
 text = (root / 'legal/merchant-services-agreement.md').read_text()
