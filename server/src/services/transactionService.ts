@@ -1,3 +1,4 @@
+import { applySettlement } from './settlementService';
 import { holdStock, CHECKOUT_HOLD_MINUTES } from './inventoryService';
 import { prisma } from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
@@ -527,51 +528,9 @@ export class TransactionService {
         await ReferralService.checkReferralBonuses(merchantId, tx);
       }
 
-      // 4e. Handle Merchant-to-Merchant (M2M) Obligation Tracking
-      const consumer = await tx.user.findUnique({ where: { id: neighborId } });
-      if (consumer?.role === 'MERCHANT') {
-        const consumerMerchant = await tx.merchant.findUnique({ where: { userId: neighborId } });
-        if (consumerMerchant) {
-          await tx.merchantObligation.create({
-            data: {
-              debtorMerchantId: consumerMerchant.id,
-              creditorMerchantId: merchantId,
-              amount: merchantNet,
-              transactionId: transaction.id
-            }
-          });
-        }
-      }
-
-      // 5. Update Community Initiative or Fund if discount waived
-      if (discountWaived) {
-        const waivedAmount = neighborDiscount;
-        if (waivedToInitiativeId) {
-          await tx.communityInitiative.update({
-            where: { id: waivedToInitiativeId },
-            data: {
-              currentFunding: { increment: waivedAmount }
-            }
-          });
-        } else if (waivedToFundId) {
-          // Use CommunityFundService logic within the same transaction if possible
-          // For simplicity, let's just create the contribution and update the fund directly here
-          await tx.fundContribution.create({
-            data: {
-              userId: neighborId,
-              fundId: waivedToFundId,
-              amount: waivedAmount,
-              source: 'waived_discount'
-            }
-          });
-          await tx.communityFund.update({
-            where: { id: waivedToFundId },
-            data: {
-              totalCapital: { increment: waivedAmount }
-            }
-          });
-        }
-      }
+      // 4e. A project's share of a waived discount, merchant-to-merchant records
+      // and the rest follow PAYMENT. For a card sale the webhook applies them.
+      if (settledNow) await applySettlement(tx, transaction);
 
       // Build the Local Dollar Graph edge from the TRUE settlement snapshot. Written
       // post-commit (below) so a graph-write issue can never roll back the sale.
@@ -621,16 +580,19 @@ export class TransactionService {
       };
     }, { timeout: 20_000, maxWait: 10_000 }) as { transaction: any; stripeUrl: string | undefined; ldg: EdgeInput; breakdown: any };
 
-    // Local Dollar Graph: persist the dollar's full path (best-effort, idempotent).
-    LocalDollarGraphService.record(txResult.ldg);
-
-    // Post-commit compliance tracking (non-blocking)
     const { transaction: committedTx, breakdown } = txResult;
-    TaxReportingService.trackTransaction(
-      committedTx.merchantId,
-      Number(committedTx.grossAmount)
-    ).catch(() => {});
-    CdfiPackagingService.evaluateMerchantForPackaging(committedTx.merchantId).catch(() => {});
+    // An unpaid sale is not recorded anywhere yet; the webhook does it once paid.
+    if (committedTx.status === 'COMPLETED') {
+      // Local Dollar Graph: persist the dollar's full path (best-effort, idempotent).
+      LocalDollarGraphService.record(txResult.ldg);
+
+      // Post-commit compliance tracking (non-blocking)
+      TaxReportingService.trackTransaction(
+        committedTx.merchantId,
+        Number(committedTx.grossAmount)
+      ).catch(() => {});
+      CdfiPackagingService.evaluateMerchantForPackaging(committedTx.merchantId).catch(() => {});
+    }
     if (committedTx.paymentMethod === 'INTERNAL' || breakdown.neighborPays.equals(0)) {
       DonationReceiptService.createForTransaction(committedTx.id).catch(() => {});
 

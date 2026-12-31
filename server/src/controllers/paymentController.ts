@@ -8,6 +8,7 @@ import { ReferralService } from '../services/referralService';
 import { sendMerchantOrderEmail, sendCustomerReceiptEmail } from '../services/emailService';
 import { payoutTransaction } from '../services/transferService';
 import { TreasuryService } from '../services/treasuryService';
+import { applySettlement, recordSettlement } from '../services/settlementService';
 import { Decimal } from '@prisma/client/runtime/library';
 import { FeatureFlagService } from '../services/featureFlagService';
 
@@ -132,10 +133,13 @@ export const handleWebhook = async (req: Request, res: Response) => {
               tx,
             );
           }
+          await applySettlement(tx, transaction);
         }
 
         return result;
       });
+
+      if (promoted.count > 0) await recordSettlement(transaction);
 
       if (promoted.count === 0 && transaction.status !== 'COMPLETED') {
         logger.warn('[Payment] transaction not promoted to COMPLETED', {

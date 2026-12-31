@@ -87,7 +87,11 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
       const retryResponse = await fetch(url, { ...init, headers });
       if (!retryResponse.ok) {
         const errorData = await retryResponse.json().catch(() => ({}));
-        throw new Error(errorData.error || `API Request failed with status ${retryResponse.status}`);
+        // Same shape as below, so a screen can tell WHY it was refused.
+        throw Object.assign(
+          new Error(errorData.error || `API Request failed with status ${retryResponse.status}`),
+          { status: retryResponse.status, details: errorData },
+        );
       }
       return retryResponse.json();
     }

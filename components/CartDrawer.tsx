@@ -7,6 +7,7 @@ import { calculateOrderTotals } from '../utils/financeEngine';
 import { BrandSubmark } from './BrandAssets';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import { apiClient } from '../services/apiClient';
+import { authService } from '../services/authService';
 
 interface Props {
   isOpen: boolean; onClose: () => void;
@@ -44,6 +45,13 @@ export const CartDrawer: React.FC<Props> = ({
   const [noCauseError, setNoCauseError] = useState<string | null>(null);
 
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  // Set when the only thing in the way is an unconfirmed email address.
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
+  const [linkNote, setLinkNote] = useState<string | null>(null);
+  const sendNewLink = async () => {
+    try { setLinkNote((await authService.resendVerification()).message); }
+    catch (err: any) { setLinkNote(err?.message || 'We could not send the link just now. Please try again.'); }
+  };
 
   // One item is paid for at a time. With several in the basket the shopper picks
   // which, and every figure below is for that item alone, so the total on screen
@@ -64,6 +72,8 @@ export const CartDrawer: React.FC<Props> = ({
 
   const handleCheckoutClick = () => {
     setCheckoutError(null);
+    setNeedsConfirmation(false);
+    setLinkNote(null);
     // Every purchase directs a share to a nonprofit, so there is nothing
     // sensible to submit without one. Refuse clearly instead of dereferencing
     // null, which is what this did before and why no order could be placed.
@@ -135,6 +145,7 @@ export const CartDrawer: React.FC<Props> = ({
           if (result === 'complete') onClose();
         })
         .catch((err: any) => {
+          setNeedsConfirmation(err?.details?.reason === 'EMAIL_NOT_CONFIRMED');
           setCheckoutError(err?.message || 'We could not start the payment. You have not been charged. Please try again.');
         })
         .finally(() => setIsProcessing(false));
@@ -457,8 +468,16 @@ export const CartDrawer: React.FC<Props> = ({
               )}
               {(noCauseError || checkoutError) && (
                 <p role="alert" className="text-sm font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
-                  {noCauseError || checkoutError}
+                  {noCauseError || (needsConfirmation
+                    ? 'Please confirm your email address before you buy. Open the link we sent you, then come back and press Place Order. Your basket is saved.'
+                    : checkoutError)}
                 </p>
+              )}
+              {needsConfirmation && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <button type="button" onClick={sendNewLink} className="border border-slate-300 text-slate-700 px-5 py-3 rounded-xl text-xs font-bold hover:border-black">Send me a new link</button>
+                  {linkNote && <p role="status" className="text-sm text-slate-600 flex-1">{linkNote}</p>}
+                </div>
               )}
               <div className="flex justify-between items-end">
                  <div>

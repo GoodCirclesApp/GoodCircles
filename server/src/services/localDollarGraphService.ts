@@ -114,14 +114,18 @@ export class LocalDollarGraphService {
       SELECT t."id"
       FROM "Transaction" t
       LEFT JOIN "LocalDollarEdge" e ON e."transactionId" = t."id"
-      WHERE e."id" IS NULL
+      WHERE e."id" IS NULL AND t."status" = 'COMPLETED'
       ORDER BY t."createdAt" ASC
       LIMIT ${limit}
     `);
-    if (missing.length === 0) return 0;
+    return this.writeEdges(missing.map((m) => m.id), 'reconciled');
+  }
 
+  /** Build and write the record for these sales. Paid sales only, and never twice. */
+  static async writeEdges(ids: string[], source: 'settlement' | 'reconciled'): Promise<number> {
+    if (ids.length === 0) return 0;
     const txs = await prisma.transaction.findMany({
-      where: { status: 'COMPLETED', id: { in: missing.map((m) => m.id) } },
+      where: { status: 'COMPLETED', id: { in: ids } },
       include: { merchant: true, nonprofit: true, productService: true },
     });
 
@@ -133,7 +137,7 @@ export class LocalDollarGraphService {
       const input: EdgeInput = {
         transactionId: t.id,
         occurredAt: t.createdAt,
-        source: 'reconciled',
+        source,
         neighborId: t.neighborId,
         consumerState: t.consumerState,
         merchantId: t.merchantId,
@@ -150,7 +154,8 @@ export class LocalDollarGraphService {
         grossAmount: t.grossAmount,
         discountAmount: t.discountAmount,
         // COGS isn't stored on Transaction — use the current product cost (reconciled snapshot).
-        cogs: t.productService?.cogs ?? 0,
+        // Per unit, so multiplied by how many were bought.
+        cogs: num(t.productService?.cogs) * t.quantity,
         merchantNet: t.merchantNet,
         nonprofitShare: t.nonprofitShare,
         platformFee: t.platformFee,
