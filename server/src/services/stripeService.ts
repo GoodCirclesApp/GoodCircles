@@ -191,6 +191,8 @@ export const createCheckoutSession = async (params: {
   metadata: any;
   successUrl: string;
   cancelUrl: string;
+  /** Close the payment page after this long. Stripe's minimum is 30. Omitted means Stripe's 24 hours. */
+  expiresInMinutes?: number;
 }) => {
   const stripe = getStripe();
 
@@ -220,6 +222,9 @@ export const createCheckoutSession = async (params: {
     metadata: params.metadata,
     success_url: params.successUrl,
     cancel_url: params.cancelUrl,
+    ...(params.expiresInMinutes
+      ? { expires_at: Math.floor(Date.now() / 1000) + params.expiresInMinutes * 60 }
+      : {}),
   });
 
   return session;

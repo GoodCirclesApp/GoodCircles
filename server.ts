@@ -15,6 +15,8 @@ import { createServer as createViteServer } from 'vite';
 import authRoutes from './server/src/routes/authRoutes';
 import emailRoutes from './server/src/routes/emailRoutes';
 import neighborRoutes from './server/src/routes/neighborRoutes';
+import inventoryLinkRoutes from './server/src/routes/inventoryLinkRoutes';
+import { sweepExpiredHolds } from './server/src/services/inventoryService';
 import merchantRoutes from './server/src/routes/merchantRoutes';
 import marketplaceRoutes from './server/src/routes/marketplaceRoutes';
 import nonprofitRoutes from './server/src/routes/nonprofitRoutes';
@@ -215,6 +217,8 @@ async function startServer() {
   app.use('/api/inbound/webhook', express.raw({ type: 'application/json' }));
   app.use('/api/email/webhook/resend', express.raw({ type: 'application/json' }));
 
+  // A full stock list is larger than the default 100 KB allowance.
+  app.use(['/api/merchant/inventory', '/api/inventory-link'], express.json({ limit: '1mb' }));
   app.use(express.json());
 
   // ══════════════════════════════════════════════════════════════
@@ -225,6 +229,7 @@ async function startServer() {
   app.use('/api/email', emailRoutes);
   app.use('/api/neighbor', neighborRoutes);
   app.use('/api/merchant', merchantRoutes);
+  app.use('/api/inventory-link', inventoryLinkRoutes);
   app.use('/api/marketplace', marketplaceRoutes);
   app.use('/api/nonprofit', nonprofitRoutes);
   app.use('/api/payment', paymentRoutes);
@@ -641,6 +646,13 @@ async function startServer() {
         console.error('[Server] Error in regional metrics aggregation:', err);
       }
     }, 24 * 60 * 60 * 1000);
+
+    // Stock set aside for shoppers who closed the payment page without paying.
+    const sweepHolds = () => sweepExpiredHolds()
+      .then((n) => { if (n > 0) console.log(`[Server] Inventory: released ${n} unpaid hold(s).`); })
+      .catch((err) => console.error('[Server] Inventory sweep error:', err));
+    setTimeout(sweepHolds, 15_000);
+    setInterval(sweepHolds, 5 * 60 * 1000);
 
     // Error-log retention: prune entries older than 30 days, daily.
     setInterval(async () => {

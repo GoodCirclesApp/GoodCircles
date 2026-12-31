@@ -38,6 +38,8 @@ export const ProductDetailModal: React.FC<Props> = ({
   currentUserId,
 }) => {
   const [quantity, setQuantity] = useState(1);
+  const maxQuantity = product?.stock?.left || 999;
+  useEffect(() => { setQuantity(1); }, [product?.id]);
   const [selectedDate, setSelectedDate] = useState(format(addDays(new Date(), 1), 'yyyy-MM-dd'));
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
@@ -185,6 +187,12 @@ export const ProductDetailModal: React.FC<Props> = ({
               </div>
             </div>
 
+            {product.type === 'PRODUCT' && product.stock?.soldOut && (
+              <p className="text-sm font-bold text-red-700 bg-red-50 border border-red-200 rounded-2xl px-5 py-4">Sold out for now. Please check back.</p>
+            )}
+            {product.type === 'PRODUCT' && !product.stock?.soldOut && product.stock?.left != null && (
+              <p className="text-sm font-bold text-[#7a5d20] bg-[#C2A76F]/10 border border-[#C2A76F]/30 rounded-2xl px-5 py-4">Only {product.stock.left} left.</p>
+            )}
             {product.type === 'PRODUCT' ? (
               <div className="flex items-center gap-4 sm:gap-6 p-4 sm:p-6 bg-slate-50 rounded-3xl border border-slate-100">
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Select Quantity</p>
@@ -201,12 +209,12 @@ export const ProductDetailModal: React.FC<Props> = ({
                     value={quantity}
                     onChange={(e) => {
                       const val = parseInt(e.target.value);
-                      if (!isNaN(val)) setQuantity(Math.max(1, val));
+                      if (!isNaN(val)) setQuantity(Math.min(maxQuantity, Math.max(1, val)));
                     }}
                     className="w-20 py-3 text-lg font-black border-x border-slate-200 text-center outline-none focus:bg-slate-50 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                   <button 
-                    onClick={() => setQuantity(quantity + 1)}
+                    onClick={() => setQuantity(Math.min(maxQuantity, quantity + 1))}
                     className="px-6 py-3 hover:bg-slate-50 text-slate-400 font-black text-xl transition-colors"
                   >
                     +
@@ -250,9 +258,10 @@ export const ProductDetailModal: React.FC<Props> = ({
               {product.type === 'PRODUCT' ? (
                 <button 
                   onClick={() => { onAddToCart(product, quantity); onClose(); }}
-                  className="bg-black text-white font-black py-4 sm:py-5 rounded-2xl sm:rounded-3xl text-[10px] uppercase tracking-widest hover:bg-[#7851A9] transition-all shadow-xl"
+                  disabled={product.stock?.soldOut}
+                  className="disabled:opacity-40 disabled:cursor-not-allowed bg-black text-white font-black py-4 sm:py-5 rounded-2xl sm:rounded-3xl text-[10px] uppercase tracking-widest hover:bg-[#7851A9] transition-all shadow-xl"
                 >
-                  Add {quantity} to Basket
+                  {product.stock?.soldOut ? 'Sold out' : `Add ${quantity} to Basket`}
                 </button>
               ) : (
                 <button 

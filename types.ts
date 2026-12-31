@@ -60,6 +60,8 @@ export interface Product {
   /** Optional: ProductService has no image column yet (HELD-MIGRATION-product-image.md). */
   imageUrl?: string;
   type: ProductType;
+  /** `left` is null when there are plenty, or when the merchant does not count this item. */
+  stock?: { soldOut: boolean; left: number | null };
   regionId?: string;
   latitude?: number;
   longitude?: number;

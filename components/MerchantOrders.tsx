@@ -23,6 +23,7 @@ import { format } from 'date-fns';
 interface MerchantTransaction {
   id: string;
   createdAt: string;
+  quantity?: number;
   paymentMethod: string;
   grossAmount: number;
   merchantNet: number;
@@ -141,7 +142,7 @@ export const MerchantOrders: React.FC = () => {
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="space-y-1 min-w-0">
                       <p className="text-base font-black tracking-tight truncate">
-                        {o.productService?.name ?? 'Item no longer listed'}
+                        {o.productService?.name ?? 'Item no longer listed'}{(o.quantity ?? 1) > 1 ? ` × ${o.quantity}` : ''}
                       </p>
                       <p className="text-xs font-bold text-slate-400">
                         {buyerName(o)} · {format(new Date(o.createdAt), 'd MMM yyyy')} · {o.paymentMethod}

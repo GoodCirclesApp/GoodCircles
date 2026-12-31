@@ -274,12 +274,12 @@ export const handleWebhook = async (req: Request, res: Response) => {
             neighbor: { select: { email: true, firstName: true, lastName: true } },
             merchant: { select: { businessName: true, user: { select: { email: true, firstName: true } } } },
             nonprofit: { select: { orgName: true } },
-            productService: { select: { name: true, cogs: true } },
+            productService: { select: { name: true, cogs: true, trackStock: true, stockQuantity: true } },
           },
         });
         if (fullTx) {
           const fulfillment = fullTx.paymentMethod === 'QR' ? 'In-Store QR Pay' : 'Online Payment';
-          const quantity = Math.max(1, Math.trunc(Number(session.metadata?.quantity)) || 1);
+          const quantity = fullTx.quantity;
           const cogs = Number(fullTx.productService.cogs ?? 0) * quantity;
           // What the neighbor was actually charged. NOT gross - discount: that is
           // only right in PRICE_REDUCTION mode. Waived and PLATFORM_CREDITS modes
@@ -310,6 +310,7 @@ export const handleWebhook = async (req: Request, res: Response) => {
             platformFee: Number(fullTx.platformFee),
             merchantNet: Number(fullTx.merchantNet),
             fulfillmentMethod: fulfillment,
+            stockLeft: fullTx.productService.trackStock ? fullTx.productService.stockQuantity : undefined,
             transactionId: fullTx.id,
           });
           // Customer receipt

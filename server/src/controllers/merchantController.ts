@@ -1,3 +1,4 @@
+import { parseCount } from '../services/inventoryService';
 import { Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
@@ -119,6 +120,8 @@ const listingSchema = z.object({
   // class instead of silently over-charging food.
   taxClass: z.enum(['STANDARD', 'GROCERY', 'EXEMPT']).optional(),
   isActive: z.boolean().optional().default(true),
+  // The merchant's own item code. Blank means none.
+  sku: z.string().trim().max(100).nullish().transform(v => v || null).optional(),
   // A merchant's own photograph. https only, so a page shown to neighbours cannot
   // be made to load mixed content or an arbitrary scheme. Blank means "no photo",
   // which renders the placeholder rather than a borrowed stock image.
@@ -145,6 +148,12 @@ export const createListing = async (req: AuthRequest, res: Response) => {
 
   try {
     const data = listingSchema.parse(req.body);
+    // How many there are, for a merchant who wants the count kept. Only on a new
+    // listing: afterwards it changes on the Inventory screen, where a sale in
+    // progress is accounted for. Omitted means no limit.
+    const opening = data.type === 'PRODUCT' && req.body.stockQuantity !== undefined && req.body.stockQuantity !== null
+      ? parseCount(req.body.stockQuantity)
+      : null;
     const merchant = await prisma.merchant.findUnique({ where: { userId: req.user.id } });
     if (!merchant) return res.status(404).json({ error: 'Merchant profile not found' });
 
@@ -152,6 +161,7 @@ export const createListing = async (req: AuthRequest, res: Response) => {
       data: {
         ...data,
         merchantId: merchant.id,
+        ...(opening === null ? {} : { trackStock: true, stockQuantity: opening }),
         // A merchant who did not choose gets the class their category suggests,
         // which is right far more often than a blanket STANDARD and is visible
         // in the form for them to correct. Only a suggestion -- the category is
@@ -159,6 +169,12 @@ export const createListing = async (req: AuthRequest, res: Response) => {
         taxClass: data.taxClass ?? suggestedTaxClass(data.category),
       },
     });
+
+    if (opening !== null) {
+      await prisma.stockMovement.create({
+        data: { productServiceId: listing.id, merchantId: merchant.id, change: opening, balanceAfter: opening, reason: 'COUNT', note: 'Opening count' },
+      });
+    }
 
     // Non-blocking sentinel checks. Both are deliberately fire-and-forget: a
     // merchant saving a legitimate listing must not have it fail because a
@@ -171,6 +187,8 @@ export const createListing = async (req: AuthRequest, res: Response) => {
     res.status(201).json(listing);
   } catch (err: any) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues });
+    if (err?.code === 'P2002') return res.status(409).json({ error: 'You already use that item code on another item.' });
+    if (err?.statusCode) return res.status(err.statusCode).json({ error: err.message });
     res.status(500).json({ error: err.message });
   }
 };
@@ -236,7 +254,11 @@ export const updateListing = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ error: MARGIN_ERROR });
     }
 
-    const updated = await prisma.productService.update({ where: { id }, data });
+    const updated = await prisma.productService.update({
+      where: { id },
+      // A service has no shelf. Left on, an old count of zero would show it as sold out.
+      data: { ...data, ...(data.type === 'SERVICE' ? { trackStock: false } : {}) },
+    });
 
     const finalPrice = data.price ?? Number(listing.price);
     const finalCategory = data.category ?? listing.category;
@@ -264,6 +286,8 @@ export const updateListing = async (req: AuthRequest, res: Response) => {
     res.json(toJson(updated));
   } catch (err: any) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: err.issues });
+    if (err?.code === 'P2002') return res.status(409).json({ error: 'You already use that item code on another item.' });
+    if (err?.statusCode) return res.status(err.statusCode).json({ error: err.message });
     res.status(500).json({ error: err.message });
   }
 };
@@ -283,7 +307,8 @@ export const deleteListing = async (req: AuthRequest, res: Response) => {
 
     await prisma.productService.update({
       where: { id },
-      data: { isActive: false }
+      // The item code is freed so it can go on a replacement listing.
+      data: { isActive: false, sku: null }
     });
     res.json({ message: 'Listing deactivated' });
   } catch (err: any) {

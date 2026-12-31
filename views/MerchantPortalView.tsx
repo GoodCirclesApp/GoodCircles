@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { LayoutDashboard, Package, Calendar, BarChart3, ShoppingBag, Truck, Heart, Settings, Menu, X, ChevronRight, QrCode, TrendingUp, Lock } from 'lucide-react';
+import { LayoutDashboard, Package, Calendar, BarChart3, ShoppingBag, Truck, Heart, Settings, Menu, X, ChevronRight, QrCode, TrendingUp, Lock, Boxes } from 'lucide-react';
 import { CASH_PAYMENTS_LOCKED } from '../constants';
 import { MerchantDashboard } from '../components/MerchantDashboard';
 import { MerchantListings } from '../components/MerchantListings';
+import { MerchantInventory } from '../components/MerchantInventory';
 import { MerchantBookings } from '../components/MerchantBookings';
 import { MerchantFinancials } from '../components/MerchantFinancials';
 import { MerchantCoop } from '../components/MerchantCoop';
@@ -26,7 +27,7 @@ import { MerchantAdvisor } from '../components/MerchantAdvisor';
 import { MerchantWelcomeKit } from '../components/MerchantWelcomeKit';
 import { merchantService } from '../services/merchantService';
 
-type MerchantSubView = 'DASHBOARD' | 'LISTINGS' | 'MARGIN' | 'ORDERS' | 'BOOKINGS' | 'FINANCIALS' | 'COOP' | 'SUPPLY_CHAIN' | 'BENEFITS' | 'SETTLEMENT' | 'SETTINGS';
+type MerchantSubView = 'DASHBOARD' | 'LISTINGS' | 'INVENTORY' | 'MARGIN' | 'ORDERS' | 'BOOKINGS' | 'FINANCIALS' | 'COOP' | 'SUPPLY_CHAIN' | 'BENEFITS' | 'SETTLEMENT' | 'SETTINGS';
 
 export const MerchantPortalView: React.FC = () => {
   const [activeSubView, setActiveSubView] = useState<MerchantSubView>('DASHBOARD');
@@ -128,6 +129,7 @@ export const MerchantPortalView: React.FC = () => {
   const navItems = [
     { id: 'DASHBOARD', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'LISTINGS', label: 'Marketplace Assets', icon: Package },
+    { id: 'INVENTORY', label: 'Inventory', icon: Boxes },
     { id: 'MARGIN', label: 'Margin Copilot', icon: TrendingUp },
     { id: 'ORDERS', label: 'Order Fulfillment', icon: ShoppingBag },
     { id: 'BOOKINGS', label: 'Service Schedule', icon: Calendar },
@@ -145,6 +147,7 @@ export const MerchantPortalView: React.FC = () => {
     switch (activeSubView) {
       case 'DASHBOARD': return <MerchantDashboard onOpenAdvisor={(query) => { setAdvisorInitialQuery(query); setIsAdvisorOpen(true); }} />;
       case 'LISTINGS': return <MerchantListings />;
+      case 'INVENTORY': return <MerchantInventory />;
       case 'MARGIN': return <MarginCopilot />;
       case 'ORDERS': return <MerchantOrders />;
       case 'BOOKINGS': return <MerchantBookings />;

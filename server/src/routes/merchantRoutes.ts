@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as merchantController from '../controllers/merchantController';
+import * as inventoryController from '../controllers/inventoryController';
 import { authenticateToken, authorizeRole } from '../middleware/authMiddleware';
 import { requireVerified } from '../middleware/verifyMiddleware';
 import { requireConfirmedEmail } from '../middleware/emailConfirmedMiddleware';
@@ -23,6 +24,16 @@ router.get('/listings', merchantController.getMyListings);
 router.post('/listings', requireVerified, requireConfirmedEmail, merchantController.createListing);
 router.put('/listings/:id', requireVerified, requireConfirmedEmail, merchantController.updateListing);
 router.delete('/listings/:id', requireVerified, merchantController.deleteListing);
+
+// Stock. Same rule as listings: a merchant reaches only their own items.
+router.get('/inventory', inventoryController.list);
+router.get('/inventory/history', inventoryController.history);
+router.post('/inventory/import', requireVerified, inventoryController.importCounts);
+router.post('/inventory/return/:transactionId', requireVerified, inventoryController.returnToStock);
+router.get('/inventory/keys', inventoryController.keys);
+router.post('/inventory/keys', requireVerified, requireConfirmedEmail, inventoryController.addKey);
+router.delete('/inventory/keys/:id', inventoryController.removeKey);
+router.put('/inventory/:id', requireVerified, inventoryController.updateItem);
 
 router.get('/transactions', merchantController.getTransactionHistory);
 router.get('/impact', merchantController.getImpactSummary);

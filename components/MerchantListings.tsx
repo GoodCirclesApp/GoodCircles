@@ -29,7 +29,12 @@ export const MerchantListings: React.FC = () => {
     // which is right more often than a blanket standard rate and is what an
     // untouched form should do.
     taxClass: merchantTaxClass(PRODUCT_CATEGORIES[0]),
-    imageUrl: ''
+    imageUrl: '',
+    sku: '',
+    // Counting is on for a new product, because selling something you do not have
+    // is the mistake worth preventing. Made-to-order sellers switch it off.
+    countStock: true,
+    stock: '',
   });
 
   useEffect(() => {
@@ -89,14 +94,17 @@ export const MerchantListings: React.FC = () => {
    */
   const resetForm = () => {
     setEditingId(null);
-    setFormData({ name: '', description: '', price: '', cogs: '', category: PRODUCT_CATEGORIES[0], type: 'PRODUCT' as const, taxClass: merchantTaxClass(PRODUCT_CATEGORIES[0]), imageUrl: '' });
+    setFormData({ name: '', description: '', price: '', cogs: '', category: PRODUCT_CATEGORIES[0], type: 'PRODUCT' as const, taxClass: merchantTaxClass(PRODUCT_CATEGORIES[0]), imageUrl: '', sku: '', countStock: true, stock: '' });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const { countStock, stock, ...rest } = formData;
+      const counts = !editingId && formData.type === 'PRODUCT' && countStock;
       const payload = {
-        ...formData,
+        ...rest,
+        ...(counts ? { stockQuantity: parseInt(stock, 10) } : {}),
         price: parseFloat(formData.price),
         cogs: parseFloat(formData.cogs),
       };
@@ -201,6 +209,9 @@ export const MerchantListings: React.FC = () => {
                     here and take the whole portal down with it. */}
                 <p className="text-sm font-black italic">${Number(l.price ?? 0).toFixed(2)}</p>
                 <p className="text-[10px] font-medium text-slate-400">COGS: ${Number(l.cogs ?? 0).toFixed(2)}</p>
+                {l.trackStock && (
+                  <p className={`text-xs font-bold ${l.stockQuantity === 0 ? 'text-red-700' : 'text-slate-600'}`}>{l.stockQuantity === 0 ? 'Sold out' : `${l.stockQuantity} in stock`}</p>
+                )}
               </div>
               <div className="flex gap-2">
                 <button 
@@ -217,7 +228,10 @@ export const MerchantListings: React.FC = () => {
                       // Shows what the listing is actually rated at, so editing
                       // a product is how an existing one gets corrected.
                       taxClass: ((l as any).taxClass === 'GROCERY' ? 'GROCERY' : 'STANDARD') as MerchantTaxClass,
-                      imageUrl: l.imageUrl
+                      imageUrl: l.imageUrl || '',
+                      sku: l.sku || '',
+                      countStock: !!l.trackStock,
+                      stock: String(l.stockQuantity ?? ''),
                     });
                     setIsAdding(true);
                   }}
@@ -335,6 +349,40 @@ export const MerchantListings: React.FC = () => {
                       placeholder="0.00"
                     />
                  </div>
+                 {formData.type === 'PRODUCT' && (
+                   <div className="space-y-2">
+                      <label htmlFor="merchantli-stock" className="text-[10px] font-black text-slate-400 uppercase ml-2">How many do you have?</label>
+                      {editingId ? (
+                        <p className="p-5 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-medium text-slate-600">
+                          {formData.countStock ? `${formData.stock} available now.` : 'Not counted.'} Change this on the Inventory screen.
+                        </p>
+                      ) : (
+                        <>
+                          <input id="merchantli-stock"
+                            type="number" min="0" step="1" inputMode="numeric"
+                            required={formData.countStock} disabled={!formData.countStock}
+                            value={formData.countStock ? formData.stock : ''} onChange={e => setFormData({...formData, stock: e.target.value})}
+                            className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none disabled:opacity-40"
+                            placeholder={formData.countStock ? '0' : 'No limit'}
+                          />
+                          <label className="flex items-center gap-2 ml-2 text-xs font-medium text-slate-600">
+                            <input type="checkbox" checked={!formData.countStock} onChange={e => setFormData({...formData, countStock: !e.target.checked})} className="w-4 h-4 accent-[#7851A9]" />
+                            I make these to order, so there is no limit
+                          </label>
+                        </>
+                      )}
+                   </div>
+                 )}
+                 {formData.type === 'PRODUCT' && (
+                   <div className="space-y-2">
+                      <label htmlFor="merchantli-sku" className="text-[10px] font-black text-slate-400 uppercase ml-2">Item code or SKU (optional)</label>
+                      <input id="merchantli-sku" maxLength={100}
+                        value={formData.sku} onChange={e => setFormData({...formData, sku: e.target.value})}
+                        className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold outline-none"
+                        placeholder="e.g. QUILT-01"
+                      />
+                   </div>
+                 )}
                  <div className="space-y-2">
                     <label className="text-[10px] font-black text-slate-400 uppercase ml-2">Photo</label>
                     <div className="relative group">

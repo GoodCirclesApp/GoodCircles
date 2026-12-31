@@ -202,6 +202,11 @@ export const MarketplaceView: React.FC<Props> = ({
                         <span className="text-[8px] font-black text-white uppercase tracking-widest">In-House</span>
                       </div>
                     </div>
+                    {p.stock && (p.stock.soldOut || p.stock.left !== null) && (
+                      <div className={`absolute bottom-2 right-2 px-3 py-1.5 rounded-lg shadow-sm text-xs font-bold ${p.stock.soldOut ? 'bg-black text-white' : 'bg-white text-[#7a5d20]'}`}>
+                        {p.stock.soldOut ? 'Sold out' : `Only ${p.stock.left} left`}
+                      </div>
+                    )}
                     <div className="absolute top-3 right-3 flex flex-col gap-1.5 items-end">
                       {/* Nonprofit impact badge (replaces generic "10% Reward") */}
                       <div className="bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-xl border border-[#C2A76F]/30 shadow-sm flex items-center gap-1.5">

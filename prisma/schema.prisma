@@ -287,6 +287,42 @@ model Merchant {
   cogsSuggestions           CogsSuggestion[]
   cdfiPackages              MerchantCdfiPackage[]
   cogsChangeLogs            CogsChangeLog[]
+  stockMovements            StockMovement[]
+  inventoryKeys             InventoryKey[]
+}
+
+/// One change to one product's count, and why. Append-only.
+model StockMovement {
+  id               String         @id @default(uuid())
+  productServiceId String
+  productService   ProductService @relation(fields: [productServiceId], references: [id], onDelete: Cascade)
+  merchantId       String
+  merchant         Merchant       @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  change           Int
+  balanceAfter     Int
+  /// HELD | RELEASED | RETURNED | COUNT | IMPORT | LINK
+  reason           String
+  transactionId    String?
+  note             String?
+  createdAt        DateTime       @default(now())
+
+  @@index([productServiceId, createdAt])
+  @@index([merchantId, createdAt])
+}
+
+/// Lets a merchant's own inventory system send counts. Only a hash is kept.
+model InventoryKey {
+  id         String    @id @default(uuid())
+  merchantId String
+  merchant   Merchant  @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  label      String
+  keyHash    String    @unique
+  keyHint    String
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([merchantId])
 }
 
 model DataCoopMember {
@@ -492,6 +528,16 @@ model ProductService {
   taxClass           String              @default("STANDARD")
   upc                String? // Universal Product Code — used for affiliate deduplication
   imageUrl           String? // merchant-supplied product photograph; null renders a placeholder
+  /// The merchant's own item code. Used to match rows from another system.
+  sku                String?
+  /// Off means "no limit", for services, made-to-order goods and anyone who has
+  /// not chosen to count.
+  trackStock         Boolean             @default(false)
+  /// Available to sell right now. Anything a shopper is paying for has already
+  /// been taken out. Never negative: a database CHECK enforces it.
+  stockQuantity      Int                 @default(0)
+  /// At or below this the merchant sees "running low".
+  lowStockAt         Int                 @default(3)
   isActive           Boolean             @default(true)
   createdAt          DateTime            @default(now())
   transactions       Transaction[]
@@ -500,6 +546,9 @@ model ProductService {
   priceSentinelFlags PriceSentinelFlag[]
   cogsSuggestions    CogsSuggestion[]
   cogsChangeLogs     CogsChangeLog[]
+  stockMovements     StockMovement[]
+
+  @@unique([merchantId, sku])
 }
 
 model Transaction {
@@ -512,6 +561,11 @@ model Transaction {
   productService       ProductService       @relation(fields: [productServiceId], references: [id])
   nonprofitId          String
   nonprofit            Nonprofit            @relation(fields: [nonprofitId], references: [id])
+  /// How many were bought. grossAmount already covers all of them.
+  quantity             Int                  @default(1)
+  /// Units taken out of stock for this sale. Set back to 0 when they are returned,
+  /// which is what stops the same units being put back twice.
+  stockHeld            Int                  @default(0)
   grossAmount          Decimal
   discountAmount       Decimal              @default(0)
   nonprofitShare       Decimal              @default(0)

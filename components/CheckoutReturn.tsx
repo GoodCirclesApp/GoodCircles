@@ -36,6 +36,8 @@ export const CheckoutReturn: React.FC<Props> = ({ setCart, onOpenBasket }) => {
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
+    const order = new URLSearchParams(window.location.search).get('order');
+    if (arrival?.kind === 'cancel' && order) marketplaceService.releaseCheckout(order).catch(() => {});
     if (arrival?.kind !== 'success') return;
     let stopped = false;
     let polls = 0;

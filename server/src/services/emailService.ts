@@ -245,6 +245,8 @@ export async function sendMerchantOrderEmail(opts: {
   merchantNet: number;         // cogs + 89% of netProfit
   fulfillmentMethod: string;
   bookingDate?: string;
+  /** Units still available, for items the merchant counts. */
+  stockLeft?: number;
   transactionId: string;
 }): Promise<boolean> {
   const fulfillment = opts.bookingDate
@@ -265,6 +267,7 @@ export async function sendMerchantOrderEmail(opts: {
     ${emailTable([
       ['Product / Service', `${opts.productName} × ${opts.quantity}`],
       ['Fulfillment',       fulfillment],
+      ...(opts.stockLeft === undefined ? [] : [['Left in stock', opts.stockLeft === 0 ? 'None. This item now shows as sold out.' : String(opts.stockLeft)] as [string, string]]),
     ])}
 
     <p style="font-size:13px;font-weight:700;color:${B.purple};text-transform:uppercase;letter-spacing:0.5px;margin:24px 0 8px;">Customer</p>

@@ -1,3 +1,4 @@
+import { withPublicStock } from '../services/inventoryService';
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 
@@ -100,7 +101,7 @@ export const unifiedSearch = async (req: Request, res: Response) => {
       // cogs deliberately absent: search returned every merchant's cost of
       // goods to anyone who typed a query. See marketplaceController.
       internal: internalResults.map(({ cogs: _cogs, ...p }) => ({
-        ...p,
+        ...withPublicStock(p),
         resultType: 'INTERNAL' as const,
         price: Number(p.price),
       })),

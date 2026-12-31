@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { TransactionService, parseQuantity } from '../services/transactionService';
 import { logger } from '../utils/logger';
+import { publicStock, withPublicStock, releaseCheckout, releaseOwnEarlierAttempts } from '../services/inventoryService';
 import { AvailabilityService } from '../services/availabilityService';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { sendCustomerReceiptEmail, sendMerchantOrderEmail } from '../services/emailService';
@@ -123,6 +124,8 @@ export const searchMarketplace = async (req: Request, res: Response) => {
         // 5%. That is the display-versus-charge gap, and the only reason it has not
         // bitten is that nothing has built a cart from this endpoint yet.
         taxClass: listing.taxClass,
+        // Sold out, or how few are left. Never the full count.
+        stock: publicStock(listing),
         merchantId: listing.merchantId,
         merchantName: listing.merchant?.businessName || 'Local Merchant',
         // The merchant's own photograph, or null -> the client renders a
@@ -305,7 +308,7 @@ export const getListingDetail = async (req: Request, res: Response) => {
     // opened a product page. The fields a product page needs are named instead.
     const { cogs: _cogs, ...listingWithoutCost } = listing as typeof listing & { cogs: unknown };
     res.json({
-      ...listingWithoutCost,
+      ...withPublicStock(listingWithoutCost),
       merchantName: listing.merchant?.businessName || 'Local Merchant',
       imageUrl: listing.imageUrl ?? null,
       priceBreakdown: {
@@ -468,6 +471,8 @@ export const checkout = async (req: AuthRequest, res: Response) => {
       // so a $50 credit against a $15 first item carries $35 to the next item
       // instead of being dropped on the floor.
       const creditsForItem = remainingCredits;
+
+      await releaseOwnEarlierAttempts(req.user.id, item.productServiceId);
 
       const result = await TransactionService.processTransaction({
         neighborId: req.user.id,
@@ -637,6 +642,26 @@ export const getCheckoutStatus = async (req: AuthRequest, res: Response) => {
     });
   } catch {
     res.status(500).json({ error: 'We could not check that order just now.' });
+  }
+};
+
+/**
+ * The shopper backed out of the payment page. Closes it and puts anything set
+ * aside for them back on the shelf now, rather than half an hour from now.
+ */
+export const releaseMyCheckout = async (req: AuthRequest, res: Response) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const mine = await prisma.transaction.findFirst({
+      // A booked service is cancelled through the booking, not here.
+      where: { id: String(req.params.id), neighborId: req.user.id, booking: { is: null } },
+      select: { id: true },
+    });
+    if (!mine) return res.status(404).json({ error: 'We could not find that order.' });
+    res.json({ result: await releaseCheckout(mine.id) });
+  } catch {
+    // Not the shopper's problem: the sweep closes it shortly.
+    res.status(202).json({ result: 'unknown' });
   }
 };
 

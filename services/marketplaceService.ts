@@ -69,6 +69,10 @@ export interface CheckoutStatus {
 }
 
 export const marketplaceService = {
+  /** The shopper backed out of the payment page: put anything held for them back. */
+  async releaseCheckout(orderId: string): Promise<{ result: string }> {
+    return apiClient.post(`/marketplace/checkout/${encodeURIComponent(orderId)}/release`, {});
+  },
   async checkoutStatus(sessionId: string): Promise<CheckoutStatus> {
     return apiClient.get<CheckoutStatus>('/marketplace/checkout/status', { session_id: sessionId });
   },

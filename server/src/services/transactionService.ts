@@ -1,3 +1,4 @@
+import { holdStock, CHECKOUT_HOLD_MINUTES } from './inventoryService';
 import { prisma } from '../lib/prisma';
 import { Decimal } from '@prisma/client/runtime/library';
 import { GC_DISCOUNT_RATE, NONPROFIT_RATE, PLATFORM_RATE, roundCents } from '../lib/splitRates';
@@ -403,6 +404,7 @@ export class TransactionService {
           merchantId,
           productServiceId,
           nonprofitId,
+          quantity,
           grossAmount,
           discountAmount: neighborDiscount,
           nonprofitShare,
@@ -442,6 +444,8 @@ export class TransactionService {
       });
 
       let stripeUrl: string | undefined;
+      // A cancellation fee or a booked service takes nothing off a shelf.
+      const takesStock = amountOverride === undefined && product.type === 'PRODUCT';
 
       // 4. Handle Payment Processing
       // INTERNAL settlement -- moving a balance the platform held for the
@@ -470,6 +474,11 @@ export class TransactionService {
           await assertAccountReady(product.merchant.stripeAccountId, 'merchant');
           await assertAccountReady(nonprofit.stripeAccountId, 'nonprofit');
 
+          // Set the units aside before the shopper is sent to pay. After the
+          // checks above so the product row is locked as briefly as possible;
+          // inside this transaction so a failure below puts them straight back.
+          if (takesStock) await holdStock(tx, product, transaction.id, quantity);
+
           const session = await createCheckoutSession({
             // The CARD price, not the cash price. Charging the cash price left
             // the platform paying ~2.9% + 30c out of a 1%-of-net-profit share.
@@ -486,7 +495,9 @@ export class TransactionService {
               quantity: String(quantity),
             },
             successUrl: `${process.env.APP_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-            cancelUrl: `${process.env.APP_URL}/checkout/cancel`,
+            cancelUrl: `${process.env.APP_URL}/checkout/cancel?order=${transaction.id}`,
+            // An open payment page holds stock, so it cannot stay open all day.
+            ...(takesStock && product.trackStock ? { expiresInMinutes: CHECKOUT_HOLD_MINUTES } : {}),
           });
           stripeUrl = session.url || undefined;
           // Persist the Stripe session id for refunds + reconciliation (PI/charge set in the webhook).
@@ -495,6 +506,7 @@ export class TransactionService {
             data: { stripeCheckoutSessionId: session.id },
           });
         } else {
+          if (takesStock) await holdStock(tx, product, transaction.id, quantity);
           // If neighbor pays 0 (due to credits), we can mark it as paid immediately
           logger.info('[Transaction] paid in full via platform credits', {
             transactionId: transaction.id,

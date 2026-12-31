@@ -98,6 +98,11 @@ export function useCartStore() {
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   const addToCart = (product: Product, quantity: number = 1) => {
+    // The server has the final say at checkout. This only saves a wasted trip.
+    if (product.stock?.soldOut) {
+      showToast(`${product.name} is sold out`, 'error');
+      return;
+    }
     setCart(prev => {
       const existing = prev.find(i => i.product.id === product.id);
       if (existing) {
