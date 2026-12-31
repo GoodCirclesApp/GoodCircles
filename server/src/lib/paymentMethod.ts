@@ -1,3 +1,5 @@
+import { CASH_LOCKED_MESSAGE } from '../../../constants';
+
 /**
  * One place that decides what a payment method means.
  *
@@ -44,8 +46,8 @@ const ALIASES: Record<string, SettlementMethod> = {
  * Refused explicitly rather than silently, which is how CARD became free.
  */
 const NOT_COLLECTIBLE_ONLINE: Record<string, string> = {
-  CASH: 'Cash is collected in person, so it cannot be used for an online checkout.',
-  QR: 'In-person QR payment is not available yet; it settles through Stripe Connect once that is live.',
+  CASH: `${CASH_LOCKED_MESSAGE} Please pay by card.`,
+  QR: `${CASH_LOCKED_MESSAGE} Please pay by card.`,
   BALANCE: 'Paying from a Good Circles balance is no longer available. Please pay by card.',
   WALLET: 'Paying from a Good Circles balance is no longer available. Please pay by card.',
   INTERNAL: 'Paying from a Good Circles balance is no longer available. Please pay by card.',

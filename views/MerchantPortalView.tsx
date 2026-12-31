@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { LayoutDashboard, Package, Calendar, BarChart3, ShoppingBag, Truck, Heart, Settings, Menu, X, ChevronRight, QrCode, TrendingUp } from 'lucide-react';
+import { LayoutDashboard, Package, Calendar, BarChart3, ShoppingBag, Truck, Heart, Settings, Menu, X, ChevronRight, QrCode, TrendingUp, Lock } from 'lucide-react';
+import { CASH_PAYMENTS_LOCKED } from '../constants';
 import { MerchantDashboard } from '../components/MerchantDashboard';
 import { MerchantListings } from '../components/MerchantListings';
 import { MerchantBookings } from '../components/MerchantBookings';
@@ -131,7 +132,9 @@ export const MerchantPortalView: React.FC = () => {
     { id: 'ORDERS', label: 'Order Fulfillment', icon: ShoppingBag },
     { id: 'BOOKINGS', label: 'Service Schedule', icon: Calendar },
     { id: 'FINANCIALS', label: 'Financial Reports', icon: BarChart3 },
-    { id: 'SETTLEMENT', label: 'Settle a Cash Sale', icon: QrCode },
+    CASH_PAYMENTS_LOCKED
+      ? { id: 'SETTLEMENT', label: 'Cash Sales (locked)', icon: Lock }
+      : { id: 'SETTLEMENT', label: 'Settle a Cash Sale', icon: QrCode },
     { id: 'COOP', label: 'Co-op Purchasing', icon: ShoppingBag },
     { id: 'SUPPLY_CHAIN', label: 'Supply Chain Node', icon: Truck },
     { id: 'BENEFITS', label: 'Collective Benefits', icon: Heart },
@@ -148,7 +151,7 @@ export const MerchantPortalView: React.FC = () => {
       case 'FINANCIALS': return <MerchantFinancials />;
       case 'SETTLEMENT': return (
         <>
-          {listingsLoadFailed && (
+          {listingsLoadFailed && !CASH_PAYMENTS_LOCKED && (
             <div className="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold">
               Your listings could not be loaded, so a scanned code cannot be matched to a purchase. Reload the page before settling a sale.
             </div>

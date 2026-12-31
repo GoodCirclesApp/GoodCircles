@@ -3,6 +3,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { BrandSubmark } from './BrandAssets';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { Check, ChevronRight } from 'lucide-react';
+import { CashLockedNotice } from './CashLockedNotice';
+import { CASH_PAYMENTS_LOCKED } from '../constants';
 
 interface Product {
   id: string;
@@ -18,7 +20,11 @@ interface Props {
 
 type Step = 'SCAN' | 'SELECT_PRODUCT' | 'RESULT';
 
-export const HandshakeScanner: React.FC<Props> = ({ onVerify, onCancel, products = [] }) => {
+/** While cash is locked no camera opens and no code is taken, wherever this is used. */
+export const HandshakeScanner: React.FC<Props> = (props) =>
+  CASH_PAYMENTS_LOCKED ? <CashLockedNotice onBack={props.onCancel} /> : <CashScanner {...props} />;
+
+const CashScanner: React.FC<Props> = ({ onVerify, onCancel, products = [] }) => {
   const [step, setStep] = useState<Step>('SCAN');
   const [token, setToken] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<string>('');

@@ -7,6 +7,7 @@ import { sendCustomerReceiptEmail, sendMerchantOrderEmail } from '../services/em
 import { normalizePaymentMethod } from '../lib/paymentMethod';
 import { GC_DISCOUNT_RATE, NONPROFIT_RATE, PLATFORM_RATE, neighborPaysFromTransaction } from '../lib/splitRates';
 import { cardPriceFromCashPrice } from '../lib/cardPricing';
+import { CASH_PAYMENTS_LOCKED } from '../../../constants';
 
 /**
  * Product imagery comes from the merchant, or it is absent.
@@ -323,25 +324,28 @@ export const getListingDetail = async (req: Request, res: Response) => {
         // payWithBalance / savingsWithBalance described paying from a custodial
         // balance, removed on 22 December 2026. Cash is the remaining way to
         // pay the lower price, and it is settled in person.
-        payWithCash: {
-          processingFee: 0,
-          total: Math.round(memberPrice * 100) / 100,
-        },
-        savingsWithCash: cardProcessingFee,
+        // Not offered while cash is locked: a price nobody can pay is not a price.
+        ...(CASH_PAYMENTS_LOCKED ? {} : {
+          payWithCash: {
+            processingFee: 0,
+            total: Math.round(memberPrice * 100) / 100,
+          },
+          savingsWithCash: cardProcessingFee,
+        }),
 
         // What a refund returns, stated before the buyer pays rather than
         // discovered afterwards. Stripe's dispute guidance asks for the refund
         // policy as it appeared AT CHECKOUT, so these figures have to be on the
         // page the buyer sees, not only in the terms.
         refundTerms: {
-          basis: 'cash price',
+          basis: 'price before card processing',
           refundIfReturned: Math.round((memberPrice - nonprofitShare) * 100) / 100,
           nonRefundable: {
             nonprofitContribution: Math.round(nonprofitShare * 100) / 100,
             cardCost: cardProcessingFee,
           },
           summary:
-            `If you return this, we refund the cash price less your nonprofit contribution: ` +
+            `If you return this, we refund the price before card processing, less your nonprofit contribution: ` +
             `$${(memberPrice - nonprofitShare).toFixed(2)}. Your $${nonprofitShare.toFixed(2)} ` +
             `contribution has already gone to the nonprofit you elected and is not returned, ` +
             `and the $${cardProcessingFee.toFixed(2)} card cost is not returned.`,

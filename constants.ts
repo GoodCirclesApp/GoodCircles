@@ -1,6 +1,21 @@
 
 import { Community, FiscalPolicy } from './types';
 
+/**
+ * THE CASH LOCK. Every cash and in-person QR path, on the server and on screen,
+ * reads this one value. It is code and not a feature flag on purpose: a switch in
+ * the admin portal can be thrown by accident, or by whoever steals an admin login.
+ *
+ * Do not set it to false until settlement is built (what a merchant owes on a cash
+ * sale is collected through Stripe, never from a held balance) and the legal and
+ * sales-tax reviews are done. The checklist is "Cash payments: lock and unlock plan".
+ */
+export const CASH_PAYMENTS_LOCKED: boolean = true;
+
+/** Said the same way everywhere. No date, because there is not one yet. */
+export const CASH_LOCKED_MESSAGE =
+  'Cash settlement is still in development and under compliance review. We intend to release it at a later date.';
+
 export const GC_DISCOUNT_RATE = 0.10;
 export const DONATION_RATE = 0.10;
 export const PLATFORM_FEE_RATE = 0.01;
@@ -148,7 +163,7 @@ const FAQ_CORE: FAQItem[] = [
     id: 'core-2',
     category: 'CORE',
     question: 'What is the 10/10/1 model?',
-    answer: 'It\'s our simple three-part rule. (1) You get up to 10% off every purchase — the full 10% paying by cash or bank, a little less by card, which carries the card processing cost. (2) The merchant donates 10% of their profit to your chosen nonprofit. (3) A 1% fee keeps the platform running. For example: buy a $100 service, pay $90, and roughly $7.50 flows to your chosen nonprofit. No extra steps. It happens automatically.'
+    answer: 'It\'s our simple three-part rule. (1) You get 10% off the listed price of every purchase. Card processing is included in the total you see before you pay, so the saving at checkout is a little under 10%. (2) The merchant donates 10% of their profit to your chosen nonprofit. (3) A 1% fee keeps the platform running. For example: buy a $100 service, pay $90, and roughly $7.50 flows to your chosen nonprofit. No extra steps. It happens automatically.'
   },
   {
     id: 'core-3',
@@ -438,13 +453,13 @@ const FAQ_FEATURES_MERCHANT: FAQItem[] = [
     id: 'feat-merch-2',
     category: 'MERCHANT',
     question: 'What is the Merchant Welcome Kit?',
-    answer: 'The first time you log in to your merchant account, a Welcome Kit panel opens automatically. It walks you through four tabs: Welcome (overview of the 10/10/1 model and your role), Digital Presence (your live brand badge and shareable link you can post to social media), In-Store Materials (window decal mockup and QR tent card — print-ready assets coming at launch), and First Steps (a checklist of five actions to take before your first sale). Once you close the kit, it won\'t appear again — but you can revisit these materials from your Settings any time.',
+    answer: 'The first time you log in to your merchant account, a Welcome Kit panel opens automatically. It walks you through four tabs: Welcome (overview of the 10/10/1 model and your role), Digital Presence (your live brand badge and shareable link you can post to social media), In-Store Materials (window decal and counter card designs), and First Steps (a checklist of five actions to take before your first sale). Once you close the kit, it won\'t appear again — but you can revisit these materials from your Settings any time.',
   },
   {
     id: 'feat-merch-3',
     category: 'MERCHANT',
-    question: 'What is the "In-Person QR Pay" option in the merchant portal?',
-    answer: 'In-Person QR Pay lets customers pay you at a physical location using their Good Circles account — no card reader needed. From your Merchant Portal, navigate to the "In-Person QR Pay" tab to display your merchant QR code on screen or a tablet at your counter. Customers open their Good Circles app, select a product from your listings, and tap pay. The 10/10/1 split executes automatically in real time. You can also use the QR Settlement tab to scan a customer\'s one-time payment token instead.',
+    question: 'Can I take cash or QR payments in person?',
+    answer: 'Not yet. ' + CASH_LOCKED_MESSAGE + ' You will see it as Cash Sales, marked locked, in your Merchant Portal. For now, customers standing in your shop or at your stall can buy from your listings on their own phone and pay by card.',
   },
 ];
 

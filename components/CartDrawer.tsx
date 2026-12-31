@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
 import { generateQRSvg } from '../utils/qrCode';
+import { CASH_PAYMENTS_LOCKED, CASH_LOCKED_MESSAGE } from '../constants';
 import { CartItem, Order, Nonprofit, User, FiscalPolicy, CommunityProject } from '../types';
 import { calculateOrderTotals } from '../utils/financeEngine';
 import { BrandSubmark } from './BrandAssets';
@@ -76,6 +77,10 @@ export const CartDrawer: React.FC<Props> = ({
       discountMode: currentUser?.discountMode || 'PRICE_REDUCTION'
     };
 
+    if (paymentMethod === 'CASH' && CASH_PAYMENTS_LOCKED) {
+      setHandshakeError(CASH_LOCKED_MESSAGE);
+      return;
+    }
     if (paymentMethod === 'CASH') {
       // Generate HMAC-signed token from server; display as QR code
       setIsProcessing(true);
@@ -338,10 +343,11 @@ export const CartDrawer: React.FC<Props> = ({
                       active={paymentMethod === 'CARD'} 
                       onClick={() => setPaymentMethod('CARD')}
                       label="Debit/Credit Card" 
-                      desc="Bank service costs are transferred to the neighbor total."
-                      tag="+3.0% Surcharge"
-                      tagColor="bg-[#A20021]"
+                      desc="Card processing is already included in the total below."
                     />
+                    {CASH_PAYMENTS_LOCKED && (
+                      <p className="text-xs text-slate-500 leading-relaxed px-2">{CASH_LOCKED_MESSAGE}</p>
+                    )}
                   </div>
                 </div>
               </>
@@ -365,7 +371,7 @@ export const CartDrawer: React.FC<Props> = ({
                    * So the card figure is never rendered as "+$x". Paying cash is
                    * shown as money off, which is also what it is.
                    */}
-                 {paymentMethod === 'CARD' && totals.cardFee > 0 && (
+                 {!CASH_PAYMENTS_LOCKED && paymentMethod === 'CARD' && totals.cardFee > 0 && (
                    <div className="flex justify-between text-xs font-bold text-slate-400 uppercase">
                       <span>Pay cash in person and save</span>
                       <span className="text-[#047857]">−${totals.cardFee.toFixed(2)}</span>
@@ -410,11 +416,11 @@ export const CartDrawer: React.FC<Props> = ({
               {totals.accounting.donationAmount > 0 && (
                 <p className="text-[11px] font-bold text-slate-500 leading-snug border-t border-slate-200 pt-4">
                   <span className="uppercase tracking-widest text-slate-400">If you return this</span><br />
-                  We refund the cash price less your community contribution of{' '}
+                  We refund the price before card processing, less your community contribution of{' '}
                   ${totals.accounting.donationAmount.toFixed(2)}, which has already gone to{' '}
                   {selectedNonprofit?.name ?? 'your elected nonprofit'} and is not returned.
                   {paymentMethod === 'CARD' && totals.cardFee > 0 && (
-                    <> The ${totals.cardFee.toFixed(2)} card cost is not returned either — paying cash in person avoids it.</>
+                    <> The ${totals.cardFee.toFixed(2)} card cost is not returned either{CASH_PAYMENTS_LOCKED ? '.' : ' — paying cash in person avoids it.'}</>
                   )}
                 </p>
               )}
@@ -422,6 +428,9 @@ export const CartDrawer: React.FC<Props> = ({
                  <div>
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total to Pay</p>
                     <p className="text-4xl font-black italic tracking-tighter">${totals.totalPaid.toFixed(2)}</p>
+                    {paymentMethod === 'CARD' && totals.cardFee > 0 && (
+                      <p className="text-xs font-bold text-slate-500 mt-1">Includes ${totals.cardFee.toFixed(2)} card processing</p>
+                    )}
                  </div>
                  {noCauseError && (
                    <p className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-3">
@@ -450,7 +459,7 @@ const PaymentCard = ({ active, onClick, label, desc, tag, tagColor }: any) => (
   >
      <div className="flex justify-between items-start mb-2">
         <h4 className="font-black text-sm uppercase tracking-tight">{label}</h4>
-        <span className={`px-2 py-1 rounded text-[10px] font-black text-white uppercase ${tagColor}`}>{tag}</span>
+        {tag && <span className={`px-2 py-1 rounded text-[10px] font-black text-white uppercase ${tagColor}`}>{tag}</span>}
      </div>
      <p className="text-xs text-slate-500 font-medium leading-relaxed italic">{desc}</p>
      {active && <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-black rotate-45"></div>}

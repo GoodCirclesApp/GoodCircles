@@ -59,7 +59,8 @@ import { MunicipalDemoSimulator } from '../components/MunicipalDemoSimulator';
 import { AdminAffiliateDashboard } from '../components/AdminAffiliateDashboard';
 import { ComplianceDashboard } from '../components/ComplianceDashboard';
 import AdminIntegrityTest from '../components/AdminIntegrityTest';
-import { Scale, Vote } from 'lucide-react';
+import { Scale, Vote, Lock } from 'lucide-react';
+import { CASH_PAYMENTS_LOCKED, CASH_LOCKED_MESSAGE } from '../constants';
 import { MeridianDemandManager } from '../components/MeridianDemandManager';
 import { AlertTriangle, Network } from 'lucide-react';
 import EmailCampaignsManager from '../components/EmailCampaignsManager';
@@ -1454,6 +1455,17 @@ const AdminSettings = ({ isViewer }: { isViewer?: boolean }) => {
         <div><label htmlFor="adminporta-confirm-new-password" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Confirm New Password</label><input id="adminporta-confirm-new-password" type="password" className={inputCls + ' mt-1'} value={confirmPwd} onChange={e => setConfirmPwd(e.target.value)} /></div>
         <button onClick={changePwd} disabled={savingPwd || !currentPwd || !newPwd || !confirmPwd} className="px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-emerald-700 transition-colors disabled:opacity-50">{savingPwd ? 'Saving…' : 'Update Password'}</button>
       </div>
+
+      {CASH_PAYMENTS_LOCKED && (
+        <div className="bg-white p-6 rounded-2xl border border-slate-100 flex items-start gap-3">
+          <div className="p-2 bg-slate-100 rounded-xl"><Lock className="w-4 h-4 text-slate-600" /></div>
+          <div className="space-y-1">
+            <h4 className="font-black text-base">Cash sales: locked</h4>
+            <p className="text-sm text-slate-600">{CASH_LOCKED_MESSAGE}</p>
+            <p className="text-sm text-slate-600">Still needed: the lawyer's answer, the accountant's answer, the weekly collection build, a real test sale and a small trial. There is no switch here on purpose. Unlocking takes a new release of the app.</p>
+          </div>
+        </div>
+      )}
 
       {/* Feature Flags */}
       <div className="bg-white p-6 rounded-2xl border border-slate-100 space-y-4">

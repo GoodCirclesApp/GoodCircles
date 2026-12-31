@@ -91,28 +91,21 @@ Take a $100 item as an example:
 | Your discount | −$10.00 | 10% off, because you are a member |
 | **Item price** | **$90.00** | What the item costs you |
 | To your nonprofit | $3.00 | Directed from the profit, not added to your bill |
-| Mississippi sales tax | $6.30 | The state's, not ours |
-| Card cost | $3.20 | Only if you pay by card — see below |
+| Mississippi sales tax | $6.52 | The state's, not ours |
+| Card cost | $3.20 | What the card companies charge to take the payment |
 | **Total** | **$99.72** | What your card is charged |
 
 **The nonprofit's share is not added to your bill.** It comes out of the profit on
 the sale. You are not paying extra to be generous — that is the whole point of the
 model.
 
-### Paying by card or paying cash
+### How you can pay
 
-Good Circles has two prices, and the lower one is for cash.
+**By credit or debit card.** Card processing is included in the total you see before
+you pay.
 
-- **By card**, you pay the price shown on the listing.
-- **In cash, in person**, you pay less — the card companies take a percentage of
-  every card payment, and if you are not using a card, there is nothing to cover.
-
-On that $100 item, cash saves you $3.20. The saving is shown in your cart before
-you choose.
-
-Sales tax differs very slightly between the two, because the tax is charged on the
-price you actually pay and the card price is a little higher. On the example above
-it is $6.52 by card against $6.30 in cash.
+**Cash is not available yet.** Cash settlement is still in development and under
+compliance review. We intend to release it at a later date.
 
 ### Sales tax
 
@@ -130,8 +123,7 @@ cart before you pay.
 
 ## 4. Checking out
 
-Your cart shows, in order: what goes to your nonprofit, the cash saving if you are
-paying by card, sales tax, any credits you are applying, and the total.
+Your cart shows, in order: what goes to your nonprofit, sales tax, any credits you are applying, and the total.
 
 Below that is a short note headed **If you return this**, which tells you what a
 refund would return. Read it once — it is covered properly in the next section.
@@ -156,7 +148,7 @@ The 14 days run from the purchase, and the app stops accepting returns after
 that. If something has gone wrong and you are outside the window, email
 **hello@goodcircles.org** rather than giving up — we can still put it right.
 
-A refund returns the **cash price** of the item, less your nonprofit contribution.
+A refund returns the **price before card processing**, less your nonprofit contribution.
 Two parts of what you paid do not come back, and both are shown to you before you
 pay:
 
@@ -165,12 +157,13 @@ chose, and Good Circles does not take money back from a local nonprofit once it 
 arrived.
 
 **The card cost.** The card companies keep their fee whether or not the sale
-stands. Paying cash in person avoids it entirely.
+stands.
 
 **Sales tax comes back in full**, because the sale did not stand and the state
 credits tax on returned goods.
 
-On the $99.72 example, a refund returns **$87.00**.
+On the $99.72 example, a refund returns **$93.52**: $87.00 for the item and the
+$6.52 sales tax.
 
 ### When the money comes back
 

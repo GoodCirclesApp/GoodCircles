@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma';
 import { createHmac, randomBytes } from 'crypto';
 import { requireSecret } from '../utils/secrets';
+import { CASH_PAYMENTS_LOCKED, CASH_LOCKED_MESSAGE } from '../../../constants';
 
 // Falls back to JWT_SECRET when QR_HMAC_SECRET is unset, so only JWT_SECRET must be
 // confirmed in the production host. requireSecret fails fast in production if neither
@@ -16,10 +17,20 @@ function signPayload(userId: string, expiresAt: number): string {
     .digest('hex');
 }
 
+/** The code is kept whole, but issues and accepts nothing while cash is locked. */
+function assertCashUnlocked(): void {
+  if (!CASH_PAYMENTS_LOCKED) return;
+  const err: any = new Error(CASH_LOCKED_MESSAGE);
+  err.statusCode = 503;
+  err.code = 'CASH_LOCKED';
+  throw err;
+}
+
 export class QrCheckoutService {
   // Generate a short-lived QR token for the consumer.
   // Returns the raw token string (encode as QR on the frontend).
   static async generateToken(userId: string): Promise<{ token: string; expiresAt: Date }> {
+    assertCashUnlocked();
     const expiresAt = new Date(Date.now() + TOKEN_TTL_MS);
     const nonce = randomBytes(8).toString('hex');
     const sig = signPayload(userId, expiresAt.getTime());
@@ -36,6 +47,7 @@ export class QrCheckoutService {
 
   // Validate and consume a QR token. Returns the userId on success.
   static async consumeToken(rawToken: string): Promise<string> {
+    assertCashUnlocked();
     let decoded: string;
     try {
       decoded = Buffer.from(rawToken, 'base64url').toString('utf8');

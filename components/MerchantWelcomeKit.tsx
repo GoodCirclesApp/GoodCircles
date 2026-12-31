@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { CASH_LOCKED_MESSAGE } from '../constants';
 import { X, CheckCircle2, Copy, Check, QrCode, Store, Sparkles, ArrowRight } from 'lucide-react';
 import { BrandLogo, BrandSubmark } from './BrandAssets';
 
@@ -13,7 +14,7 @@ type Tab = 'welcome' | 'digital' | 'instore' | 'firststeps';
 const FIRST_STEPS = [
   { label: 'Add your first product or service listing', detail: 'Go to Merchant Portal → Marketplace Assets → New Listing' },
   { label: 'Complete your merchant profile', detail: 'Add your business description, hours, and contact info in Node Settings' },
-  { label: 'Set up In-Person QR Pay', detail: 'Generate your QR code in the QR Pay tab for in-store transactions' },
+  { label: 'Connect Stripe so you can be paid', detail: 'Finish the payout setup link shown in your Merchant Portal' },
   { label: 'Elect your nonprofit cause', detail: 'Choose which nonprofit receives 10% of your profits in Node Settings' },
   { label: 'Share your Good Circles membership', detail: 'Post your digital badge and tell your customers what it means' },
 ];
@@ -209,23 +210,23 @@ export const MerchantWelcomeKit: React.FC<Props> = ({ merchantName, onClose }) =
 
                   {/* QR tent card mockup */}
                   <div className="space-y-2">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">QR Payment Tent Card</p>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Counter Card</p>
                     <div className="bg-slate-50 border border-slate-100 rounded-2xl p-5 flex items-center gap-5">
                       <div className="w-20 h-24 bg-black rounded-xl flex flex-col items-center justify-center gap-2 flex-shrink-0 p-2">
                         <QrCode size={28} className="text-white" />
                         <div className="w-full h-px bg-white/20" />
-                        <p className="text-[6px] font-black text-[#C2A76F] uppercase tracking-wider text-center leading-tight">Scan to Pay<br/>Good Circles</p>
+                        <p className="text-[6px] font-black text-[#C2A76F] uppercase tracking-wider text-center leading-tight">Find Us On<br/>Good Circles</p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-sm font-black text-black">QR Code Tent Card</p>
+                        <p className="text-sm font-black text-black">Good Circles Counter Card</p>
                         <p className="text-xs text-slate-500 font-medium leading-relaxed">4" × 6" folded card introducing Good Circles to customers at your counter.</p>
                       </div>
                     </div>
                   </div>
 
                   <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 mb-1">Coming at Launch</p>
-                    <p className="text-xs text-amber-600 font-medium">Physical kit shipping activates after business registration. Digital versions are available now in the QR Pay tab.</p>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 mb-1">Not available yet</p>
+                    <p className="text-xs text-amber-600 font-medium">Printed kits are not shipping yet. {CASH_LOCKED_MESSAGE}</p>
                   </div>
                 </motion.div>
               )}

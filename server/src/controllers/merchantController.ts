@@ -20,6 +20,7 @@ import { CoopService } from '../services/coopService';
 import { SupplyChainService } from '../services/supplyChainService';
 import { toJson } from '../lib/decimalJson';
 import { suggestedTaxClass } from '../lib/salesTax';
+import { CASH_LOCKED_MESSAGE } from '../../../constants';
 
 
 
@@ -968,12 +969,12 @@ export const processQrCheckout = async (req: AuthRequest, res: Response) => {
   // The implementation is in git history (the commit that added this comment) for
   // whoever builds the Stripe-settled version. Restoring it means settling through
   // Stripe Connect, not reinstating a balance.
-  const unavailable: any = new Error(
-    'In-person checkout is not available yet. It will settle through Stripe once that ' +
-    'path is built. Please take payment your own way for now.'
-  );
-  unavailable.statusCode = 503;
-  return res.status(503).json({ error: unavailable.message });
+  // Refuses whatever CASH_PAYMENTS_LOCKED says: opening that lock does not build
+  // the settlement, so there is nothing for this route to do until someone does.
+  return res.status(503).json({
+    error: `${CASH_LOCKED_MESSAGE} For now, please take this sale by card in the app.`,
+    code: 'CASH_LOCKED',
+  });
 };
 
 // ── COGS Suggestions from supply chain matches ────────────────────────────────

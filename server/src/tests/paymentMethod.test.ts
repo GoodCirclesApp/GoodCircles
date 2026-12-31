@@ -49,13 +49,13 @@ describe('normalizePaymentMethod', () => {
   it('refuses CASH for an online checkout, explicitly', () => {
     const err = (() => { try { normalizePaymentMethod('CASH'); } catch (e) { return e as any; } })();
     expect(err.statusCode).toBe(400);
-    expect(err.message).toMatch(/in person/i);
+    expect(err.message).toMatch(/in development and under compliance review/i);
   });
 
   it('refuses QR while in-person settlement is not live', () => {
     const err = (() => { try { normalizePaymentMethod('QR'); } catch (e) { return e as any; } })();
     expect(err.statusCode).toBe(400);
-    expect(err.message).toMatch(/not available yet/i);
+    expect(err.message).toMatch(/in development and under compliance review/i);
   });
 
   it('refuses empty, missing and non-string input', () => {

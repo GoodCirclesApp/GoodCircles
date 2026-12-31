@@ -185,7 +185,7 @@ export const generateQrToken = async (req: AuthRequest, res: Response) => {
     const result = await QrCheckoutService.generateToken(req.user.id);
     res.json(result);
   } catch (err: any) {
-    res.status(500).json({ error: err.message });
+    res.status(err.statusCode ?? 500).json({ error: err.message, code: err.code });
   }
 };
 

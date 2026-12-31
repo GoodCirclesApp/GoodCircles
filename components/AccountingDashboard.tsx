@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { Order, User } from '../types';
 import { StatementLedger } from './StatementLedger';
 import { HandshakeScanner } from './HandshakeScanner';
+import { CASH_PAYMENTS_LOCKED } from '../constants';
 import { GlobalStats } from '../hooks/useGoodCirclesStore';
 
 interface Props {
@@ -106,7 +107,7 @@ export const AccountingDashboard: React.FC<Props> = ({ orders, role, onUpdateOrd
       <div className="flex bg-slate-100 p-1.5 rounded-[2rem] w-fit mx-auto">
         <TabButton active={activeTab === 'ANALYTICS'} onClick={() => setActiveTab('ANALYTICS')} label="Analysis" />
         <TabButton active={activeTab === 'STATEMENTS'} onClick={() => setActiveTab('STATEMENTS')} label="Statements" />
-        {role === 'MERCHANT' && (
+        {role === 'MERCHANT' && !CASH_PAYMENTS_LOCKED && (
           <TabButton active={activeTab === 'HANDSHAKES'} onClick={() => setActiveTab('HANDSHAKES')} label="Process Cash QR" highlight="gold" />
         )}
       </div>
