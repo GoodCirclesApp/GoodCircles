@@ -35,6 +35,12 @@ describe('the rolling payout', () => {
     expect(paydays.size).toBe(365);
   });
 
+  it('starts on any day, and a day with no sales is a day with no payout', () => {
+    // First sale on a Wednesday, then gaps, then a long quiet spell.
+    const sales = ['2027-01-20', '2027-01-23', '2027-01-24', '2027-03-02'];
+    expect(sales.map((d) => paid(d))).toEqual(['2027-01-27', '2027-01-30', '2027-01-31', '2027-03-09']);
+  });
+
   it('goes by the Central calendar day, and holds across a clock change', () => {
     expect(paid('2027-02-07', '23:30')).toBe('2027-02-14');
     expect(paid('2027-02-08', '00:10')).toBe('2027-02-15');

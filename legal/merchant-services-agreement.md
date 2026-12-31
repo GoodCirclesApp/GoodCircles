@@ -94,6 +94,8 @@ This is a plain summary to help you. The numbered sections that follow are the a
 - January 8: your January 1 sales are paid out;
 - January 9: your January 2 sales are paid out, and so on each day after that.
 
+Your first sale can be on any day, and the cycle works the same way. A day with no sales has no payout 7 days later. For example, if you make sales on January 1 and January 4 and none in between, you are paid on January 8 and January 11, and nothing is paid on January 9 or 10.
+
 Dates are in Central time. After we send a payment, Stripe and your bank may take a few more days.
 
 6.3 Until then your share is recorded as owed to you, and stays in the Good Circles Stripe account, so that any refund can be made from it. It does not earn interest.
