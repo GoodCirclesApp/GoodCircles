@@ -196,6 +196,31 @@ interface ProcessTransactionParams {
   creditsToApply?: number;
   amountOverride?: number; // Optional override for cancellation fees, etc.
   bookingId?: string; // Optional booking ID to link
+  /** How many of the item. Omitted means one. */
+  quantity?: number;
+}
+
+/** The most of one item a single order may hold. A typing slip, not a limit anyone should meet. */
+export const MAX_ORDER_QUANTITY = 999;
+
+/** A refusal the shopper can act on: carries a status so it is not reported as our failure. */
+const refuse = (message: string, statusCode = 400) => Object.assign(new Error(message), { statusCode });
+
+/**
+ * Validate a requested quantity.
+ *
+ * Quantity was accepted by the basket, priced by the basket, and then dropped on
+ * the way to the server, so three of something showed three prices and charged
+ * one. Anything that is not a whole number from 1 up is refused rather than
+ * corrected: guessing here means charging for something nobody asked for.
+ */
+export function parseQuantity(raw: unknown): number {
+  if (raw === undefined || raw === null) return 1;
+  const n = typeof raw === 'number' ? raw : Number.NaN;
+  if (!Number.isInteger(n) || n < 1 || n > MAX_ORDER_QUANTITY) {
+    throw refuse(`Please choose a whole number between 1 and ${MAX_ORDER_QUANTITY}.`);
+  }
+  return n;
 }
 
 export class TransactionService {
@@ -214,6 +239,7 @@ export class TransactionService {
       amountOverride,
       bookingId
     } = params;
+    const quantity = parseQuantity(params.quantity);
 
     const txResult = await prisma.$transaction(async (tx) => {
       // 1. Look up product and verify
@@ -223,7 +249,7 @@ export class TransactionService {
       });
 
       if (!product || !product.isActive) {
-        throw new Error('Product or service is not available');
+        throw refuse('This item is no longer available.', 409);
       }
 
       if (product.merchantId !== merchantId) {
@@ -237,9 +263,9 @@ export class TransactionService {
       // and cannot be the only thing standing between an unreviewed business
       // and a shopper's money.
       if (!product.merchant?.isVerified) {
-        throw new Error(
+        throw refuse(
           'MERCHANT_NOT_APPROVED: This business is still being reviewed and cannot ' +
-          'accept payments yet. No charge was made.'
+          'accept payments yet. No charge was made.', 409
         );
       }
 
@@ -257,9 +283,9 @@ export class TransactionService {
       // are unaffected and are still paid in full — this blocks accrual only.
       // The consumer must elect another nonprofit to keep transacting.
       if (!nonprofit.isVerified) {
-        throw new Error(
+        throw refuse(
           'ELECTED_NONPROFIT_INELIGIBLE: This nonprofit is not currently eligible to ' +
-          'receive funds. Please choose another nonprofit to continue.'
+          'receive funds. Please choose another nonprofit to continue.', 409
         );
       }
 
@@ -275,8 +301,11 @@ export class TransactionService {
       const settlementMethod = normalizePaymentMethod(paymentMethod);
 
       const distribution = calculateDistribution(
-        amountOverride !== undefined ? amountOverride : Number(product.price),
-        amountOverride !== undefined ? 0 : Number(product.cogs), // Assume 0 COGS for fees
+        // Price AND cost scale with the quantity. Scaling only the price would
+        // count the cost of the second and third item as profit and pay the
+        // nonprofit and the platform a share of the merchant's own outlay.
+        amountOverride !== undefined ? amountOverride : new Decimal(product.price).mul(quantity).toNumber(),
+        amountOverride !== undefined ? 0 : new Decimal(product.cogs).mul(quantity).toNumber(), // Assume 0 COGS for fees
         discountWaived,
         paymentMethod === 'INTERNAL',
         discountMode,
@@ -428,10 +457,10 @@ export class TransactionService {
         // Only create a session if neighborPays > 0.
         if (neighborPays.greaterThan(0)) {
           if (!product.merchant.stripeAccountId) {
-            throw new Error('Merchant is not yet onboarded for Stripe payments');
+            throw refuse('This business has not finished setting up payments yet, so it cannot take orders. You have not been charged.', 409);
           }
           if (!nonprofit.stripeAccountId) {
-            throw new Error('Nonprofit is not yet onboarded for Stripe payments');
+            throw refuse('The nonprofit you chose has not finished setting up payments yet. Please choose another cause to continue. You have not been charged.', 409);
           }
 
           // An id only proves onboarding was STARTED. Confirm with Stripe that
@@ -446,12 +475,15 @@ export class TransactionService {
             // the platform paying ~2.9% + 30c out of a 1%-of-net-profit share.
             amount: Math.round(amountCharged.toNumber() * 100), // Stripe expects cents
             currency: 'usd',
+            description: quantity > 1 ? `${product.name} × ${quantity}` : product.name,
             merchantAccountId: product.merchant.stripeAccountId,
             nonprofitAccountId: nonprofit.stripeAccountId,
             metadata: {
               transactionId: transaction.id,
               neighborId,
-              bookingId: bookingId || null
+              bookingId: bookingId || null,
+              // Read back by the webhook for the receipt and the merchant's order email.
+              quantity: String(quantity),
             },
             successUrl: `${process.env.APP_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
             cancelUrl: `${process.env.APP_URL}/checkout/cancel`,
@@ -575,7 +607,7 @@ export class TransactionService {
           totalNeighborCost: neighborPays
         }
       };
-    }) as { transaction: any; stripeUrl: string | undefined; ldg: EdgeInput; breakdown: any };
+    }, { timeout: 20_000, maxWait: 10_000 }) as { transaction: any; stripeUrl: string | undefined; ldg: EdgeInput; breakdown: any };
 
     // Local Dollar Graph: persist the dollar's full path (best-effort, idempotent).
     LocalDollarGraphService.record(txResult.ldg);

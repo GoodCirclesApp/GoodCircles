@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
-import { TransactionService } from '../services/transactionService';
+import { TransactionService, parseQuantity } from '../services/transactionService';
+import { logger } from '../utils/logger';
 import { AvailabilityService } from '../services/availabilityService';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { sendCustomerReceiptEmail, sendMerchantOrderEmail } from '../services/emailService';
@@ -395,9 +396,11 @@ export const checkout = async (req: AuthRequest, res: Response) => {
   // neither branch in TransactionService: no payment was attempted and the row
   // was still written COMPLETED. Card checkout gave the goods away. An
   // unrecognised method is now a 400, never a silent free sale.
-  const paymentMethod = normalizePaymentMethod(rawPaymentMethod);
-
   try {
+    const paymentMethod = normalizePaymentMethod(rawPaymentMethod);
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'Your basket is empty.' });
+    }
     const results = [];
     // Set when a deferred card sale produced a payment page. Without returning
     // this the neighbor was never sent to pay at all.
@@ -453,7 +456,7 @@ export const checkout = async (req: AuthRequest, res: Response) => {
     // they settle in-process with no processor and no payment page.
     if (paymentMethod === 'STRIPE' && items.length > 1) {
       const err: any = new Error(
-        'A card checkout can only include one item at a time right now. Please check out each item separately, or pay from your Circle balance.'
+        'Each item is paid for separately for now. Choose one item, pay for it, then come back for the next. Your basket is saved.'
       );
       err.statusCode = 400;
       throw err;
@@ -475,7 +478,8 @@ export const checkout = async (req: AuthRequest, res: Response) => {
         discountWaived: discountWaived || false,
         waivedToInitiativeId,
         discountMode,
-        creditsToApply: creditsForItem
+        creditsToApply: creditsForItem,
+        quantity: parseQuantity(item.quantity),
       });
       const { transaction: tx, breakdown: bd } = result;
       if ((result as any).stripeUrl) checkoutUrl = (result as any).stripeUrl;
@@ -509,7 +513,7 @@ export const checkout = async (req: AuthRequest, res: Response) => {
           customerFirstName: neighbor.firstName || 'Customer',
           merchantName: merchant.businessName,
           productName: product.name,
-          quantity: item.quantity,
+          quantity: parseQuantity(item.quantity),
           grossAmount: Number(tx.grossAmount),
           discountAmount: Number(tx.discountAmount ?? 0),
           customerPaid: Number(bd.neighborPays ?? tx.grossAmount),
@@ -529,12 +533,12 @@ export const checkout = async (req: AuthRequest, res: Response) => {
           customerEmail: neighbor.email,
           paymentMethod: rawPaymentMethod,
           productName: product.name,
-          quantity: item.quantity,
+          quantity: parseQuantity(item.quantity),
           grossAmount: Number(tx.grossAmount),
           discountAmount: Number(tx.discountAmount ?? 0),
           customerPaid: Number(bd.neighborPays ?? tx.grossAmount),
-          cogs: Number(product.cogs ?? 0),
-          netProfit: Number(bd.neighborPays ?? tx.grossAmount) - Number(product.cogs ?? 0),
+          cogs: Number(product.cogs ?? 0) * parseQuantity(item.quantity),
+          netProfit: Number(bd.neighborPays ?? tx.grossAmount) - Number(product.cogs ?? 0) * parseQuantity(item.quantity),
           nonprofitShare: Number(tx.nonprofitShare),
           nonprofitName: nonprofit.orgName,
           platformFee: Number(tx.platformFee),
@@ -588,10 +592,53 @@ export const checkout = async (req: AuthRequest, res: Response) => {
   } catch (err: any) {
     // Honour a deliberate status: an unelected or unknown nonprofit is the
     // neighbor's to correct (400), not an internal failure.
-    res.status(err?.statusCode ?? 500).json({ error: err.message });
+    if (!err?.statusCode) {
+      logger.error('[Checkout] could not start', { userId: req.user.id, detail: err?.stack ?? String(err) });
+      // Never show a shopper an internal message. It means nothing to them and
+      // the one thing they need to know is whether money moved.
+      return res.status(500).json({
+        error: 'We could not start the payment. You have not been charged and your basket is saved. Please try again in a moment.',
+      });
+    }
+    res.status(err.statusCode).json({ error: String(err.message).replace(/^[A-Z_]+: /, '') });
   }
 };
 
+/**
+ * What happened to a payment, for the page the shopper lands on after Stripe.
+ *
+ * Only ever answers the buyer about their own order. The webhook settles the
+ * sale and can arrive a second or two after the shopper does, so PENDING here
+ * means "not confirmed yet", never "failed".
+ */
+export const getCheckoutStatus = async (req: AuthRequest, res: Response) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+  const sessionId = String(req.query.session_id ?? '');
+  if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId)) return res.status(400).json({ error: 'Unknown payment.' });
+  try {
+    const tx = await prisma.transaction.findFirst({
+      where: { stripeCheckoutSessionId: sessionId, neighborId: req.user.id },
+      select: {
+        id: true, status: true, amountCharged: true, nonprofitShare: true, productServiceId: true,
+        productService: { select: { name: true } },
+        merchant: { select: { businessName: true } },
+        nonprofit: { select: { orgName: true } },
+      },
+    });
+    if (!tx) return res.status(404).json({ error: 'We could not find that order.' });
+    res.json({
+      status: tx.status,
+      productServiceId: tx.productServiceId,
+      productName: tx.productService.name,
+      merchantName: tx.merchant.businessName,
+      nonprofitName: tx.nonprofit.orgName,
+      amountCharged: Number(tx.amountCharged ?? 0),
+      nonprofitShare: Number(tx.nonprofitShare),
+    });
+  } catch {
+    res.status(500).json({ error: 'We could not check that order just now.' });
+  }
+};
 
 /**
  * Public, verified merchants for the neighbor-facing "Meet Our Merchants"

@@ -13,5 +13,6 @@ router.get('/listings/:id', marketplaceController.getListingDetail);
 router.get('/listings/:id/availability', marketplaceController.getAvailability);
 
 router.post('/checkout', authenticateToken, marketplaceController.checkout);
+router.get('/checkout/status', authenticateToken, marketplaceController.getCheckoutStatus);
 
 export default router;

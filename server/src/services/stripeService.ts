@@ -184,6 +184,8 @@ export const createAccountLink = async (accountId: string, returnUrl: string, re
 export const createCheckoutSession = async (params: {
   amount: number;
   currency: string;
+  /** What the shopper sees on Stripe's payment page. */
+  description?: string;
   merchantAccountId: string;
   nonprofitAccountId: string;
   metadata: any;
@@ -205,7 +207,7 @@ export const createCheckoutSession = async (params: {
         price_data: {
           currency: params.currency,
           product_data: {
-            name: 'Good Circles Transaction',
+            name: params.description?.trim().slice(0, 250) || 'Good Circles Transaction',
           },
           unit_amount: params.amount,
         },

@@ -4,6 +4,7 @@ import { PurchaseImpactAnimation } from './components/PurchaseImpactAnimation';
 import { NonprofitThankYouModal, getNextMilestone } from './components/NonprofitThankYouModal';
 import { MarketplaceView } from './views/MarketplaceView';
 import { CartDrawer } from './components/CartDrawer';
+import { CheckoutReturn } from './components/CheckoutReturn';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { BrandLogo } from './components/BrandAssets';
 import { ActivityTicker } from './components/CommunityActivityFeed';
@@ -314,9 +315,12 @@ const App: React.FC = () => {
   const handleCheckout = async (order: Order) => {
     try {
       const payload = {
-        items: store.cart.map(item => ({
+        // The items on the ORDER, not everything in the basket: with several
+        // items waiting, the shopper pays for one at a time.
+        items: order.items.map(item => ({
           merchantId: item.product.merchantId,
           productServiceId: item.product.id,
+          quantity: item.quantity,
           nonprofitId: selectedRealNonprofit?.id ?? store.currentUser?.electedNonprofitId ?? undefined,
         })),
         paymentMethod: store.paymentMethod,
@@ -343,7 +347,7 @@ const App: React.FC = () => {
       if (response.awaitingPayment && response.checkoutUrl) {
         showToast('Taking you to secure payment…', 'info');
         window.location.href = response.checkoutUrl;
-        return;
+        return 'redirecting' as const;
       }
 
       const updatedOrders = [...store.orders, ...response.orders];
@@ -354,7 +358,8 @@ const App: React.FC = () => {
         store.setSelectedInvoiceOrder(response.orders[0]);
       }
       store.setIsCartOpen(false);
-      store.setCart([]);
+      const boughtIds = new Set(order.items.map(i => i.product.id));
+      store.setCart(prev => prev.filter(i => !boughtIds.has(i.product.id)));
       const completedOrder = response.orders[0];
       if (completedOrder?.accounting) {
         setImpactData({
@@ -368,8 +373,12 @@ const App: React.FC = () => {
       }
     } catch (error) {
       console.error('Checkout failed:', error);
-      showToast('Checkout failed. Please try again.', 'error');
+      // Rethrown so the basket knows. Swallowing it here told the basket the
+      // order had gone through, and the basket emptied itself. The basket shows
+      // the reason next to the button; a toast faded after four seconds.
+      throw error;
     }
+    return 'complete' as const;
   };
 
   // The confirmation link short-circuits everything, signed in or not: the token
@@ -862,6 +871,7 @@ const App: React.FC = () => {
           </Suspense>
         </main>
 
+        <CheckoutReturn setCart={store.setCart} onOpenBasket={() => store.setIsCartOpen(true)} />
         <CartDrawer
           isOpen={store.isCartOpen}
           onClose={() => store.setIsCartOpen(false)}

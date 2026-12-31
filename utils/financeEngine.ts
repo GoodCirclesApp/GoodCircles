@@ -125,7 +125,10 @@ export const calculateOrderTotals = (
     totalMsrp += item.product.price * item.quantity;
 
     const rates = getEffectiveRates(item.product.category, policy);
-    totalDiscount += (item.product.price * rates.discountRate) * item.quantity;
+    // Rounded half-up to the cent, as the server rounds it. Left unrounded, an
+    // item at $12.35 showed a total one cent away from what the card was charged.
+    const itemDiscount = Math.round(item.product.price * rates.discountRate * item.quantity * 100 + 1e-6) / 100;
+    totalDiscount += itemDiscount;
 
     totalGrossProfit += acc.totalGrossProfit;
     totalDonation += acc.donation;
@@ -140,7 +143,7 @@ export const calculateOrderTotals = (
     const itemRate = taxRateFor(itemTaxClass, taxCity);
     const itemTaxableBase = (isDiscountWaived || discountMode === 'PLATFORM_CREDITS')
       ? item.product.price * item.quantity
-      : (item.product.price * (1 - rates.discountRate)) * item.quantity;
+      : item.product.price * item.quantity - itemDiscount;
     totalTax += itemTaxableBase * itemRate;
     // Track whether the whole cart shares one rate. It matters only for card
     // sales, where the uplift is itself taxable and the charged total has to be

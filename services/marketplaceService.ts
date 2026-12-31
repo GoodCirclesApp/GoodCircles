@@ -57,7 +57,22 @@ export interface FeaturedMerchant {
   contributedToNonprofits: number;
 }
 
+/** What happened to one payment, as told to the buyer who made it. */
+export interface CheckoutStatus {
+  status: 'PENDING' | 'COMPLETED' | 'ABANDONED' | 'FAILED' | 'REFUNDED';
+  productServiceId: string;
+  productName: string;
+  merchantName: string;
+  nonprofitName: string;
+  amountCharged: number;
+  nonprofitShare: number;
+}
+
 export const marketplaceService = {
+  async checkoutStatus(sessionId: string): Promise<CheckoutStatus> {
+    return apiClient.get<CheckoutStatus>('/marketplace/checkout/status', { session_id: sessionId });
+  },
+
   async search(params: MarketplaceSearchParams = {}): Promise<MarketplaceResponse> {
     return apiClient.get<MarketplaceResponse>('/marketplace/search', params);
   },

@@ -5,6 +5,7 @@ import { CASH_PAYMENTS_LOCKED, CASH_LOCKED_MESSAGE } from '../constants';
 import { CartItem, Order, Nonprofit, User, FiscalPolicy, CommunityProject } from '../types';
 import { calculateOrderTotals } from '../utils/financeEngine';
 import { BrandSubmark } from './BrandAssets';
+import { ImagePlaceholder } from './ImagePlaceholder';
 import { apiClient } from '../services/apiClient';
 
 interface Props {
@@ -13,7 +14,7 @@ interface Props {
   updateQuantity: (productId: string, quantity: number) => void;
   removeFromCart: (productId: string) => void;
   paymentMethod: 'CASH' | 'CARD'; setPaymentMethod: (method: 'CASH' | 'CARD') => void;
-  selectedNonprofit: Nonprofit | null; onCheckout: (order: Order) => void;
+  selectedNonprofit: Nonprofit | null; onCheckout: (order: Order) => Promise<'redirecting' | 'complete'>;
   currentUser: User | null;
   policy: FiscalPolicy;
   projects: CommunityProject[];
@@ -42,8 +43,18 @@ export const CartDrawer: React.FC<Props> = ({
 
   const [noCauseError, setNoCauseError] = useState<string | null>(null);
 
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+
+  // One item is paid for at a time. With several in the basket the shopper picks
+  // which, and every figure below is for that item alone, so the total on screen
+  // is the total on the card.
+  const [payingForId, setPayingForId] = useState<string | null>(null);
+  const payingFor = cart.find(i => i.product.id === payingForId) ?? cart[0] ?? null;
+  const payItems = payingFor ? [payingFor] : [];
+  const severalItems = cart.length > 1;
+
   const totals = calculateOrderTotals(
-    cart, 
+    payItems, 
     paymentMethod, 
     policy, 
     isDiscountWaived, 
@@ -52,6 +63,7 @@ export const CartDrawer: React.FC<Props> = ({
   );
 
   const handleCheckoutClick = () => {
+    setCheckoutError(null);
     // Every purchase directs a share to a nonprofit, so there is nothing
     // sensible to submit without one. Refuse clearly instead of dereferencing
     // null, which is what this did before and why no order could be placed.
@@ -65,7 +77,7 @@ export const CartDrawer: React.FC<Props> = ({
     }
     setNoCauseError(null);
     const orderData: any = {
-      id: `ord-${Date.now()}`, date: new Date().toISOString(), items: [...cart],
+      id: `ord-${Date.now()}`, date: new Date().toISOString(), items: payItems,
       ...totals, 
       selectedNonprofitId: selectedNonprofit.id, 
       neighborId: currentUser?.id || 'c1', 
@@ -97,7 +109,7 @@ export const CartDrawer: React.FC<Props> = ({
           if (!tok) throw new Error('The handshake service returned no code.');
           setHandshakeError(null);
           setHandshakeToken(tok);
-          onCheckout({ ...orderData, paymentMethod: 'CASH', handshakeStatus: 'PENDING', impactToken: tok });
+          return onCheckout({ ...orderData, paymentMethod: 'CASH', handshakeStatus: 'PENDING', impactToken: tok });
         })
         .catch((err: any) => {
           // No token means no handshake. Do NOT place the order and do NOT put a
@@ -116,12 +128,14 @@ export const CartDrawer: React.FC<Props> = ({
       // the cart is deliberately NOT cleared on an abandoned payment; this is
       // the line that broke that promise.
       Promise.resolve(onCheckout({ ...orderData, paymentMethod }))
-        .then(() => {
-          setCart([]);
-          onClose();
+        .then(result => {
+          // 'redirecting' means Stripe's page is loading and nothing is paid yet.
+          // The basket is kept so that backing out finds it where it was; the
+          // paid item is removed by CheckoutReturn once the sale is confirmed.
+          if (result === 'complete') onClose();
         })
-        .catch(() => {
-          // handleCheckout already surfaces the reason. The cart stays as it is.
+        .catch((err: any) => {
+          setCheckoutError(err?.message || 'We could not start the payment. You have not been charged. Please try again.');
         })
         .finally(() => setIsProcessing(false));
     }
@@ -188,9 +202,26 @@ export const CartDrawer: React.FC<Props> = ({
             ) : (
               <>
                 <div className="space-y-4">
+                  {severalItems && (
+                    <p className="text-sm text-slate-600 bg-[#7851A9]/5 border border-[#7851A9]/10 rounded-2xl px-5 py-4">
+                      <strong>Items are paid for one at a time for now.</strong> Choose the one to pay for first. The rest stay in your basket.
+                    </p>
+                  )}
                   {cart.map(item => (
-                    <div key={item.product.id} className="flex gap-4 items-center p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                      <img src={item.product.imageUrl} alt={item.product.name} className="w-16 h-16 rounded-xl object-cover" />
+                    <div key={item.product.id} className={`flex gap-4 items-center p-4 bg-slate-50 rounded-2xl border ${severalItems && item === payingFor ? 'border-[#7851A9] ring-2 ring-[#7851A9]/20' : 'border-slate-100'}`}>
+                      {severalItems && (
+                        <input
+                          type="radio"
+                          name="pay-for-item"
+                          aria-label={`Pay for ${item.product.name}`}
+                          checked={item === payingFor}
+                          onChange={() => { setPayingForId(item.product.id); setCheckoutError(null); setAppliedCredits(0); }}
+                          className="w-5 h-5 accent-[#7851A9] flex-shrink-0"
+                        />
+                      )}
+                      {item.product.imageUrl
+                        ? <img src={item.product.imageUrl} alt={item.product.name} className="w-16 h-16 rounded-xl object-cover" />
+                        : <ImagePlaceholder label={item.product.name} className="w-16 h-16 rounded-xl" compact />}
                       <div className="flex-1 min-w-0">
                         <div className="flex justify-between items-start">
                           <h4 className="font-black text-xs uppercase truncate">{item.product.name}</h4>
@@ -424,19 +455,19 @@ export const CartDrawer: React.FC<Props> = ({
                   )}
                 </p>
               )}
+              {(noCauseError || checkoutError) && (
+                <p role="alert" className="text-sm font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+                  {noCauseError || checkoutError}
+                </p>
+              )}
               <div className="flex justify-between items-end">
                  <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total to Pay</p>
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{severalItems ? `Total for ${payingFor?.product.name}` : 'Total to Pay'}</p>
                     <p className="text-4xl font-black italic tracking-tighter">${totals.totalPaid.toFixed(2)}</p>
                     {paymentMethod === 'CARD' && totals.cardFee > 0 && (
                       <p className="text-xs font-bold text-slate-500 mt-1">Includes ${totals.cardFee.toFixed(2)} card processing</p>
                     )}
                  </div>
-                 {noCauseError && (
-                   <p className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-3">
-                     {noCauseError}
-                   </p>
-                 )}
                  <button 
                    onClick={handleCheckoutClick}
                    disabled={isProcessing}
