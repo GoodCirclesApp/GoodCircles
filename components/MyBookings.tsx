@@ -92,7 +92,7 @@ export const MyBookings: React.FC = () => {
                 {booking.status === 'COMPLETED' && booking.transactionId && (
                   <div className="pt-6 border-t border-slate-50 flex items-center justify-between">
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Service Completed</p>
-                    <span className="text-[10px] font-black text-[#7851A9] uppercase tracking-widest">Transaction: {booking.transactionId.slice(-8)}</span>
+                    <span className="text-[10px] font-black text-[#7851A9] uppercase tracking-widest">Order GC-{booking.transactionId.slice(-6)}</span>
                   </div>
                 )}
               </div>

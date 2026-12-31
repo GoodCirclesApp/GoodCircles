@@ -1,5 +1,5 @@
 
-import { showToast } from '../hooks/toast';
+import { RefundDialog } from './RefundDialog';
 import { formatBookingDay, formatSlot } from '../utils/bookingDate';
 import React, { useState, useMemo, useEffect } from 'react';
 import { apiClient } from '../services/apiClient';
@@ -35,6 +35,8 @@ interface MerchantTransaction {
   productService?: { name: string; type?: string } | null;
   nonprofit?: { orgName: string } | null;
   neighbor?: { firstName: string | null; lastName: string | null } | null;
+  refund?: { amount: number; reason: string | null; at: string; byYou: boolean } | null;
+  refundableUntil: string;
   booking?: { id: string; scheduledDate: string; scheduledTime: string; status: string } | null;
 }
 
@@ -52,10 +54,11 @@ export const MerchantOrders: React.FC = () => {
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState<'ALL' | 'GOODS' | 'SERVICE'>('ALL');
 
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     let cancelled = false;
     apiClient
-      .get<MerchantTransaction[]>('/merchant/transactions')
+      .get<MerchantTransaction[]>('/merchant/transactions?refunds=1')
       .then(data => { if (!cancelled) { setOrders(Array.isArray(data) ? data : []); setLoading(false); } })
       .catch(err => {
         // Say the read failed. A failed read rendered as an empty list is the
@@ -63,25 +66,14 @@ export const MerchantOrders: React.FC = () => {
         if (!cancelled) { setError(err?.message || 'Could not load your orders.'); setLoading(false); }
       });
     return () => { cancelled = true; };
-  }, []);
+  }, [version]);
 
   // Returns come to the merchant directly, so they need a way to act on one.
   // The server decides whether it is allowed: their own sale, within 14 days.
   const [refunding, setRefunding] = useState<string | null>(null);
-  const refund = async (o: MerchantTransaction) => {
-    if (!window.confirm(`Refund ${o.productService?.name ?? 'this sale'} to ${buyerName(o)}?\n\nThe money goes back to their card, less the nonprofit's share and the card cost. Your ${money(o.merchantNet)} for this sale comes back out of your earnings. This cannot be undone.`)) return;
-    setRefunding(o.id);
-    try {
-      await apiClient.post(`/transactions/${o.id}/refund`, { reason: 'Refunded by the merchant' });
-      setOrders(prev => prev.filter(x => x.id !== o.id));
-      showToast('Refunded. Your customer has been emailed. If the item is back with you, return it to stock under Inventory.', 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'The refund did not go through. Nothing was changed.', 'error');
-    } finally { setRefunding(null); }
-  };
 
   const filtered = useMemo(() => orders.filter(o => {
-    const haystack = `${o.id} ${o.productService?.name ?? ''} ${buyerName(o)}`.toLowerCase();
+    const haystack = `${o.id} gc-${o.id.slice(-6)} ${o.productService?.name ?? ''} ${buyerName(o)}`.toLowerCase();
     const matchesSearch = haystack.includes(search.toLowerCase());
     const isService = !!o.booking || o.productService?.type === 'SERVICE';
     const matchesKind = kind === 'ALL' || (kind === 'SERVICE' ? isService : !isService);
@@ -89,7 +81,7 @@ export const MerchantOrders: React.FC = () => {
   }), [orders, search, kind]);
 
   const totalNet = useMemo(
-    () => filtered.reduce((s, o) => s + Number(o.merchantNet ?? 0), 0),
+    () => filtered.reduce((s, o) => s + (o.refund ? 0 : Number(o.merchantNet ?? 0)), 0),
     [filtered],
   );
 
@@ -99,7 +91,7 @@ export const MerchantOrders: React.FC = () => {
         <div>
           <h3 className="text-3xl font-black italic uppercase tracking-tighter">Order Fulfillment</h3>
           <p className="text-slate-400 text-xs font-medium mt-1">
-            {loading ? 'Loading your sales…' : `${orders.length} completed ${orders.length === 1 ? 'sale' : 'sales'}.`}
+            {loading ? 'Loading your sales…' : `${orders.filter(o => !o.refund).length} completed, ${orders.filter(o => o.refund).length} refunded.`}
           </p>
         </div>
         <div className="flex gap-4 w-full md:w-auto">
@@ -162,7 +154,7 @@ export const MerchantOrders: React.FC = () => {
                         {o.productService?.name ?? 'Item no longer listed'}{(o.quantity ?? 1) > 1 ? ` × ${o.quantity}` : ''}
                       </p>
                       <p className="text-xs font-bold text-slate-400">
-                        {buyerName(o)} · {format(new Date(o.createdAt), 'd MMM yyyy')} · {o.paymentMethod}
+                        GC-{o.id.slice(-6).toUpperCase()} · {buyerName(o)} · {format(new Date(o.createdAt), 'd MMM yyyy')} · {o.paymentMethod}
                       </p>
                       {isService && o.booking && (
                         <p className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-[#7851A9] mt-1">
@@ -172,14 +164,21 @@ export const MerchantOrders: React.FC = () => {
                       )}
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-2xl font-black italic tracking-tighter">{money(o.merchantNet)}</p>
+                      <p className={`text-2xl font-black italic tracking-tighter ${o.refund ? 'line-through text-slate-400' : ''}`}>{money(o.merchantNet)}</p>
                       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Your share</p>
                       <p className="text-[10px] font-bold text-[#7851A9] mt-1">
                         {money(o.nonprofitShare)} to {o.nonprofit?.orgName ?? 'their cause'}
                       </p>
-                      <button type="button" onClick={() => refund(o)} disabled={refunding !== null} className="mt-3 border border-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold hover:border-black disabled:opacity-40">
-                        {refunding === o.id ? 'Refunding…' : 'Refund'}
-                      </button>
+                      {o.refund ? (
+                        <p className="mt-3 text-xs font-bold text-slate-600 md:max-w-[14rem]">
+                          Refunded {format(new Date(o.refund.at), 'd MMM')} by {o.refund.byYou ? 'you' : 'Good Circles'}: {money(o.refund.amount)} to the customer{o.refund.reason ? `. ${o.refund.reason}` : ''}
+                        </p>
+                      ) : new Date(o.refundableUntil) > new Date() ? (
+                        <>
+                          <button type="button" onClick={() => setRefunding(o.id)} className="mt-3 border border-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold hover:border-black">Refund</button>
+                          <p className="text-xs text-slate-500 mt-1">Until {format(new Date(o.refundableUntil), 'd MMM')}</p>
+                        </>
+                      ) : <p className="mt-3 text-xs text-slate-500">Refund window closed</p>}
                     </div>
                   </div>
                 </div>
@@ -195,6 +194,7 @@ export const MerchantOrders: React.FC = () => {
           </div>
         </>
       )}
+      {refunding && <RefundDialog transactionId={refunding} as="MERCHANT" onClose={() => setRefunding(null)} onRefunded={() => { setRefunding(null); setVersion(v => v + 1); }} />}
     </div>
   );
 };

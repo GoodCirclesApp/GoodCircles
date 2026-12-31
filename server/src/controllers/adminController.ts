@@ -1,7 +1,6 @@
 
 import { sendMerchantDecisionEmail, sendNonprofitApprovedEmail } from '../services/emailService';
 import { Response } from 'express';
-import { RefundService } from '../services/refundService';
 import { logger } from '../utils/logger';
 import { IrsVerificationService } from '../services/irsVerificationService';
 import { prisma } from '../lib/prisma';
@@ -160,59 +159,34 @@ export const getTransactions = async (req: AuthRequest, res: Response) => {
   }
 
   try {
+    // A refund request usually arrives as an email with a name or an order
+    // number, about a sale that may be long past the first page.
+    const q = String(req.query.q ?? '').trim().slice(0, 100);
+    const has = { contains: q, mode: 'insensitive' as const };
     const transactions = await prisma.transaction.findMany({
-      take: 50,
+      where: q ? { OR: [
+        // Buyers see GC- and the last six characters; emails carry the whole id.
+        { id: { contains: q.toLowerCase().replace(/^gc-/, '') } },
+        { merchant: { businessName: has } },
+        { productService: { name: has } },
+        { neighbor: { OR: [{ email: has }, { firstName: has }, { lastName: has }] } },
+        ...(q.includes(' ') ? [{ neighbor: { firstName: { contains: q.split(/\s+/)[0], mode: 'insensitive' as const }, lastName: { contains: q.split(/\s+/).slice(1).join(' '), mode: 'insensitive' as const } } }] : []),
+      ] } : {},
+      take: 100,
       orderBy: { createdAt: 'desc' },
       include: {
-        neighbor: { select: { firstName: true, lastName: true } },
-        merchant: { select: { businessName: true } },
+        neighbor: { select: { firstName: true, lastName: true, email: true } },
+        productService: { select: { name: true } },
+        merchant: { select: { businessName: true, userId: true } },
         nonprofit: { select: { orgName: true } },
         // So the portal can tell an already-refunded sale from a refundable one
         // rather than offering a button the server will reject.
-        refund: { select: { id: true, neighborRefund: true } }
+        refund: { select: { id: true, neighborRefund: true, reason: true, createdAt: true, initiatedBy: true } }
       }
     });
     res.json(toJson(transactions));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
-  }
-};
-
-export const refundTransaction = async (req: AuthRequest, res: Response) => {
-  if (!req.user || req.user.role !== 'PLATFORM') {
-    return res.status(403).json({ error: 'Unauthorized' });
-  }
-
-  const { txId } = req.params;
-
-  // This endpoint used to return { success: true, message: 'Refund processed' }
-  // without touching Stripe or the database. It reported a refund that had not
-  // happened: no money moved, nothing was recorded, and the buyer was never
-  // paid back. It is now wired to the real service, which issues the Stripe
-  // refund, reverses the merchant's transfer and writes the refund row.
-  try {
-    const result: any = await RefundService.refundTransaction(
-      txId as string,
-      req.user.id,
-      'PLATFORM',
-      typeof req.body?.reason === 'string' ? req.body.reason : undefined,
-      // An unrecoverable refund is refused unless an admin says to proceed.
-      // Explicit, per-refund, and never defaulted on.
-      req.body?.acknowledgeShortfall === true,
-    );
-
-    logger.warn('[Admin] refund issued', {
-      transactionId: txId,
-      by: req.user.id,
-      merchantReversalFailed: !!result?.merchantReversalFailed,
-    });
-
-    res.json({ success: true, ...result });
-  } catch (err: any) {
-    // Surface the service's own status: 409 for a sale that cannot be refunded,
-    // 502 when Stripe refused, 403 for an unauthorised caller.
-    const status = Number(err?.status || err?.statusCode) || 400;
-    res.status(status).json({ error: err?.message ?? 'The refund could not be completed.' });
   }
 };
 

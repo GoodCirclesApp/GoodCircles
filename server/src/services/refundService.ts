@@ -3,7 +3,7 @@ import { Decimal } from '@prisma/client/runtime/library';
 import { getStripe, connectedAccountAvailable } from './stripeService';
 import { logger } from '../utils/logger';
 import { WITHHELD_PREFIX } from './transferService';
-import { sendRefundEmail } from './emailService';
+import { sendRefundEmail, sendMerchantRefundEmail } from './emailService';
 
 const toCents = (d: Decimal | number | string): number =>
   Math.round(new Decimal(d as any).toNumber() * 100);
@@ -16,7 +16,69 @@ const toCents = (d: Decimal | number | string): number =>
  */
 export const REFUND_WINDOW_DAYS = Number(process.env.REFUND_WINDOW_DAYS ?? 14);
 
+const refuse = (message: string, status: number, code?: string) => Object.assign(new Error(message), { status, code });
+
+/** Who is asking, relative to this sale. A buyer asks for a refund; they cannot issue one. */
+const authorityOver = (tx: any, userId: string, role: string): 'MERCHANT' | 'PLATFORM' | null =>
+  role === 'PLATFORM' ? 'PLATFORM' : tx.merchant?.userId === userId ? 'MERCHANT' : null;
+
+/** Sales being refunded right now, so a double click cannot run one refund twice. */
+const inProgress = new Set<string>();
+
 export class RefundService {
+  /**
+   * What a refund would do, before anyone commits to it: who gets what, who
+   * pays, and whether it is allowed. Both refund screens show exactly this, so
+   * neither works the sums out for itself.
+   */
+  static async preview(transactionId: string, userId: string, role: string) {
+    const tx: any = await prisma.transaction.findUnique({
+      where: { id: transactionId },
+      include: {
+        merchant: { select: { userId: true, businessName: true } },
+        nonprofit: { select: { orgName: true } },
+        neighbor: { select: { firstName: true, lastName: true } },
+        productService: { select: { name: true, type: true } },
+        refund: true,
+      },
+    });
+    const as = tx && authorityOver(tx, userId, role === 'PLATFORM_VIEWER' ? 'PLATFORM' : role);
+    // The same answer for "not yours" and "no such sale", so ids cannot be probed.
+    if (!as) throw refuse('That sale was not found.', 404);
+
+    const paid = Number(tx.amountCharged ?? tx.neighborPays ?? 0);
+    const tax = Number(tx.taxCollected ?? 0);
+    const toBuyer = Number(tx.merchantNet) + Number(tx.platformFee) + tax;
+    const closesAt = new Date((tx.completedAt ?? tx.createdAt).getTime() + REFUND_WINDOW_DAYS * 86400_000);
+    const sent = !!tx.merchantTransferId && !tx.merchantTransferId.startsWith(WITHHELD_PREFIX);
+    const why = tx.refund ? 'This sale has already been refunded.'
+      : tx.status !== 'COMPLETED' ? 'No payment was completed for this sale, so there is nothing to refund.'
+      : !tx.stripePaymentIntentId && !tx.stripeChargeId ? 'There is no card payment on record for this sale, so it cannot be refunded here.'
+      : as === 'MERCHANT' && Date.now() > closesAt.getTime() ? `The ${REFUND_WINDOW_DAYS}-day refund window has closed. Email payments@goodcircles.org if you still want to refund it.`
+      : null;
+    return {
+      transactionId: tx.id,
+      item: tx.productService?.name ?? 'Item no longer listed',
+      quantity: tx.quantity ?? 1,
+      buyer: [tx.neighbor?.firstName, tx.neighbor?.lastName].filter(Boolean).join(' ') || 'A neighbor',
+      merchant: tx.merchant?.businessName ?? 'Merchant',
+      nonprofit: tx.nonprofit?.orgName ?? 'the nonprofit',
+      paid,
+      toBuyer: Math.round(toBuyer * 100) / 100,
+      salesTax: tax,
+      nonprofitKeeps: Number(tx.nonprofitShare),
+      cardCostKept: Math.max(0, Math.round((paid - toBuyer - Number(tx.nonprofitShare)) * 100) / 100),
+      fromMerchant: Number(tx.merchantNet),
+      fromPlatform: Number(tx.platformFee),
+      // Already paid out means it has to be taken back; otherwise it is simply never sent.
+      merchantAlreadyPaid: sent,
+      canRestock: as === 'MERCHANT' && tx.productService?.type === 'PRODUCT' && (tx.stockHeld ?? 0) > 0,
+      closesAt,
+      allowed: !why,
+      why,
+    };
+  }
+
   // Partial refund policy: the nonprofit donation is non-refundable once disbursed.
   // The neighbor receives back: merchantNet + platformFee (= neighborPays - nonprofitShare).
   // The merchant is debited their full net (COGS + profit share).
@@ -49,18 +111,20 @@ export class RefundService {
 
     if (!tx) throw new Error('Transaction not found');
 
-    // Authorization: only the buyer, the owning merchant, or a platform admin may
-    // refund a transaction. (Prevents IDOR refunds via guessed transaction IDs.)
-    const isNeighbor = tx.neighborId === initiatedBy;
-    const isMerchant = tx.merchant?.userId === initiatedBy;
-    const isAdmin = requesterRole === 'PLATFORM';
-    if (!isNeighbor && !isMerchant && !isAdmin) {
-      const err: any = new Error('Forbidden: you are not authorized to refund this transaction');
-      err.status = 403;
-      throw err;
+    // Authorization: the merchant who made the sale, or the platform. Nobody else.
+    // A buyer used to be allowed here, which meant anyone could take their money
+    // back within 14 days and keep the goods. They ask; the seller or Good
+    // Circles decides.
+    const as = authorityOver(tx, initiatedBy, requesterRole);
+    if (!as) {
+      throw refuse(
+        tx.neighborId === initiatedBy
+          ? 'Refunds are issued by the merchant or by Good Circles. Contact the merchant, or email hello@goodcircles.org with your order number.'
+          : 'Forbidden: you are not authorized to refund this transaction', 403);
     }
+    const isAdmin = as === 'PLATFORM';
 
-    if (tx.refund) throw new Error('Transaction has already been refunded');
+    if (tx.refund) throw refuse('This sale has already been refunded.', 409);
 
     // ── The refund window ────────────────────────────────────────────────
     //
@@ -118,11 +182,11 @@ export class RefundService {
       throw err;
     }
 
-    return await RefundService.refundCardTransaction(tx, initiatedBy, reason, requesterRole, acknowledgeShortfall);
-  }
-
-  static async getRefund(transactionId: string) {
-    return prisma.transactionRefund.findUnique({ where: { transactionId } });
+    if (inProgress.has(tx.id)) throw refuse('This refund is already being processed.', 409);
+    inProgress.add(tx.id);
+    try {
+      return await RefundService.refundCardTransaction(tx, initiatedBy, reason, requesterRole, acknowledgeShortfall);
+    } finally { inProgress.delete(tx.id); }
   }
 
   /**
@@ -425,6 +489,11 @@ export class RefundService {
       refunded: Number(neighborRefundAmount), charged: Number(s.amountCharged ?? 0),
       contribution: Number(tx.nonprofitShare), nonprofitName: tx.nonprofit?.orgName ?? 'your nonprofit', transactionId: tx.id,
      });
+     // A merchant whose sale Good Circles refunded must not find out from a smaller payout.
+     if (requesterRole === 'PLATFORM' && tx.merchant?.user?.email && tx.merchant.userId !== initiatedBy) await sendMerchantRefundEmail({
+      to: tx.merchant.user.email, businessName: tx.merchant.businessName, productName: s?.productService?.name ?? 'an item',
+      merchantAmount: Number(tx.merchantNet), alreadyPaid: !!tx.merchantTransferId && !withheld, reason: reason ?? null, transactionId: tx.id,
+     });
     })().catch((err: any) => logger.error('[Refund] email failed', { transactionId: tx.id, detail: err?.message ?? String(err) }));
 
     logger.warn('[Refund] card sale refunded', {
@@ -439,6 +508,7 @@ export class RefundService {
 
     return {
       ...refund,
+      merchantId: tx.merchantId,
       stripeRefundId,
       merchantReversalId,
       // Surfaced so the caller can tell the operator that the buyer is whole but

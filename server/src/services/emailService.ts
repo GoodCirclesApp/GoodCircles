@@ -306,6 +306,30 @@ export async function sendRefundEmail(opts: {
   });
 }
 
+/** To the merchant, when Good Circles refunds one of their sales. */
+export async function sendMerchantRefundEmail(opts: {
+  to: string; businessName: string; productName: string; merchantAmount: number;
+  alreadyPaid: boolean; reason: string | null; transactionId: string;
+}): Promise<boolean> {
+  const amount = `$${opts.merchantAmount.toFixed(2)}`;
+  const body = `
+    <p style="font-size:15px;color:#374151;line-height:1.6;">Good Circles has refunded a customer for ${esc(opts.productName)}. We want you to hear it from us, along with what it changes for you.</p>
+    ${emailTable([
+      ['Your share of this sale', amount],
+      ...(opts.reason ? [['Reason', esc(opts.reason)] as [string, string]] : []),
+    ])}
+    <p style="font-size:15px;color:#374151;line-height:1.6;">${opts.alreadyPaid
+      ? `That ${amount} had already been paid to you, so it comes back out of your Stripe balance or your next payout.`
+      : `That ${amount} had not been paid to you yet, so nothing is taken from your bank. It will not be in your next payout.`}</p>
+    <p style="font-size:15px;color:#374151;line-height:1.6;">If the item is back with you, return it to stock in the app under Merchant Portal, then Inventory. If something here looks wrong, reply to this email and a person will look into it with you.</p>
+    <p style="font-size:12px;color:${B.gray};margin:0;">Transaction ID: ${opts.transactionId}</p>`;
+  return sendEmail({
+    to: opts.to, toName: opts.businessName, subject: `We refunded a sale: ${opts.productName}`,
+    html: wrap(emailHeader('A sale was refunded'), body, emailFooter()),
+    meta: { triggerSource: 'REFUND', layoutVariant: 'TRANSACTIONAL' },
+  });
+}
+
 // ── Merchant order notification ───────────────────────────────────────────────
 
 export async function sendMerchantOrderEmail(opts: {

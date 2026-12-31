@@ -87,7 +87,7 @@ router.post('/local-dollar-graph/reconcile', adminController.reconcileLocalDolla
 
 // Transactions
 router.get('/transactions', adminController.getTransactions);
-router.post('/transactions/:txId/refund', adminController.refundTransaction);
+// Refunds go through /api/transactions/:id/refund, the same door merchants use.
 
 // Demo reset
 router.post('/demo/reset', adminController.adminResetDemo);

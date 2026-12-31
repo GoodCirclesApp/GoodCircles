@@ -1,3 +1,4 @@
+import { REFUND_WINDOW_DAYS } from '../services/refundService';
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { TransactionService, parseQuantity } from '../services/transactionService';
@@ -246,6 +247,7 @@ export const listOrders = async (req: AuthRequest, res: Response) => {
       charged: Number(o.amountCharged ?? neighborPaysFromTransaction(o)),
       salesTax: Number(o.taxCollected ?? 0),
       cardCost: Number(o.cardCostUplift ?? 0),
+      refundableUntil: new Date((o.completedAt ?? o.createdAt).getTime() + REFUND_WINDOW_DAYS * 86400_000),
       refunded: o.refund ? Number(o.refund.neighborRefund) : null,
       discountApplied:
         !o.discountWaived && o.discountMode === 'PRICE_REDUCTION' ? Number(o.discountAmount) : 0,

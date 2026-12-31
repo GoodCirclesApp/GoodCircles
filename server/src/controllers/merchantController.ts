@@ -2,6 +2,7 @@ import { localInstant, storedDay } from '../utils/localTime';
 import { parseCount } from '../services/inventoryService';
 import { Response } from 'express';
 import { prisma } from '../lib/prisma';
+import { REFUND_WINDOW_DAYS } from '../services/refundService';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { z } from 'zod';
 import { createConnectAccount, createAccountLink, getAccountReadiness,
@@ -325,9 +326,11 @@ export const getTransactionHistory = async (req: AuthRequest, res: Response) => 
     if (!merchant) return res.status(404).json({ error: 'Merchant profile not found' });
 
     const transactions = await prisma.transaction.findMany({
-      where: { status: 'COMPLETED', merchantId: merchant.id },
+      // The dashboard adds these up, so refunds are only included when asked for.
+      where: { status: req.query.refunds === '1' ? { in: ['COMPLETED', 'REFUNDED'] } : 'COMPLETED', merchantId: merchant.id },
       orderBy: { createdAt: 'desc' },
       include: {
+        refund: { select: { neighborRefund: true, reason: true, createdAt: true, initiatedBy: true } },
         productService: { select: { name: true, type: true } },
         nonprofit: { select: { orgName: true } },
         // The merchant has to know who the sale was for in order to fulfil it.
@@ -342,8 +345,10 @@ export const getTransactionHistory = async (req: AuthRequest, res: Response) => 
     // broke the merchant's listings screen on 24 December (price.toFixed is not a
     // function), so every money field is converted here rather than trusted to
     // whatever the caller does with it.
-    res.json(transactions.map(t => ({
+    res.json(transactions.map(({ refund, ...t }) => ({
       ...t,
+      refund: refund && { amount: Number(refund.neighborRefund), reason: refund.reason, at: refund.createdAt, byYou: refund.initiatedBy === req.user!.id },
+      refundableUntil: new Date((t.completedAt ?? t.createdAt).getTime() + REFUND_WINDOW_DAYS * 86400_000),
       grossAmount: Number(t.grossAmount),
       discountAmount: Number(t.discountAmount),
       nonprofitShare: Number(t.nonprofitShare),

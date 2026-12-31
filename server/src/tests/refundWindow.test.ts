@@ -51,33 +51,33 @@ const refundAs = (role: string, by: string) =>
 beforeEach(() => vi.clearAllMocks());
 
 describe('inside the window', () => {
-  it('a buyer may refund a sale from yesterday', async () => {
+  it('a merchant may refund a sale from yesterday', async () => {
     txRow = sale(1);
     // It gets past the window check; what happens afterwards is Stripe's job
     // and is covered elsewhere. Only the window is under test here.
-    await expect(refundAs('NEIGHBOR', 'buyer_1')).rejects.not.toMatchObject({
+    await expect(refundAs('MERCHANT', 'merch_1')).rejects.not.toMatchObject({
       code: 'REFUND_WINDOW_CLOSED',
     });
   });
 
   it('allows a refund on the last day of the window', async () => {
     txRow = sale(REFUND_WINDOW_DAYS - 0.1);
-    await expect(refundAs('NEIGHBOR', 'buyer_1')).rejects.not.toMatchObject({
+    await expect(refundAs('MERCHANT', 'merch_1')).rejects.not.toMatchObject({
       code: 'REFUND_WINDOW_CLOSED',
     });
   });
 });
 
 describe('outside the window', () => {
-  it('refuses a buyer, with a 409 and a reason they can act on', async () => {
+  it('refuses the merchant, with a 409 and a reason they can act on', async () => {
     txRow = sale(REFUND_WINDOW_DAYS + 1);
-    await expect(refundAs('NEIGHBOR', 'buyer_1')).rejects.toMatchObject({
+    await expect(refundAs('MERCHANT', 'merch_1')).rejects.toMatchObject({
       code: 'REFUND_WINDOW_CLOSED',
       status: 409,
     });
   });
 
-  it('refuses the merchant too, not just the buyer', async () => {
+  it('still refuses the merchant long afterwards', async () => {
     txRow = sale(REFUND_WINDOW_DAYS + 30);
     await expect(refundAs('MERCHANT', 'merch_1')).rejects.toMatchObject({
       code: 'REFUND_WINDOW_CLOSED',
@@ -86,7 +86,7 @@ describe('outside the window', () => {
 
   it('names the window and the age in the message', async () => {
     txRow = sale(REFUND_WINDOW_DAYS + 6);
-    await expect(refundAs('NEIGHBOR', 'buyer_1')).rejects.toThrow(
+    await expect(refundAs('MERCHANT', 'merch_1')).rejects.toThrow(
       new RegExp(`${REFUND_WINDOW_DAYS}-day refund window`),
     );
   });

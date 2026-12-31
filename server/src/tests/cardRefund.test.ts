@@ -99,7 +99,7 @@ beforeEach(() => {
 describe('Card refund — the happy path', () => {
   it('refunds the buyer everything except the donation', async () => {
     const sale = await seedCardSale();
-    const result = await RefundService.refundTransaction(sale.id, ids.neighbor, 'NEIGHBOR', 'changed mind');
+    const result = await RefundService.refundTransaction(sale.id, ids.merchantUser, 'MERCHANT', 'changed mind');
 
     // 43.35 merchantNet + 0.15 platformFee = 43.50; the 1.50 donation stays put.
     expect(refundsCreate).toHaveBeenCalledTimes(1);
@@ -111,7 +111,7 @@ describe('Card refund — the happy path', () => {
 
   it('reverses the merchant transfer for the merchant net only', async () => {
     const sale = await seedCardSale();
-    await RefundService.refundTransaction(sale.id, ids.neighbor, 'NEIGHBOR');
+    await RefundService.refundTransaction(sale.id, ids.merchantUser, 'MERCHANT');
 
     expect(transfersCreateReversal).toHaveBeenCalledTimes(1);
     const [transferId, body] = transfersCreateReversal.mock.calls[0];
@@ -121,7 +121,7 @@ describe('Card refund — the happy path', () => {
 
   it('never reverses the nonprofit transfer', async () => {
     const sale = await seedCardSale();
-    await RefundService.refundTransaction(sale.id, ids.neighbor, 'NEIGHBOR');
+    await RefundService.refundTransaction(sale.id, ids.merchantUser, 'MERCHANT');
 
     const reversedIds = transfersCreateReversal.mock.calls.map((c: any[]) => c[0]);
     expect(reversedIds).not.toContain(sale.nonprofitTransferId);
@@ -133,13 +133,13 @@ describe('Card refund — the happy path', () => {
     transfersCreateReversal.mockImplementation(async () => { order.push('merchant'); return { id: 'trr_ord' }; });
 
     const sale = await seedCardSale();
-    await RefundService.refundTransaction(sale.id, ids.neighbor, 'NEIGHBOR');
+    await RefundService.refundTransaction(sale.id, ids.merchantUser, 'MERCHANT');
     expect(order).toEqual(['buyer', 'merchant']);
   });
 
   it('carries idempotency keys tied to the transaction', async () => {
     const sale = await seedCardSale();
-    await RefundService.refundTransaction(sale.id, ids.neighbor, 'NEIGHBOR');
+    await RefundService.refundTransaction(sale.id, ids.merchantUser, 'MERCHANT');
 
     expect(refundsCreate.mock.calls[0][1].idempotencyKey).toBe(`gc-refund-buyer-${sale.id}`);
     expect(transfersCreateReversal.mock.calls[0][2].idempotencyKey).toBe(`gc-refund-reversal-${sale.id}`);
@@ -147,13 +147,13 @@ describe('Card refund — the happy path', () => {
 
   it('marks the transaction REFUNDED and blocks a second refund', async () => {
     const sale = await seedCardSale();
-    await RefundService.refundTransaction(sale.id, ids.neighbor, 'NEIGHBOR');
+    await RefundService.refundTransaction(sale.id, ids.merchantUser, 'MERCHANT');
 
     const after = await prisma.transaction.findUnique({ where: { id: sale.id } });
     expect(after.status).toBe('REFUNDED');
 
     await expect(
-      RefundService.refundTransaction(sale.id, ids.neighbor, 'NEIGHBOR'),
+      RefundService.refundTransaction(sale.id, ids.merchantUser, 'MERCHANT'),
     ).rejects.toThrow(/already been refunded/i);
   });
 });
@@ -164,7 +164,7 @@ describe('Card refund — when Stripe fails', () => {
     const sale = await seedCardSale();
 
     await expect(
-      RefundService.refundTransaction(sale.id, ids.neighbor, 'NEIGHBOR'),
+      RefundService.refundTransaction(sale.id, ids.merchantUser, 'MERCHANT'),
     ).rejects.toThrow(/could not be completed at Stripe/i);
 
     const refundRow = await prisma.transactionRefund.findFirst({ where: { transactionId: sale.id } });
@@ -178,7 +178,7 @@ describe('Card refund — when Stripe fails', () => {
     transfersCreateReversal.mockRejectedValue(new Error('insufficient_funds'));
     const sale = await seedCardSale();
 
-    const result = await RefundService.refundTransaction(sale.id, ids.neighbor, 'NEIGHBOR');
+    const result = await RefundService.refundTransaction(sale.id, ids.merchantUser, 'MERCHANT');
 
     // The buyer is whole, so the refund stands. Throwing here would leave a
     // refunded card with no refund row and allow a duplicate refund.
@@ -195,7 +195,7 @@ describe('Card refund — what cannot be refunded', () => {
   it('refuses a sale that was never completed', async () => {
     const sale = await seedCardSale({ status: 'PENDING' });
     await expect(
-      RefundService.refundTransaction(sale.id, ids.neighbor, 'NEIGHBOR'),
+      RefundService.refundTransaction(sale.id, ids.merchantUser, 'MERCHANT'),
     ).rejects.toThrow(/never captured|completed sale/i);
     expect(refundsCreate).not.toHaveBeenCalled();
   });
@@ -203,7 +203,7 @@ describe('Card refund — what cannot be refunded', () => {
   it('refuses a sale with no Stripe reference instead of guessing', async () => {
     const sale = await seedCardSale({ stripePaymentIntentId: null, stripeChargeId: null });
     await expect(
-      RefundService.refundTransaction(sale.id, ids.neighbor, 'NEIGHBOR'),
+      RefundService.refundTransaction(sale.id, ids.merchantUser, 'MERCHANT'),
     ).rejects.toThrow(/no Stripe payment reference/i);
     expect(refundsCreate).not.toHaveBeenCalled();
   });
@@ -214,7 +214,7 @@ describe('Card refund — what cannot be refunded', () => {
     // is the stored-value exposure the platform is arranged to avoid.
     const sale = await seedCardSale({ paymentMethod: 'INTERNAL', stripePaymentIntentId: null });
     await expect(
-      RefundService.refundTransaction(sale.id, ids.neighbor, 'NEIGHBOR'),
+      RefundService.refundTransaction(sale.id, ids.merchantUser, 'MERCHANT'),
     ).rejects.toThrow(/every refund goes through Stripe|internal wallet balance/i);
     expect(refundsCreate).not.toHaveBeenCalled();
 

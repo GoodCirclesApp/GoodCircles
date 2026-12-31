@@ -13,6 +13,9 @@ import { toJson } from '../lib/decimalJson';
 
 
 
+/** A refund never takes back the nonprofit's share, so a refunded sale still counts for them. */
+const KEPT = { in: ['COMPLETED', 'REFUNDED'] };
+
 export const getReferralCode = async (req: AuthRequest, res: Response) => {
   if (!req.user || req.user.role !== 'NONPROFIT') {
     return res.status(403).json({ error: 'Only nonprofits can access referral codes' });
@@ -89,7 +92,7 @@ export const getStats = async (req: AuthRequest, res: Response) => {
     if (!nonprofit) return res.status(404).json({ error: 'Nonprofit not found' });
 
     const transactions = await prisma.transaction.findMany({
-      where: { status: 'COMPLETED', nonprofitId: nonprofit.id }
+      where: { status: KEPT, nonprofitId: nonprofit.id }
     });
 
     const totalFunding = transactions.reduce((sum, tx) => sum + Number(tx.nonprofitShare), 0);
@@ -111,7 +114,7 @@ export const getStats = async (req: AuthRequest, res: Response) => {
       const start = new Date(d.getFullYear(), d.getMonth(), 1);
       const end = new Date(d.getFullYear(), d.getMonth() + 1, 1);
       const agg = await prisma.transaction.aggregate({
-        where: { status: 'COMPLETED', nonprofitId: nonprofit.id, createdAt: { gte: start, lt: end } },
+        where: { status: KEPT, nonprofitId: nonprofit.id, createdAt: { gte: start, lt: end } },
         _sum: { nonprofitShare: true },
       });
       trend.push({ month: monthNames[d.getMonth()], amount: Number(agg._sum.nonprofitShare ?? 0) });
@@ -143,7 +146,7 @@ export const getTransactions = async (req: AuthRequest, res: Response) => {
     if (!nonprofit) return res.status(404).json({ error: 'Nonprofit not found' });
 
     const transactions = await prisma.transaction.findMany({
-      where: { status: 'COMPLETED', nonprofitId: nonprofit.id },
+      where: { status: KEPT, nonprofitId: nonprofit.id },
       include: {
         merchant: true,
         productService: true
@@ -178,7 +181,7 @@ export const getAnalytics = async (req: AuthRequest, res: Response) => {
     if (!nonprofit) return res.status(404).json({ error: 'Nonprofit not found' });
 
     const transactions = await prisma.transaction.findMany({
-      where: { status: 'COMPLETED', nonprofitId: nonprofit.id },
+      where: { status: KEPT, nonprofitId: nonprofit.id },
       include: { productService: true }
     });
 

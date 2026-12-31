@@ -23,9 +23,7 @@ export const adminService = {
     // The controller's zod schema requires `entryType`, not `type` -- sending
     // the wrong key made every balance correction fail validation with a 400.
     apiClient.post<any>(`/admin/users/${userId}/balance`, { amount, entryType: type, reason }),
-  getTransactions: () => apiClient.get<any[]>('/admin/transactions'),
-  refundTransaction: (txId: string) =>
-    apiClient.post<any>(`/admin/transactions/${txId}/refund`, {}),
+  getTransactions: (q = '') => apiClient.get<any[]>(`/admin/transactions${q ? `?q=${encodeURIComponent(q)}` : ''}`),
   getFinancials: () => apiClient.get<any>('/admin/financials'),
   getCooperatives: () => apiClient.get<any[]>('/admin/cooperatives'),
   getCommunityFund: () => apiClient.get<any>('/admin/community-fund'),

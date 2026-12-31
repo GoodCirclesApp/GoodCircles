@@ -117,6 +117,13 @@ export const OrderHistoryView: React.FC = () => {
                     <span className="font-black">${Number((selectedOrder as any).refunded).toFixed(2)}</span>
                   </div>
                 )}
+                {(selectedOrder as any).refunded === null && (selectedOrder as any).refundableUntil && new Date((selectedOrder as any).refundableUntil) > new Date() && (
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Need a refund? Contact {(selectedOrder as any).merchant?.businessName || 'the merchant'}, or{' '}
+                    <a className="font-bold text-[#7851A9] underline" href={`mailto:hello@goodcircles.org?subject=${encodeURIComponent(`Refund request: order GC-${selectedOrder.id.slice(-6).toUpperCase()}`)}`}>email us</a>{' '}
+                    with order number GC-{selectedOrder.id.slice(-6).toUpperCase()}, by {new Date((selectedOrder as any).refundableUntil).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}.
+                  </p>
+                )}
               </div>
 
               <div className="pt-8 border-t border-slate-50 space-y-6">

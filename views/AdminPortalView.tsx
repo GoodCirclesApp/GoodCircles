@@ -56,6 +56,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { adminService } from '../services/adminService';
 import { apiClient } from '../services/apiClient';
 import { useGoodCirclesStore } from '../hooks/useGoodCirclesStore';
+import { RefundDialog } from '../components/RefundDialog';
 import { MunicipalDemoSimulator } from '../components/MunicipalDemoSimulator';
 import { AdminAffiliateDashboard } from '../components/AdminAffiliateDashboard';
 import { ComplianceDashboard } from '../components/ComplianceDashboard';
@@ -221,9 +222,10 @@ const TransactionMonitoring = ({ isViewer }: { isViewer?: boolean }) => {
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loadError, setLoadError] = useState<string>('');
 
+  const [query, setQuery] = useState('');
   const reload = () => {
     setLoadState('loading');
-    return adminService.getTransactions()
+    return adminService.getTransactions(query.trim())
       .then(rows => { setTransactions(Array.isArray(rows) ? rows : []); setLoadState('ready'); })
       .catch((err: any) => {
         setTransactions([]);
@@ -234,62 +236,36 @@ const TransactionMonitoring = ({ isViewer }: { isViewer?: boolean }) => {
   useEffect(() => { reload(); }, []);
   const activeTxs = transactions;
 
-  /**
-   * Refunds work now: refundService issues a real Stripe refund for a card sale
-   * and reverses the merchant's transfer. This button was disabled while that
-   * path returned 501.
-   *
-   * The donation is NOT refunded, so the buyer gets back less than they paid.
-   * Say that in the confirmation rather than letting an admin discover it from
-   * a customer complaint.
-   */
-  const refund = async (tx: any) => {
-    const gross = Number(tx.grossAmount ?? 0).toFixed(2);
-    const donation = Number(tx.nonprofitShare ?? 0).toFixed(2);
-    if (!window.confirm(
-      `Refund this ${gross} transaction?\n\n` +
-      `The $${donation} nonprofit donation is NOT returned — it has already been given, and the ` +
-      `buyer's refund is reduced by exactly that amount. This cannot be undone.`
-    )) return;
-
-    setRefunding(tx.id);
-    try {
-      const res: any = await adminService.refundTransaction(tx.id);
-      if (res?.merchantReversalFailed) {
-        // The buyer is whole but the platform is short. Do not let this pass quietly.
-        alert(
-          'The buyer has been refunded, but recovering the money from the merchant FAILED:\n\n' +
-          (res.merchantReversalError ?? 'unknown error') +
-          '\n\nThe platform is short by the merchant amount until this is resolved with them.'
-        );
-      }
-      await reload();
-    } catch (err: any) {
-      alert(err?.message ?? 'The refund could not be completed.');
-    } finally {
-      setRefunding(null);
-    }
-  };
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
+      <form onSubmit={e => { e.preventDefault(); reload(); }} className="flex gap-3">
+        <input value={query} onChange={e => setQuery(e.target.value)} aria-label="Find a sale" placeholder="Order number, customer name or email, business or item" className="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+        <button type="submit" className="bg-slate-900 text-white rounded-xl px-6 text-sm font-bold">Find</button>
+      </form>
+      {refunding && <RefundDialog transactionId={refunding} as="PLATFORM" onClose={() => setRefunding(null)} onRefunded={() => { setRefunding(null); reload(); }} />}
+      <div className="bg-white rounded-2xl border border-slate-100 overflow-x-auto">
         <table className="w-full text-left">
-          <thead className="bg-slate-50"><tr><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">Transaction</th><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">Amount</th><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">Status</th><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">Date</th><th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 text-right">Actions</th></tr></thead>
-          <tbody className="divide-y divide-slate-100">{activeTxs.map(tx => (<tr key={tx.id} className="hover:bg-slate-50"><td className="px-6 py-4"><div className="text-sm font-bold">{tx.merchant?.businessName || 'Merchant'}</div><div className="text-xs text-slate-400">ID: {tx.id.slice(0, 8)}...</div></td><td className="px-6 py-4 font-bold text-sm">${Number(tx.grossAmount).toFixed(2)}</td><td className="px-6 py-4">{(() => {
-                /* This badge was hardcoded to COMPLETED for every row, so a PENDING
-                   or ABANDONED transaction was shown to the platform admin as
-                   completed. It now reports the row's real status. */
-                const st = (tx as any).status ?? 'UNKNOWN';
-                const tone = st === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700'
-                  : st === 'PENDING' ? 'bg-amber-100 text-amber-700'
-                  : st === 'ABANDONED' ? 'bg-slate-200 text-slate-600'
-                  : 'bg-rose-100 text-rose-700';
-                return <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${tone}`}>{st}</span>;
-              })()}</td><td className="px-6 py-4 text-sm text-slate-500">{new Date(tx.createdAt).toLocaleString()}</td><td className="px-6 py-4 text-right">{!isViewer && (((tx as any).status === 'COMPLETED' && !(tx as any).refund)
-                  ? <button onClick={() => refund(tx)} disabled={refunding === tx.id} className="text-xs font-bold text-rose-600 hover:underline disabled:opacity-40">{refunding === tx.id ? 'REFUNDING…' : 'REFUND'}</button>
-                  : <span className="text-xs font-bold text-slate-300" title={(tx as any).refund ? 'Already refunded' : 'Only a completed sale can be refunded'}>REFUND</span>)}</td></tr>))}
+          <thead className="bg-slate-50"><tr>{['Sale', 'Customer', 'Charged', 'Status', 'Date', ''].map(h => <th key={h || 'action'} className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">{h || <span className="sr-only">Refund</span>}</th>)}</tr></thead>
+          <tbody className="divide-y divide-slate-100">{activeTxs.map((tx: any) => {
+            const st = tx.status ?? 'UNKNOWN';
+            const tone = st === 'COMPLETED' ? 'bg-emerald-100 text-emerald-700' : st === 'PENDING' ? 'bg-amber-100 text-amber-700' : st === 'ABANDONED' ? 'bg-slate-200 text-slate-600' : 'bg-rose-100 text-rose-700';
+            return (
+              <tr key={tx.id} className="hover:bg-slate-50 align-top">
+                <td className="px-6 py-4"><div className="text-sm font-bold">{tx.productService?.name ?? 'Item'}{tx.quantity > 1 ? ` × ${tx.quantity}` : ''}</div><div className="text-xs text-slate-500">{tx.merchant?.businessName || 'Merchant'} · GC-{tx.id.slice(-6).toUpperCase()}</div></td>
+                <td className="px-6 py-4 text-sm">{[tx.neighbor?.firstName, tx.neighbor?.lastName].filter(Boolean).join(' ') || 'Neighbor'}<div className="text-xs text-slate-500">{tx.neighbor?.email}</div></td>
+                <td className="px-6 py-4 font-bold text-sm">${Number(tx.amountCharged ?? tx.neighborPays ?? tx.grossAmount).toFixed(2)}</td>
+                <td className="px-6 py-4"><span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${tone}`}>{st}</span></td>
+                <td className="px-6 py-4 text-sm text-slate-500 whitespace-nowrap">{new Date(tx.createdAt).toLocaleString()}</td>
+                <td className="px-6 py-4 text-right">
+                  {tx.refund
+                    ? <div className="text-xs text-slate-600 text-left max-w-[14rem]"><strong>${Number(tx.refund.neighborRefund).toFixed(2)} returned</strong> {new Date(tx.refund.createdAt).toLocaleDateString()} by {tx.refund.initiatedBy === tx.merchant?.userId ? 'the merchant' : 'Good Circles'}{tx.refund.reason ? `. ${tx.refund.reason}` : ''}</div>
+                    : st === 'COMPLETED' && !isViewer && <button onClick={() => setRefunding(tx.id)} className="border border-slate-300 rounded-xl px-4 py-2 text-xs font-bold hover:border-black">Refund</button>}
+                </td>
+              </tr>
+            );
+          })}
             {activeTxs.length === 0 && (
-              <tr><td colSpan={5} className="px-6 py-16 text-center">
+              <tr><td colSpan={6} className="px-6 py-16 text-center">
                 {loadState === 'loading' && (
                   <span className="text-sm text-slate-400">Loading transactions…</span>
                 )}
@@ -301,7 +277,8 @@ const TransactionMonitoring = ({ isViewer }: { isViewer?: boolean }) => {
                     <button onClick={reload} className="text-xs font-bold text-emerald-700 hover:underline">TRY AGAIN</button>
                   </div>
                 )}
-                {loadState === 'ready' && (
+                {loadState === 'ready' && query.trim() && <span className="text-sm text-slate-500">No sale matches that search.</span>}
+                {loadState === 'ready' && !query.trim() && (
                   <div className="space-y-2">
                     <div className="text-sm font-bold text-slate-600">No transactions yet</div>
                     <div className="text-xs text-slate-400 max-w-md mx-auto">
