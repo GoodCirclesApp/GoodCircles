@@ -179,6 +179,15 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
     return out;
   }
 
+  // No card payment on record means no money came in for this sale: an old cash
+  // or test order. Paying it out would spend somebody else's money. Credits are
+  // the one exception, because the platform funds those itself.
+  if (!tx.stripePaymentIntentId && !tx.stripeChargeId && !(Number(tx.appliedCredits ?? 0) > 0)) {
+    out.status = 'SKIPPED';
+    out.skippedReason = 'no card payment was collected for this sale';
+    return out;
+  }
+
   const merchantAccount = tx.merchant?.stripeAccountId;
   const nonprofitAccount = tx.nonprofit?.stripeAccountId;
   if (!merchantAccount || !nonprofitAccount) {
@@ -484,7 +493,11 @@ export async function payoutPending(limit = 50): Promise<TransferOutcome[]> {
       paymentMethod: { not: 'INTERNAL' },
       // A share of zero never gets a transfer id. Finished is finished. Never
       // tried is spelled out: in SQL an empty status is not "not COMPLETE".
-      AND: [{ OR: [{ transferStatus: null }, { transferStatus: { not: 'COMPLETE' } }] }],
+      AND: [
+        { OR: [{ transferStatus: null }, { transferStatus: { not: 'COMPLETE' } }] },
+        // Only sales a card actually paid for (or platform credits covered).
+        { OR: [{ stripePaymentIntentId: { not: null } }, { stripeChargeId: { not: null } }, { appliedCredits: { gt: 0 } }] },
+      ],
       OR: [
         // A merchant leg is a candidate only once its hold has expired. Without
         // this the sweep would re-read every held sale on every run and log a

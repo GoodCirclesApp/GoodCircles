@@ -45,6 +45,7 @@ const base = (over: Record<string, any> = {}) => ({
   id: 'tx_1',
   status: 'COMPLETED',
   paymentMethod: 'STRIPE',
+  stripeChargeId: 'ch_paid',
   merchantNet: 86.7,
   nonprofitShare: 3,
   platformFee: 0.3,

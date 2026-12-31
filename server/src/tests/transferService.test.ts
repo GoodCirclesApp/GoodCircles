@@ -37,6 +37,7 @@ const txRow = (over: Record<string, any> = {}) => ({
   neighborPays: 45,
   amountCharged: 46.66,
   appliedCredits: 0,
+  stripeChargeId: 'ch_paid',
   merchantTransferId: null,
   nonprofitTransferId: null,
   // These cases are about HOW a merchant leg is sent -- amounts, idempotency
@@ -178,6 +179,14 @@ describe('payoutTransaction — refuses to move money it should not', () => {
     findUnique.mockResolvedValue(txRow({ paymentMethod: 'INTERNAL' }));
     const out = await payoutTransaction('tx_1');
     expect(out.status).toBe('SKIPPED');
+    expect(transfersCreate).not.toHaveBeenCalled();
+  });
+
+  it('never pays out a sale no card paid for, such as an old cash or test order', async () => {
+    findUnique.mockResolvedValue(txRow({ paymentMethod: 'CASH', stripeChargeId: null, stripePaymentIntentId: null }));
+    const out = await payoutTransaction('tx_1');
+    expect(out.status).toBe('SKIPPED');
+    expect(out.skippedReason).toMatch(/no card payment/);
     expect(transfersCreate).not.toHaveBeenCalled();
   });
 
