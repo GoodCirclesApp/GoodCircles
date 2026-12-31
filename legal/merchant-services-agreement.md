@@ -5,7 +5,7 @@ This is a plain summary to help you. The numbered sections that follow are the a
 - You list your MSRP (your regular full price) and your COGS (what the item costs you). The system automatically takes 10% off the MSRP and calculates the profit margin.
 - From each sale, you first get back what the item cost you. The rest is net profit: you keep 89%, the nonprofit the shopper chose gets 10%, and Good Circles gets 1%.
 - Good Circles collects and pays the Mississippi sales tax on sales made here. You are responsible for your own taxes on sales outside of Good Circles, and for your own income taxes.
-- Your first payment is sent after an initial 14-day waiting period, which starts on the day of your first sale. After that, payments are sent every 7 days.
+- Each sale is paid out on the 8th day after it is made. New merchants have a one-time 7-day retainer period first, so your first payment comes 14 days after your first sale.
 - You can refund a sale within 14 days, and Good Circles can refund one later when needed. The nonprofit keeps its share.
 - Joining is free, and you can close your account at any time.
 
@@ -88,7 +88,7 @@ This is a plain summary to help you. The numbered sections that follow are the a
 
 6.1 A shopper's payment to Good Circles counts as payment to you. Once a shopper has paid us, you may not ask them to pay again.
 
-6.2 You are paid on a rolling 7 + 7 day cycle that starts on the day of your first sale, Central time. Your first payment is sent after an initial 14-day waiting period and covers your first 7 days of sales. After that, a payment is sent every 7 days, each covering the next 7 days of sales. For example, if your first sale is on January 1, your sales from January 1 through 7 are paid on January 15, and your sales from January 8 through 14 are paid on January 22. After we send a payment, Stripe and your bank may take a few more days.
+6.2 Payout dates are based on the date of each sale, not on a set day of the week or month. Each sale is held for 7 days and paid out on the 8th day after it is made. New merchants also have a one-time 7-day retainer period, which begins on the day of the first sale. Sales made during the retainer period start their 7-day hold when it ends, so your first payment is sent 14 days after your first sale. For example, if your first sale is on January 1, your retainer period is January 1 through 7, and sales made in it are paid out on January 15. After that, a sale made on January 8 is paid out on January 16, a sale made on January 9 is paid out on January 17, and so on. Dates are in Central time. After we send a payment, Stripe and your bank may take a few more days.
 
 6.3 Until then your share is recorded as owed to you, and stays in the Good Circles Stripe account, so that any refund can be made from it. It does not earn interest.
 

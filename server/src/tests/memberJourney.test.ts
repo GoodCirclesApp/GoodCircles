@@ -124,8 +124,8 @@ describe('a sale pays everyone', () => {
   });
 });
 
-describe('the 7 + 7 pay cycle', () => {
-  it('counts every sale from the first one, even when that one is refunded', async () => {
+describe('the 7 + 7 rolling payout', () => {
+  it('starts the retainer at the first paid sale, even when that one is refunded', async () => {
     const { payoutTransaction } = await import('../services/transferService');
     const { localDay, addDaysTo, localInstant } = await import('../utils/localTime');
     const u = await prisma.user.create({ data: { email: `cycle-${Date.now()}@test.local`, passwordHash: 'x', role: 'MERCHANT', updatedAt: new Date() } });
@@ -136,7 +136,7 @@ describe('the 7 + 7 pay cycle', () => {
     await sell(40, 'COMPLETED', false);        // an old test order nobody paid for: not day 1
     await sell(6, 'REFUNDED');                 // day 1
     const inFirst = await sell(0), dueOf = async (t: any) => { await payoutTransaction(t.id); return localDay((await prisma.transaction.findUnique({ where: { id: t.id } })).merchantTransferDueAt); };
-    expect(await dueOf(inFirst)).toBe(addDaysTo(today, 8));   // day 7 of 7, paid on day 15
+    expect(await dueOf(inFirst)).toBe(addDaysTo(today, 8));   // last day of the retainer: paid on day 15
   });
 });
 

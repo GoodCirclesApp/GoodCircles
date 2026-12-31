@@ -64,25 +64,20 @@ export const MERCHANT_TRANSFER_HOLD_DAYS = Number(
 );
 
 /**
- * The 7 + 7 rolling pay cycle.
+ * The 7 + 7 rolling deferred payout. Every sale has its own payout date, counted
+ * from the day it was made. There are no batches and no fixed payday.
  *
- * It belongs to the merchant, not to the calendar: day 1 is the day of their
- * first paid sale. Their first payment goes out 14 days after that and covers
- * days 1 to 7. Every 7 days from then on, another payment covers the 7 days
- * after the last. So a sale waits 8 to 14 days, and about a week of earnings
- * always stays here.
+ *   - Each sale is held for 7 days and paid on the 8th day after it was made.
+ *   - A new merchant also has one 7-day retainer period, which starts with their
+ *     first sale. Sales made during it start their count when it ends, so the
+ *     first payment comes 14 days after the first sale.
  *
- * That lag is the point. A refund after the money has gone is netted off the
- * next payout through `owedToPlatform` instead of being pulled back out of the
- * merchant's bank.
- *
- * It used to run Monday to Sunday for everyone, so a merchant whose first sale
- * fell on a Friday got their first payment after 10 days instead of 14.
- *
- * Residual exposure, deliberately accepted: a merchant whose sales stop right
- * after a payout has no next payout to net against.
+ * So about a week of earnings is always still here, and a refund after the money
+ * has gone is netted off a later payout through `owedToPlatform` instead of being
+ * pulled back out of the merchant's bank.
  */
-export const PAYOUT_PERIOD_DAYS = 7;
+export const RETAINER_DAYS = 7;
+export const PAID_ON_DAY = 8;
 
 /** Set false to go back to a flat MERCHANT_TRANSFER_HOLD_DAYS hold per sale. */
 export const PAYOUT_CYCLES_ENABLED =
@@ -96,15 +91,16 @@ export const merchantPayoutDueAt = (saleAt: Date, firstSaleAt: Date): Date => {
   if (!PAYOUT_CYCLES_ENABLED) {
     return new Date(saleAt.getTime() + MERCHANT_TRANSFER_HOLD_DAYS * 86400_000);
   }
-  const first = localDay(firstSaleAt);
-  const dayNumber = Math.max(0, Math.round((Date.parse(localDay(saleAt)) - Date.parse(first)) / 86400_000));
-  const period = Math.floor(dayNumber / PAYOUT_PERIOD_DAYS);
-  return localInstant(addDaysTo(first, (period + 2) * PAYOUT_PERIOD_DAYS), '00:00');
+  // YYYY-MM-DD sorts as text, so the later day is simply the larger one.
+  const saleDay = localDay(saleAt);
+  const retainerEnds = addDaysTo(localDay(firstSaleAt), RETAINER_DAYS - 1);
+  const countFrom = saleDay > retainerEnds ? saleDay : retainerEnds;
+  return localInstant(addDaysTo(countFrom, PAID_ON_DAY), '00:00');
 };
 
 /**
- * Day 1 of a merchant's pay cycle. A refunded first sale still counts, or one
- * refund would move every later payday.
+ * The first day of a merchant's retainer period. A refunded first sale still
+ * counts, or one refund would restart the wait.
  */
 async function firstPaidSaleAt(merchantId: string, fallback: Date): Promise<Date> {
   const first = await prisma.transaction.findFirst({
