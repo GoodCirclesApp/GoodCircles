@@ -22,7 +22,6 @@ let row: any;
 vi.mock('../lib/prisma', () => ({
   prisma: {
     transaction: {
-      findFirst: async () => null,
       findUnique: async () => row,
       update: (...a: any[]) => txUpdate(...a),
       findMany: async () => [],
@@ -83,12 +82,11 @@ describe('at the moment of sale', () => {
     expect(legs()).not.toContain('merchant');
   });
 
-  it('schedules the merchant share for the close of the next payout cycle', async () => {
-    // This merchant's first sale, so it waits the full 14 days.
+  it('schedules the merchant share for 7 days after the sale', async () => {
     const out = await payoutTransaction('tx_1');
     const days = (out.merchantTransferDueAt!.getTime() - row.createdAt.getTime()) / DAY;
-    expect(days).toBeGreaterThan(12.9); // the start of day 15, so part of day 1 is already gone
-    expect(days).toBeLessThanOrEqual(14.1);
+    expect(days).toBeGreaterThan(5.9); // the start of day 8, so part of day 1 is already gone
+    expect(days).toBeLessThanOrEqual(7.1);
   });
 
   it('reports SCHEDULED, not PARTIAL, so it raises no critical alert', async () => {

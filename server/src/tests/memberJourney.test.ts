@@ -124,19 +124,12 @@ describe('a sale pays everyone', () => {
   });
 });
 
-describe('the 7 + 7 rolling payout', () => {
-  it('starts the retainer at the first paid sale, even when that one is refunded', async () => {
-    const { payoutTransaction } = await import('../services/transferService');
-    const { localDay, addDaysTo, localInstant } = await import('../utils/localTime');
-    const u = await prisma.user.create({ data: { email: `cycle-${Date.now()}@test.local`, passwordHash: 'x', role: 'MERCHANT', updatedAt: new Date() } });
-    const m = await prisma.merchant.create({ data: { userId: u.id, businessName: 'Cycle Farm', businessType: 'FARM', isVerified: true, stripeAccountId: `acct_cyc${Date.now()}` } });
-    const np = (await prisma.transaction.findFirst({ where: { merchantId: id.m }, select: { nonprofitId: true, neighborId: true, productServiceId: true } }));
-    const today = localDay(new Date());
-    const sell = (daysAgo: number, status = 'COMPLETED', card = true) => prisma.transaction.create({ data: { ...np, merchantId: m.id, grossAmount: 10, discountAmount: 1, nonprofitShare: 0, platformFee: 0, merchantNet: 9, paymentMethod: 'STRIPE', status, completedAt: localInstant(addDaysTo(today, -daysAgo), '12:00'), stripeChargeId: card ? `ch_${Math.random()}` : null } });
-    await sell(40, 'COMPLETED', false);        // an old test order nobody paid for: not day 1
-    await sell(6, 'REFUNDED');                 // day 1
-    const inFirst = await sell(0), dueOf = async (t: any) => { await payoutTransaction(t.id); return localDay((await prisma.transaction.findUnique({ where: { id: t.id } })).merchantTransferDueAt); };
-    expect(await dueOf(inFirst)).toBe(addDaysTo(today, 8));   // last day of the retainer: paid on day 15
+describe('the rolling payout', () => {
+  it('gives a real sale a payout date 7 days after it was made', async () => {
+    const { localDay, addDaysTo } = await import('../utils/localTime');
+    const t = await buy();
+    const row = await prisma.transaction.findUnique({ where: { id: t.id } });
+    expect(localDay(row.merchantTransferDueAt)).toBe(addDaysTo(localDay(row.completedAt), 7));
   });
 });
 

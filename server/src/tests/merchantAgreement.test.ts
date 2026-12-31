@@ -38,7 +38,7 @@ describe('the Merchant Services Agreement', () => {
   it('nowhere promises a fixed payday or calls the nonprofit share a donation the merchant can deduct', () => {
     for (const f of ['legal/merchant-services-agreement.md', 'public/guides/merchant-guide.html', 'public/guides/nonprofit-guide.html', 'components/MerchantLandingPage.tsx', 'components/MerchantFinancials.tsx', 'components/MerchantDashboard.tsx']) {
       const t = read(f).replace(/<[^>]+>/g, '');
-      expect(t, f).not.toMatch(/on Mondays|every\s+Monday|week behind|every\s+7\s+days/i);
+      expect(t, f).not.toMatch(/on Mondays|every\s+Monday|week behind|every\s+7\s+days|14\s+days\s+after\s+your\s+first/i);
       expect(t, f).not.toMatch(/Charitable contribution deduction|Donations[^\n]*Tax deductible/i);
     }
   });

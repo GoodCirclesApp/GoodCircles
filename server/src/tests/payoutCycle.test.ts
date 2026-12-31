@@ -2,42 +2,42 @@ import { describe, it, expect } from 'vitest';
 import { localDay, localInstant, addDaysTo } from '../utils/localTime';
 
 /**
- * Every sale has its own payout date: the 8th day after it was made. The one
- * exception is a new merchant's 7-day retainer, whose sales start their count
- * when it ends, which puts the first payment 14 days after the first sale.
+ *   Jan 1 - Jan 7   initial retainer: all funds held
+ *   Jan 8           pay Jan 1 sales
+ *   Jan 9           pay Jan 2 sales
+ *
+ * Every sale has its own payout date, counted from the day it was made.
  */
 const { merchantPayoutDueAt } = await import('../services/transferService');
-const at = (day: string, time = '12:00') => localInstant(day, time);
-const paid = (sale: string, first = '2027-01-01', time?: string) => localDay(merchantPayoutDueAt(at(sale, time), at(first)));
+const paid = (sale: string, time = '12:00') => localDay(merchantPayoutDueAt(localInstant(sale, time)));
 
-describe('the 7 + 7 rolling payout', () => {
-  it('matches the dates printed in the merchant agreement and guide', () => {
-    expect(paid('2027-01-01')).toBe('2027-01-15');
-    expect(paid('2027-01-07')).toBe('2027-01-15');
-    expect(paid('2027-01-08')).toBe('2027-01-16');
-    expect(paid('2027-01-09')).toBe('2027-01-17');
+describe('the rolling payout', () => {
+  it('follows the schedule Timothy set', () => {
+    expect(paid('2027-01-01')).toBe('2027-01-08');
+    expect(paid('2027-01-02')).toBe('2027-01-09');
+    expect(paid('2027-01-07')).toBe('2027-01-14');
+    expect(paid('2027-01-08')).toBe('2027-01-15');
   });
 
-  it('makes the first payment exactly 14 days after the first sale, whatever day that is', () => {
-    for (let i = 0; i < 365; i++) {
-      const first = addDaysTo('2027-01-01', i);
-      expect(paid(first, first)).toBe(addDaysTo(first, 14));
-    }
+  it('pays nothing from January 1 through January 7', () => {
+    const due = merchantPayoutDueAt(localInstant('2027-01-01', '00:01'));
+    expect(due > localInstant('2027-01-07', '23:59')).toBe(true);
+    expect(due <= localInstant('2027-01-08', '00:00')).toBe(true);
   });
 
-  it('after the retainer pays every sale on its own 8th day, never in batches', () => {
+  it('gives every day of the year its own payout date, never a batch', () => {
     const paydays = new Set<string>();
-    for (let i = 7; i < 365; i++) {
+    for (let i = 0; i < 365; i++) {
       const sale = addDaysTo('2027-01-01', i);
-      expect(paid(sale)).toBe(addDaysTo(sale, 8));
+      expect(paid(sale)).toBe(addDaysTo(sale, 7));
       paydays.add(paid(sale));
     }
-    expect(paydays.size).toBe(358);
+    expect(paydays.size).toBe(365);
   });
 
   it('goes by the Central calendar day, and holds across a clock change', () => {
-    expect(paid('2027-02-07', '2027-01-01', '23:30')).toBe('2027-02-15');
-    expect(paid('2027-02-08', '2027-01-01', '00:10')).toBe('2027-02-16');
-    expect(merchantPayoutDueAt(at('2027-03-10'), at('2027-01-01')).toISOString()).toBe('2027-03-18T05:00:00.000Z');
+    expect(paid('2027-02-07', '23:30')).toBe('2027-02-14');
+    expect(paid('2027-02-08', '00:10')).toBe('2027-02-15');
+    expect(merchantPayoutDueAt(localInstant('2027-03-10', '12:00')).toISOString()).toBe('2027-03-17T05:00:00.000Z');
   });
 });

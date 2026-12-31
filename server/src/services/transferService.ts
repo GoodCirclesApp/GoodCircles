@@ -64,20 +64,18 @@ export const MERCHANT_TRANSFER_HOLD_DAYS = Number(
 );
 
 /**
- * The 7 + 7 rolling deferred payout. Every sale has its own payout date, counted
- * from the day it was made. There are no batches and no fixed payday.
+ * The rolling payout. Every sale has its own payout date, counted from the day it
+ * was made. There are no batches and no fixed payday.
  *
- *   - Each sale is held for 7 days and paid on the 8th day after it was made.
- *   - A new merchant also has one 7-day retainer period, which starts with their
- *     first sale. Sales made during it start their count when it ends, so the
- *     first payment comes 14 days after the first sale.
+ *   Jan 1 - Jan 7   initial retainer: all funds held
+ *   Jan 8           pay Jan 1 sales
+ *   Jan 9           pay Jan 2 sales, and so on
  *
- * So about a week of earnings is always still here, and a refund after the money
- * has gone is netted off a later payout through `owedToPlatform` instead of being
+ * So a week of earnings is always still here, and a refund after the money has
+ * gone is netted off a later payout through `owedToPlatform` instead of being
  * pulled back out of the merchant's bank.
  */
 export const RETAINER_DAYS = 7;
-export const PAID_ON_DAY = 8;
 
 /** Set false to go back to a flat MERCHANT_TRANSFER_HOLD_DAYS hold per sale. */
 export const PAYOUT_CYCLES_ENABLED =
@@ -87,33 +85,12 @@ export const PAYOUT_CYCLES_ENABLED =
  * When a sale becomes payable: the start of a local day, so the comparison the
  * sweep makes (`dueAt <= now`) needs no end-of-day fudging.
  */
-export const merchantPayoutDueAt = (saleAt: Date, firstSaleAt: Date): Date => {
+export const merchantPayoutDueAt = (saleAt: Date): Date => {
   if (!PAYOUT_CYCLES_ENABLED) {
     return new Date(saleAt.getTime() + MERCHANT_TRANSFER_HOLD_DAYS * 86400_000);
   }
-  // YYYY-MM-DD sorts as text, so the later day is simply the larger one.
-  const saleDay = localDay(saleAt);
-  const retainerEnds = addDaysTo(localDay(firstSaleAt), RETAINER_DAYS - 1);
-  const countFrom = saleDay > retainerEnds ? saleDay : retainerEnds;
-  return localInstant(addDaysTo(countFrom, PAID_ON_DAY), '00:00');
+  return localInstant(addDaysTo(localDay(saleAt), RETAINER_DAYS), '00:00');
 };
-
-/**
- * The first day of a merchant's retainer period. A refunded first sale still
- * counts, or one refund would restart the wait.
- */
-async function firstPaidSaleAt(merchantId: string, fallback: Date): Promise<Date> {
-  const first = await prisma.transaction.findFirst({
-    where: {
-      merchantId, status: { in: ['COMPLETED', 'REFUNDED'] }, completedAt: { not: null },
-      OR: [{ stripePaymentIntentId: { not: null } }, { stripeChargeId: { not: null } }, { appliedCredits: { gt: 0 } }],
-    },
-    orderBy: { completedAt: 'asc' },
-    select: { completedAt: true },
-  });
-  const at = first?.completedAt;
-  return at && at < fallback ? at : fallback;
-}
 
 /**
  * Recorded in place of a transfer id when a merchant's whole share went to a
@@ -277,8 +254,7 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
   // has a transfer id is past all of this.
   let merchantDueAt = tx.merchantTransferDueAt ?? null;
   if (!tx.merchantTransferId && merchantCents > 0 && !merchantDueAt) {
-    const paidAt = tx.completedAt ?? tx.createdAt ?? new Date();
-    merchantDueAt = merchantPayoutDueAt(paidAt, tx.merchantId ? await firstPaidSaleAt(tx.merchantId, paidAt) : paidAt);
+    merchantDueAt = merchantPayoutDueAt(tx.completedAt ?? tx.createdAt ?? new Date());
     await prisma.transaction.update({
       where: { id: tx.id },
       data: { merchantTransferDueAt: merchantDueAt },
