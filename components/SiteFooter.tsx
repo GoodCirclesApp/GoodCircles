@@ -1,3 +1,4 @@
+import { MERCHANT_AGREEMENT } from '../utils/agreement';
 import React from 'react';
 import { canViewAs } from '../viewAccess';
 import type { ActiveView } from '../viewAccess';
@@ -220,6 +221,7 @@ export const SiteFooter: React.FC<Props> = ({ role, onNavigate, onShowLegal }) =
             )}
             <button type="button" onClick={() => onShowLegal('terms')} className={legalClass}>Terms</button>
             <button type="button" onClick={() => onShowLegal('privacy')} className={legalClass}>Privacy</button>
+            <a href={MERCHANT_AGREEMENT.page} target="_blank" rel="noopener" className={legalClass}>Merchant agreement</a>
             <button type="button" onClick={() => onShowLegal('cookies')} className={legalClass}>Cookies</button>
           </nav>
         </div>

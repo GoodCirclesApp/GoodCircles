@@ -5,6 +5,7 @@ import { authService } from '../services/authService';
 import { NonprofitSelector } from './NonprofitSelector';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LegalDoc, TERMS_VERSION } from './LegalPages';
+import { MERCHANT_AGREEMENT } from '../utils/agreement';
 
 interface Props {
   onComplete: (email: string, password?: string) => Promise<any>;
@@ -535,6 +536,13 @@ export const SignupFlow: React.FC<Props> = ({ onComplete, onMerchantOnboarding, 
             <button type="button" onClick={() => onShowLegal?.('privacy')} className="text-[#7851A9] font-black underline">Privacy Policy</button>.
           </span>
         </label>
+        {/* Offered to everyone, not only merchants: shoppers and nonprofits can
+            see the terms their merchants work under before they join. */}
+        <p className="px-1 text-sm text-slate-600 leading-relaxed">
+          {role === 'MERCHANT' ? 'You will be asked to accept the Merchant Services Agreement in the next steps.' : 'Our merchants work under the Merchant Services Agreement.'}{' '}
+          <a href={MERCHANT_AGREEMENT.page} target="_blank" rel="noopener" className="text-[#7851A9] font-bold underline">Read it</a> or{' '}
+          <a href={MERCHANT_AGREEMENT.pdf} download className="text-[#7851A9] font-bold underline">download it (PDF)</a>.
+        </p>
 
         {error && (
           <div className="p-4 bg-red-50 text-red-500 text-xs font-bold rounded-2xl border border-red-100">

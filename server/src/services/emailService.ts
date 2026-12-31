@@ -1,3 +1,4 @@
+import { MERCHANT_AGREEMENT } from '../../../utils/agreement';
 import {
   wrap as layoutWrap,
   heading,
@@ -116,7 +117,7 @@ export async function sendMerchantWelcomeEmail(opts: {
 }): Promise<boolean> {
   const body = `
     <p style="font-size:15px;color:#374151;">Hi <strong>${opts.businessName}</strong>,</p>
-    <p style="font-size:15px;color:#374151;line-height:1.7;">Your merchant account is live on Good Circles. Welcome to a marketplace built around community — where every sale you make also funds a local nonprofit.</p>
+    <p style="font-size:15px;color:#374151;line-height:1.7;">Your merchant account has been created. Welcome to a marketplace built around community, where every sale you make also funds a local nonprofit. A person at Good Circles reviews every business before it can sell, and we will email you as soon as yours is approved.</p>
 
     <div style="background:${B.purpleBg};border-left:4px solid ${B.purple};padding:16px 20px;border-radius:0 8px 8px 0;margin:24px 0;">
       <p style="margin:0;font-size:13px;font-weight:700;color:${B.purple};text-transform:uppercase;letter-spacing:0.5px;">The 10/10/1 Model</p>
@@ -134,7 +135,8 @@ export async function sendMerchantWelcomeEmail(opts: {
       <li>Set your availability and fulfillment options</li>
       <li>Connect Stripe to receive payouts</li>
     </ul>
-    ${emailButton('Open Merchant Dashboard', APP_URL)}`;
+    ${emailButton('Open Merchant Dashboard', APP_URL)}
+    <p style="font-size:13px;color:${B.gray};line-height:1.6;">Keep a copy for your records: <a href="${APP_URL}${MERCHANT_AGREEMENT.pdf}" style="color:${B.purple};">your Merchant Services Agreement (PDF)</a>.</p>`;
 
   return sendEmail({
     to: opts.merchantEmail,
