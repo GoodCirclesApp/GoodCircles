@@ -39,8 +39,8 @@ export default function MerchantStory({ onBack }: Props) {
             of every dollar<br />you earn.
           </h2>
           <p className="text-lg text-slate-600 mb-10 leading-relaxed" style={{ fontFamily: "'Fira Sans', sans-serif" }}>
-            The other 11¢? 10¢ goes to your community's chosen nonprofits — creating a tax-deductible
-            charitable contribution on your behalf. 1¢ is Good Circles' platform fee.
+            The other 11¢? 10¢ goes to your community's chosen nonprofits — treated as a marketing
+            cost of your business. 1¢ is Good Circles' platform fee.
             No race to the bottom on pricing, no algorithm taxing your visibility.
           </p>
 

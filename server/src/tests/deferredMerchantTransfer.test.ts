@@ -22,6 +22,7 @@ let row: any;
 vi.mock('../lib/prisma', () => ({
   prisma: {
     transaction: {
+      findFirst: async () => null,
       findUnique: async () => row,
       update: (...a: any[]) => txUpdate(...a),
       findMany: async () => [],
@@ -83,15 +84,11 @@ describe('at the moment of sale', () => {
   });
 
   it('schedules the merchant share for the close of the next payout cycle', async () => {
-    // Payouts are now batched weekly rather than held a flat number of days per
-    // sale, so the wait runs from 7 days to 14 depending where in the week the
-    // sale fell. What must hold in every case is that it is never sooner than a
-    // week -- that floor is what keeps a refund nettable against a later payout.
+    // This merchant's first sale, so it waits the full 14 days.
     const out = await payoutTransaction('tx_1');
     const days = (out.merchantTransferDueAt!.getTime() - row.createdAt.getTime()) / DAY;
-    expect(days).toBeGreaterThanOrEqual(MERCHANT_TRANSFER_HOLD_DAYS);
-    expect(days).toBeLessThanOrEqual(14);
-    expect(out.merchantTransferDueAt!.getDay()).toBe(1); // paid on a Monday
+    expect(days).toBeGreaterThan(12.9); // the start of day 15, so part of day 1 is already gone
+    expect(days).toBeLessThanOrEqual(14.1);
   });
 
   it('reports SCHEDULED, not PARTIAL, so it raises no critical alert', async () => {

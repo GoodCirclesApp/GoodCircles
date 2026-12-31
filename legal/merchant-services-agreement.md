@@ -2,10 +2,10 @@
 
 This is a plain summary to help you. The numbered sections that follow are the agreement itself, and they control if anything here differs.
 
-- You list your items at your normal price. Shoppers get 10% off that price, and pay sales tax and the card processing cost on top.
+- You list your MSRP (your regular full price) and your COGS (what the item costs you). The system automatically takes 10% off the MSRP and calculates the profit margin.
 - From each sale, you first get back what the item cost you. The rest is net profit: you keep 89%, the nonprofit the shopper chose gets 10%, and Good Circles gets 1%.
-- Good Circles collects and pays the Mississippi sales tax. You are responsible for your own income taxes.
-- We send payouts every Monday. Each sale is paid 8 to 14 days after it is made.
+- Good Circles collects and pays the Mississippi sales tax on sales made here. You are responsible for your own taxes on sales outside of Good Circles, and for your own income taxes.
+- Your first payment is sent after an initial 14-day waiting period, which starts on the day of your first sale. After that, payments are sent every 7 days.
 - You can refund a sale within 14 days, and Good Circles can refund one later when needed. The nonprofit keeps its share.
 - Joining is free, and you can close your account at any time.
 
@@ -33,9 +33,9 @@ This is a plain summary to help you. The numbered sections that follow are the a
 
 3.1 List only what you own or have the right to sell, describe it truthfully, and use photographs that show what the shopper will receive.
 
-3.2 The price you enter must be your real, normal price. You may not raise it to offset the 10% shopper discount.
+3.2 The price you enter must be your real MSRP, meaning the regular full price the item sells for. If you make the item yourself, it is the price you normally charge. You may not raise it to offset the 10% shopper discount, which the system takes off automatically.
 
-3.3 The cost you enter must be what the item truly costs you to make or buy, such as materials, direct labor, packaging, or the price you paid for it. The nonprofit's share depends on this number. Do not include your profit or general overhead such as rent.
+3.3 The cost you enter is your cost of goods sold (COGS): what the item truly costs you to make or buy, such as materials, direct labor, packaging, or the price you paid for it. You may include overhead if it is prorated to the item and properly accounted for under generally accepted accounting principles (GAAP). A CPA can help you with this. Do not include your profit. The nonprofit's share depends on this number.
 
 3.4 Your cost is private. Only you and authorized Good Circles staff can see it. Staff cannot change it. We review costs that look unusual or that change more than twice in a month, and may ask you for records that support them.
 
@@ -45,7 +45,7 @@ This is a plain summary to help you. The numbered sections that follow are the a
 
 ## 4. How each sale is divided
 
-4.1 The shopper pays your normal price minus 10%. Sales tax and the cost of card processing are added at checkout and are paid by the shopper, not by you.
+4.1 The shopper pays your MSRP minus 10%. Sales tax and the cost of card processing are added at checkout and are paid by the shopper, not by you.
 
 4.2 The discounted price is then divided in this order:
 
@@ -54,17 +54,19 @@ This is a plain summary to help you. The numbered sections that follow are the a
 - 10% of the net profit goes to the verified nonprofit the shopper chose;
 - 1% of the net profit goes to Good Circles as its platform fee.
 
-4.3 Example, for an item with a normal price of $100 that costs you $60:
+4.3 Example, for an item with an MSRP of $100 and a COGS of $60:
 
 | Part of the sale | Amount |
 | --- | --- |
-| Shopper's price after 10% off | $90.00 |
+| Shopper's price after 10% off\*\* | $90.00 |
 | Your cost, returned to you | $60.00 |
 | Net profit | $30.00 |
 | Your 89% of the net profit | $26.70 |
 | **You receive** | **$86.70** |
 | The shopper's chosen nonprofit receives | $3.00 |
 | Good Circles receives | $0.30 |
+
+\*\* Does not include sales tax or card processing fees, which the shopper pays on top of this price.
 
 4.4 There is no charge to join, no monthly fee, and no listing fee. If we offer an optional paid service, we will show you its price first, and you pay only if you choose it.
 
@@ -80,13 +82,13 @@ This is a plain summary to help you. The numbered sections that follow are the a
 
 5.5 If a nonprofit loses its eligibility, it still receives what it had already earned. Shoppers must then choose another.
 
-5.6 We make no promise about whether any part of a sale is tax-deductible for you. Ask your tax adviser.
+5.6 The nonprofit's share of your sales is not treated as a tax-deductible charitable contribution to a 501(c) organization. It is treated as a marketing cost of your business. Your CPA can help you account for it properly, using the accounting records Good Circles provides.
 
 ## 6. Getting paid
 
 6.1 A shopper's payment to Good Circles counts as payment to you. Once a shopper has paid us, you may not ask them to pay again.
 
-6.2 Sales are grouped by week, Monday through Sunday, Central time. We send your share for each week on the Monday after the following week ends. Each sale is therefore paid 8 to 14 days after it is made, depending on the day of the week. After we send it, Stripe and your bank may take a few more days.
+6.2 You are paid on a rolling 7 + 7 day cycle that starts on the day of your first sale, Central time. Your first payment is sent after an initial 14-day waiting period and covers your first 7 days of sales. After that, a payment is sent every 7 days, each covering the next 7 days of sales. For example, if your first sale is on January 1, your sales from January 1 through 7 are paid on January 15, and your sales from January 8 through 14 are paid on January 22. After we send a payment, Stripe and your bank may take a few more days.
 
 6.3 Until then your share is recorded as owed to you, and stays in the Good Circles Stripe account, so that any refund can be made from it. It does not earn interest.
 
@@ -114,7 +116,7 @@ This is a plain summary to help you. The numbered sections that follow are the a
 
 8.5 When a sale is refunded, your share of it is canceled. If we had already paid you, we may take it back from your Stripe balance or your later payouts. If your account closes with an amount still owing, you will pay it within 30 days of our written request.
 
-8.6 If a shopper disputes a charge with their bank, send us your records within 5 days of our request. If the dispute is lost because of something you did or failed to do, you must return your share of that sale and pay the dispute fee.
+8.6 If a shopper disputes a charge with their bank, send us your records within 5 days of our request. If the dispute is lost because of something you did or failed to do, you must return your share of that sale and pay the dispute fee Stripe charges, currently $15. If the dispute is contested and lost, Stripe charges a second fee, also currently $15, which you must pay as well.
 
 ## 9. What you may not sell
 

@@ -1,7 +1,7 @@
 /**
  * Central time, wherever the server happens to run.
  *
- * The server's clock is UTC. Appointments, business hours and "paid on Mondays"
+ * The server's clock is UTC. Appointments, business hours and paydays
  * are all local to the merchant, so arithmetic on the server clock was up to six
  * hours out: a 9 AM block did not block 9 AM, and a Sunday evening sale fell
  * into the next pay week. When Good Circles opens beyond Central time this

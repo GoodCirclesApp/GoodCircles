@@ -124,6 +124,22 @@ describe('a sale pays everyone', () => {
   });
 });
 
+describe('the 7 + 7 pay cycle', () => {
+  it('counts every sale from the first one, even when that one is refunded', async () => {
+    const { payoutTransaction } = await import('../services/transferService');
+    const { localDay, addDaysTo, localInstant } = await import('../utils/localTime');
+    const u = await prisma.user.create({ data: { email: `cycle-${Date.now()}@test.local`, passwordHash: 'x', role: 'MERCHANT', updatedAt: new Date() } });
+    const m = await prisma.merchant.create({ data: { userId: u.id, businessName: 'Cycle Farm', businessType: 'FARM', isVerified: true, stripeAccountId: `acct_cyc${Date.now()}` } });
+    const np = (await prisma.transaction.findFirst({ where: { merchantId: id.m }, select: { nonprofitId: true, neighborId: true, productServiceId: true } }));
+    const today = localDay(new Date());
+    const sell = (daysAgo: number, status = 'COMPLETED', card = true) => prisma.transaction.create({ data: { ...np, merchantId: m.id, grossAmount: 10, discountAmount: 1, nonprofitShare: 0, platformFee: 0, merchantNet: 9, paymentMethod: 'STRIPE', status, completedAt: localInstant(addDaysTo(today, -daysAgo), '12:00'), stripeChargeId: card ? `ch_${Math.random()}` : null } });
+    await sell(40, 'COMPLETED', false);        // an old test order nobody paid for: not day 1
+    await sell(6, 'REFUNDED');                 // day 1
+    const inFirst = await sell(0), dueOf = async (t: any) => { await payoutTransaction(t.id); return localDay((await prisma.transaction.findUnique({ where: { id: t.id } })).merchantTransferDueAt); };
+    expect(await dueOf(inFirst)).toBe(addDaysTo(today, 8));   // day 7 of 7, paid on day 15
+  });
+});
+
 describe('a refund', () => {
   it('inside the held week returns the money, sends the merchant nothing, and tells the buyer', async () => {
     const t = await buy();
@@ -242,14 +258,12 @@ describe('a booked service', () => {
 });
 
 describe('Central time', () => {
-  it('is right on both sides of a clock change, and in the pay week', async () => {
+  it('is right on both sides of a clock change', async () => {
     const { localInstant, localDay } = await import('../utils/localTime');
-    const { merchantPayoutDueAt } = await import('../services/transferService');
     expect(localInstant('2027-01-05', '09:00').toISOString()).toBe('2027-01-05T15:00:00.000Z');
     expect(localInstant('2027-07-05', '09:00').toISOString()).toBe('2027-07-05T14:00:00.000Z');
     expect(localInstant('2027-03-14', '09:00').toISOString()).toBe('2027-03-14T14:00:00.000Z');
-    // Sunday 8 PM in Meridian is already Monday in London. It still belongs to the week ending Sunday.
-    expect(localDay(merchantPayoutDueAt(localInstant('2027-01-10', '20:00')))).toBe('2027-01-18');
-    expect(localDay(merchantPayoutDueAt(localInstant('2027-01-11', '00:30')))).toBe('2027-01-25');
+    // 8 PM in Meridian is already tomorrow in London. It is still today here.
+    expect(localDay(localInstant('2027-01-10', '20:00'))).toBe('2027-01-10');
   });
 });

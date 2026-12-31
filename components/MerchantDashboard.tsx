@@ -58,7 +58,7 @@ export const MerchantDashboard: React.FC<Props> = ({ onOpenAdvisor }) => {
     { label: 'Total Sales', value: activeMetrics?.totalSales, icon: DollarSign, color: 'text-blue-600', bg: 'bg-blue-50', note: undefined },
     { label: 'Net Revenue', value: activeMetrics?.netRevenue, icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-50', note: undefined },
     { label: 'Discounts Given', value: activeMetrics?.discountsGiven, icon: Percent, color: 'text-amber-600', bg: 'bg-amber-50', note: 'Tax deductible' },
-    { label: 'Nonprofit Donations', value: activeMetrics?.nonprofitContributions, icon: Heart, color: 'text-rose-600', bg: 'bg-rose-50', note: 'Tax deductible' },
+    { label: 'Nonprofit Funding', value: activeMetrics?.nonprofitContributions, icon: Heart, color: 'text-rose-600', bg: 'bg-rose-50', note: 'Marketing cost' },
     { label: 'Processing Saved', value: activeMetrics?.processingFeesSaved, icon: Shield, color: 'text-indigo-600', bg: 'bg-indigo-50', note: undefined },
   ];
 

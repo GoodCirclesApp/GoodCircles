@@ -54,7 +54,7 @@ export const TaxCenter: React.FC<Props> = ({ orders, user }) => {
     <div className="space-y-12 animate-in fade-in duration-700">
       <header className="max-w-3xl">
         <h2 className="text-7xl font-black text-black tracking-tighter italic uppercase leading-[0.9]">Tax Center.</h2>
-        <p className="text-slate-500 text-2xl font-medium mt-8">Automated IRS-compliant 501(c)(3) receipting for your community impact.</p>
+        <p className="text-slate-500 text-2xl font-medium mt-8">{user.role === 'MERCHANT' ? 'What your sales sent to nonprofits. It is treated as a marketing cost of your business, not as a charitable contribution.' : 'What your purchases sent to nonprofits. No part of a purchase is a tax-deductible donation for you.'}</p>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
@@ -69,12 +69,11 @@ export const TaxCenter: React.FC<Props> = ({ orders, user }) => {
                   onChange={(e) => setSelectedYear(e.target.value)}
                   className="w-full p-4 bg-slate-50 rounded-2xl border border-slate-100 font-bold outline-none"
                 >
-                  <option value="2024">2024 Fiscal Year</option>
-                  <option value="2023">2023 Fiscal Year</option>
+                  {[0, 1].map(back => String(new Date().getFullYear() - back)).map(y => <option key={y} value={y}>{y}</option>)}
                 </select>
               </div>
               <div className="p-6 bg-[#7851A9]/5 rounded-2xl border border-[#7851A9]/10">
-                <p className="text-[10px] font-black text-[#7851A9] uppercase mb-1">Total Deductible Value</p>
+                <p className="text-[10px] font-black text-[#7851A9] uppercase mb-1">Sent to nonprofits</p>
                 <p className="text-3xl font-black italic tracking-tighter">${totalDonated.toFixed(2)}</p>
               </div>
               {/* "Official Statement" was an AI-written tax document. Gated twice

@@ -64,55 +64,60 @@ export const MERCHANT_TRANSFER_HOLD_DAYS = Number(
 );
 
 /**
- * Weekly payout cycles, on the held-first-pay-period model.
+ * The 7 + 7 rolling pay cycle.
  *
- * A sale belongs to the week it was made in, and that week is paid out at the
- * close of the FOLLOWING week. So a merchant's earliest earnings wait out a
- * full extra cycle, and from then on they are paid every week, always one week
- * behind. There is therefore always roughly a week of their earnings still on
- * the platform.
+ * It belongs to the merchant, not to the calendar: day 1 is the day of their
+ * first paid sale. Their first payment goes out 14 days after that and covers
+ * days 1 to 7. Every 7 days from then on, another payment covers the 7 days
+ * after the last. So a sale waits 8 to 14 days, and about a week of earnings
+ * always stays here.
  *
- * That lag is the point. A refund after the money has gone does not have to be
- * clawed back out of the merchant's bank: it is netted off their next payout
- * through `owedToPlatform`, which is the mechanism Stripe documents for this.
- * The standing balance is what makes that netting land.
+ * That lag is the point. A refund after the money has gone is netted off the
+ * next payout through `owedToPlatform` instead of being pulled back out of the
+ * merchant's bank.
  *
- * The hold therefore runs from 7 days (a sale on the last day of a week) to 14
- * (a sale on the first day). A per-sale fixed hold cannot express that, so it
- * is computed from the calendar rather than by adding days to the sale.
+ * It used to run Monday to Sunday for everyone, so a merchant whose first sale
+ * fell on a Friday got their first payment after 10 days instead of 14.
  *
- * Residual exposure, deliberately accepted: a merchant whose sales stop
- * entirely right after a payout has no next payout to net against, so a late
- * refund falls to the platform. Continuous sellers are covered; one-off sellers
- * are the case to watch.
- *
- * 0 = Sunday. Default 1, so a cycle runs Monday 00:00 through Sunday 23:59:59
- * and is paid at the close of the next Sunday, in the platform's timezone.
+ * Residual exposure, deliberately accepted: a merchant whose sales stop right
+ * after a payout has no next payout to net against.
  */
-export const PAYOUT_CYCLE_START_DAY = Number(process.env.PAYOUT_CYCLE_START_DAY ?? 1);
+export const PAYOUT_PERIOD_DAYS = 7;
 
 /** Set false to go back to a flat MERCHANT_TRANSFER_HOLD_DAYS hold per sale. */
 export const PAYOUT_CYCLES_ENABLED =
   (process.env.PAYOUT_CYCLES_ENABLED ?? 'true').toLowerCase() !== 'false';
 
-/** Midnight at the start of the cycle containing `d`. */
-export const cycleStartFor = (d: Date): Date => {
-  const day = localDay(d);
-  const shift = (weekdayOf(day) - PAYOUT_CYCLE_START_DAY + 7) % 7;
-  return localInstant(addDaysTo(day, -shift), '00:00');
-};
-
 /**
- * When a sale made at `saleAt` becomes payable: the close of the week after the
- * week it was made in. Returned as the first instant of the week after that, so
- * the comparison the sweep makes (`dueAt <= now`) needs no end-of-day fudging.
+ * When a sale becomes payable: the start of a local day, so the comparison the
+ * sweep makes (`dueAt <= now`) needs no end-of-day fudging.
  */
-export const merchantPayoutDueAt = (saleAt: Date): Date => {
+export const merchantPayoutDueAt = (saleAt: Date, firstSaleAt: Date): Date => {
   if (!PAYOUT_CYCLES_ENABLED) {
     return new Date(saleAt.getTime() + MERCHANT_TRANSFER_HOLD_DAYS * 86400_000);
   }
-  return localInstant(addDaysTo(localDay(cycleStartFor(saleAt)), 14), '00:00');
+  const first = localDay(firstSaleAt);
+  const dayNumber = Math.max(0, Math.round((Date.parse(localDay(saleAt)) - Date.parse(first)) / 86400_000));
+  const period = Math.floor(dayNumber / PAYOUT_PERIOD_DAYS);
+  return localInstant(addDaysTo(first, (period + 2) * PAYOUT_PERIOD_DAYS), '00:00');
 };
+
+/**
+ * Day 1 of a merchant's pay cycle. A refunded first sale still counts, or one
+ * refund would move every later payday.
+ */
+async function firstPaidSaleAt(merchantId: string, fallback: Date): Promise<Date> {
+  const first = await prisma.transaction.findFirst({
+    where: {
+      merchantId, status: { in: ['COMPLETED', 'REFUNDED'] }, completedAt: { not: null },
+      OR: [{ stripePaymentIntentId: { not: null } }, { stripeChargeId: { not: null } }, { appliedCredits: { gt: 0 } }],
+    },
+    orderBy: { completedAt: 'asc' },
+    select: { completedAt: true },
+  });
+  const at = first?.completedAt;
+  return at && at < fallback ? at : fallback;
+}
 
 /**
  * Recorded in place of a transfer id when a merchant's whole share went to a
@@ -276,7 +281,8 @@ export async function payoutTransaction(transactionId: string): Promise<Transfer
   // has a transfer id is past all of this.
   let merchantDueAt = tx.merchantTransferDueAt ?? null;
   if (!tx.merchantTransferId && merchantCents > 0 && !merchantDueAt) {
-    merchantDueAt = merchantPayoutDueAt(tx.createdAt ?? new Date());
+    const paidAt = tx.completedAt ?? tx.createdAt ?? new Date();
+    merchantDueAt = merchantPayoutDueAt(paidAt, tx.merchantId ? await firstPaidSaleAt(tx.merchantId, paidAt) : paidAt);
     await prisma.transaction.update({
       where: { id: tx.id },
       data: { merchantTransferDueAt: merchantDueAt },

@@ -259,7 +259,7 @@ export const CAUSE_MARKETING_QA: QACategory[] = [
       },
       {
         q: "Is the donation tax-deductible for my business?",
-        a: `The contribution that funds a local nonprofit on each sale is a charitable contribution that may be deductible, and because Good Circles operates as a commercial co-venture it is often treated as an ordinary business expense rather than a capped charitable gift. Treatment depends on your entity, your income, and how the arrangement is characterized, so confirm the specifics with your accountant or tax advisor. This page is informational and is not tax advice.`,
+        a: `The money that funds a local nonprofit on each sale is treated as a marketing cost of your business, not as a charitable contribution. Good Circles operates as a commercial co-venture, so it is an ordinary business expense rather than a capped charitable gift. Treatment depends on your entity, your income, and how the arrangement is characterized, so confirm the specifics with your accountant or tax advisor. This page is informational and is not tax advice.`,
       },
       {
         q: "Is Good Circles the right fit for my business?",

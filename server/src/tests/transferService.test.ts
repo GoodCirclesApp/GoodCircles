@@ -14,6 +14,7 @@ const findMany = vi.fn();
 vi.mock('../lib/prisma', () => ({
   prisma: {
     transaction: {
+      findFirst: async () => null,
       findUnique: (...a: any[]) => findUnique(...a),
       update: (...a: any[]) => update(...a),
       findMany: (...a: any[]) => findMany(...a),

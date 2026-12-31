@@ -84,7 +84,7 @@ export class RefundService {
   // The merchant is debited their full net (COGS + profit share).
   // The platform treasury is debited the platform fee.
   // The nonprofit wallet is never touched on refund — they retain the donation and the
-  // merchant retains the associated tax deduction incentive.
+  // merchant still accounts for it as a marketing cost.
   static async refundTransaction(
     transactionId: string,
     initiatedBy: string,

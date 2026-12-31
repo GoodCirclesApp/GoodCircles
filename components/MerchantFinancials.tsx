@@ -99,7 +99,7 @@ export const MerchantFinancials: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         <MetricCard label="Gross Volume" value={totals.gross} icon={DollarSign} color="text-blue-600" bg="bg-blue-50" />
         <MetricCard label="Member Discounts Given" value={totals.discount} icon={Percent} color="text-amber-600" bg="bg-amber-50" note="Tax deductible" />
-        <MetricCard label="Nonprofit Donations" value={totals.nonprofit} icon={Heart} color="text-rose-600" bg="bg-rose-50" note="Tax deductible" />
+        <MetricCard label="Nonprofit Funding" value={totals.nonprofit} icon={Heart} color="text-rose-600" bg="bg-rose-50" note="Marketing cost" />
         <MetricCard label="Platform Fees" value={totals.platform} icon={Shield} color="text-indigo-600" bg="bg-indigo-50" />
         <MetricCard label="Merchant Net" value={totals.net} icon={TrendingUp} color="text-emerald-600" bg="bg-emerald-50" />
       </div>
@@ -158,26 +158,26 @@ export const MerchantFinancials: React.FC = () => {
         <div className="space-y-4 z-10">
           <div className="flex items-center gap-3">
             <div className="p-3 bg-emerald-500/20 text-emerald-400 rounded-2xl"><FileText size={24} /></div>
-            <h3 className="text-3xl font-black italic uppercase tracking-tighter">Tax Deduction Summary.</h3>
+            <h3 className="text-3xl font-black italic uppercase tracking-tighter">For Your CPA.</h3>
           </div>
-          <p className="text-slate-400 font-medium max-w-md">Two separate deductions apply to every Good Circles sale: your nonprofit donation (charitable contribution) and the member discount you gave customers (business expense). Both reduce your taxable income. Download your annual certificate for your tax advisor.</p>
+          <p className="text-slate-400 font-medium max-w-md">The nonprofit's share of each sale is treated as a marketing cost of your business, not as a charitable contribution. Use Export CSV above to give your CPA the figures for every sale, and they can account for it and for the member discounts properly.</p>
           <div className="flex flex-col sm:flex-row gap-4 pt-2">
             <div className="bg-white/5 px-6 py-4 rounded-2xl border border-white/10">
               <p className="text-[10px] font-black text-amber-400 uppercase tracking-widest mb-1">Discounts Given</p>
               <p className="text-2xl font-black italic text-white">${totals.discount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
-              <p className="text-[10px] text-slate-500 mt-1">Business expense deduction</p>
+              <p className="text-[10px] text-slate-500 mt-1">10% off MSRP</p>
             </div>
             <div className="bg-white/5 px-6 py-4 rounded-2xl border border-white/10">
-              <p className="text-[10px] font-black text-rose-400 uppercase tracking-widest mb-1">Donations Made</p>
+              <p className="text-[10px] font-black text-rose-400 uppercase tracking-widest mb-1">Nonprofit Funding</p>
               <p className="text-2xl font-black italic text-white">${totals.nonprofit.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
-              <p className="text-[10px] text-slate-500 mt-1">Charitable contribution deduction</p>
+              <p className="text-[10px] text-slate-500 mt-1">Marketing cost</p>
             </div>
           </div>
         </div>
         <div className="bg-white/5 p-5 sm:p-8 rounded-[2rem] sm:rounded-[3rem] border border-white/10 text-center w-full sm:min-w-[260px] z-10 shrink-0">
-          <p className="text-[10px] font-black uppercase text-slate-500 mb-2 tracking-widest">Total Deductible</p>
+          <p className="text-[10px] font-black uppercase text-slate-500 mb-2 tracking-widest">Total for the period</p>
           <p className="text-5xl font-black italic text-emerald-400">${(totals.nonprofit + totals.discount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
-          <p className="text-[10px] text-slate-500 mt-2">Donations + Discounts</p>
+          <p className="text-[10px] text-slate-500 mt-2">Discounts + nonprofit funding</p>
         </div>
         <div className="absolute -left-20 -bottom-20 opacity-5">
           <TrendingUp size={400} />

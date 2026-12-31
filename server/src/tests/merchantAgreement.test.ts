@@ -19,7 +19,7 @@ describe('the Merchant Services Agreement', () => {
   });
 
   it('is built from the current text', () => {
-    const plain = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/[*#|\-\s]+/g, '');
+    const plain = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/[\\*#|\-\s]+/g, '');
     const body = plain(page.slice(page.indexOf('<main>'), page.indexOf('</main>')));
     expect(body).toBe(plain(read('legal/merchant-services-agreement.md')));
   });
@@ -33,5 +33,13 @@ describe('the Merchant Services Agreement', () => {
 
   it('states the same refund window the app enforces', () => {
     expect(page).toContain(`within ${REFUND_WINDOW_DAYS} days of the sale`);
+  });
+
+  it('nowhere promises a fixed payday or calls the nonprofit share a donation the merchant can deduct', () => {
+    for (const f of ['legal/merchant-services-agreement.md', 'public/guides/merchant-guide.html', 'public/guides/nonprofit-guide.html', 'components/MerchantLandingPage.tsx', 'components/MerchantFinancials.tsx', 'components/MerchantDashboard.tsx']) {
+      const t = read(f).replace(/<[^>]+>/g, '');
+      expect(t, f).not.toMatch(/on Mondays|every\s+Monday|week behind/i);
+      expect(t, f).not.toMatch(/Charitable contribution deduction|Donations[^\n]*Tax deductible/i);
+    }
   });
 });
